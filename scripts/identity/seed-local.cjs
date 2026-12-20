@@ -96,8 +96,8 @@ async function main() {
       const hash = await bcrypt.hash(user.password, 12);
       const result = await db.query(
         `INSERT INTO "User" (user_id, email, name, password_hash, email_verified_at)
-         SELECT $1, $2, $3, $4, NOW()
-         WHERE NOT EXISTS (SELECT 1 FROM "User" WHERE lower(email) = lower($2))`,
+         SELECT $1::uuid, $2::varchar, $3::varchar, $4::char(60), NOW()
+         WHERE NOT EXISTS (SELECT 1 FROM "User" WHERE lower(email) = lower($2::varchar))`,
         [crypto.randomUUID(), user.email, user.name, hash],
       );
       console.log(`user ${user.email}: ${result.rowCount ? "created" : "already there"}`);
