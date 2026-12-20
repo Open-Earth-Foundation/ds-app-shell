@@ -254,6 +254,11 @@ export function createDsAuth(input: DsAuthConfig) {
       }
     },
 
+    /** The cookie that holds a session. For tests and the DEV-ONLY fixed user. */
+    async sessionCookies(session: DsSession): Promise<DsCookie[]> {
+      return [await sessionCookie(session)];
+    },
+
     /** Cookies that end this app's session. */
     signOutCookies(): DsCookie[] {
       return [cookie(names.session, '', 0), cookie(names.flow, '', 0)];

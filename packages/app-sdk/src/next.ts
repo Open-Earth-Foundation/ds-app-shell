@@ -54,6 +54,24 @@ export interface DsProxyOptions {
   whenSignedOut?: 'silent' | string;
 }
 
+/**
+ * DEV ONLY: with DS_DEV_FAKE_LOGIN=true (never in production), "Sign in"
+ * signs in a fixed test user without the identity service. The shell API
+ * accepts its token when its own DS_DEV_FAKE_LOGIN is on. A fallback for
+ * when the identity service can't run locally.
+ */
+export const DEV_FAKE_USER = {
+  sub: '00000000-0000-4000-8000-000000000001',
+  name: 'Dev User (DEV ONLY)',
+  token: 'dev-fake-user',
+} as const;
+
+function devFakeLogin(): boolean {
+  const on = process.env.DS_DEV_FAKE_LOGIN === 'true';
+  if (on && process.env.NODE_ENV === 'production') throw new Error('DS_DEV_FAKE_LOGIN must not be set in production.');
+  return on;
+}
+
 const PUBLIC_PREFIXES = ['/auth/', '/.well-known/', '/api/health', '/_next/', '/favicon'];
 
 const defaultIsProtected = (pathname: string) => !PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -83,6 +101,17 @@ export function createDsNext(options: DsNextOptions = {}) {
 
   async function login(request: NextRequest): Promise<NextResponse> {
     const params = request.nextUrl.searchParams;
+    if (devFakeLogin()) {
+      const a = auth();
+      const session: DsSession = {
+        user: { sub: DEV_FAKE_USER.sub, email: process.env.DS_DEV_FAKE_EMAIL ?? 'dev.user@example.org', name: DEV_FAKE_USER.name },
+        accessToken: DEV_FAKE_USER.token,
+        accessTokenExpiresAt: Math.floor(Date.now() / 1000) + a.config.sessionMaxAge,
+        refreshToken: null,
+      };
+      const target = new URL(safeReturnTo(params.get('returnTo')), a.config.appUrl);
+      return applyCookies(NextResponse.redirect(target, 303), await a.sessionCookies(session));
+    }
     const { url, cookies: set } = await auth().startSignIn({
       returnTo: safeReturnTo(params.get('returnTo')),
       silent: params.get('silent') === '1',
@@ -111,7 +140,9 @@ export function createDsNext(options: DsNextOptions = {}) {
       // An app: the shell signs the person out of everything.
       return applyCookies(NextResponse.redirect(`${shellUrl}/auth/logout`, 303), cleared);
     }
-    const endSession = await a.endSessionUrl(afterSignOutPath);
+    const endSession = devFakeLogin()
+      ? new URL(afterSignOutPath, a.config.appUrl).href
+      : await a.endSessionUrl(afterSignOutPath);
     const frames = options.frontchannelLogoutUrls ? await options.frontchannelLogoutUrls().catch(() => []) : [];
     if (frames.length === 0) return applyCookies(NextResponse.redirect(endSession, 303), cleared);
     // The shell: load each app's front-channel logout in a hidden frame, then
