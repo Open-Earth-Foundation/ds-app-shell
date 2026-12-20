@@ -145,6 +145,10 @@ export function setAppStatus(token: string, id: string, status: ShellApp['status
   return call<ShellApp>(`/apps/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: JSON.stringify({ status }) });
 }
 
+export function setAppStage(token: string, id: string, stage: Stage): Promise<ShellApp> {
+  return call<ShellApp>(`/apps/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: JSON.stringify({ stage }) });
+}
+
 export function removeApp(token: string, id: string): Promise<void> {
   return call<void>(`/apps/${encodeURIComponent(id)}`, { method: 'DELETE', token });
 }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ApiError, installApp, removeApp, setAppStatus, STAGES, type Stage } from "@/lib/api";
+import { ApiError, installApp, removeApp, setAppStage, setAppStatus, STAGES, type Stage } from "@/lib/api";
 import { ds } from "@/lib/ds";
 
 export interface ActionState {
@@ -82,6 +82,18 @@ export async function updateApp(_previous: ActionState, formData: FormData): Pro
     }
     refreshPages();
     return { ok: true, message: intent === "live" ? `${name} is live.` : `${name} is in design.` };
+  }
+
+  if (intent === "stage") {
+    const stage = String(formData.get("stage") ?? "") as Stage;
+    if (!STAGES.includes(stage)) return { ok: false, message: "Choose a step of the journey." };
+    try {
+      await setAppStage(await accessToken(), id, stage);
+    } catch (error) {
+      return failed(error);
+    }
+    refreshPages();
+    return { ok: true, message: `${name} is under ${stage} now.` };
   }
 
   return { ok: false, message: "Unknown action." };

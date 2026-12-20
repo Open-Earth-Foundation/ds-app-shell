@@ -9,6 +9,12 @@
   gap: var(--gds-space-gap-md);
 }
 
+/* On a narrow screen the table scrolls sideways, rather than cutting off its last column. */
+.tableScroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
 .register h2,
 .list h2 {
   margin: 0;
@@ -68,6 +74,40 @@
   margin: 0;
   font: var(--gds-type-text-sm);
   color: var(--gds-color-text-secondary);
+}
+
+/* Moving an app to another step, in its row */
+.step {
+  display: grid;
+  gap: var(--gds-space-1);
+}
+
+.stepForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-xs);
+}
+
+.stepForm select {
+  height: var(--gds-size-control-sm);
+  min-width: 9rem;
+  padding: 0 var(--gds-space-inset-xs);
+  border: var(--gds-border-default) solid var(--gds-input-border);
+  border-radius: var(--gds-input-radius);
+  background: var(--gds-input-bg);
+  color: var(--gds-input-fg);
+  font: var(--gds-type-text-sm);
+}
+
+.stepForm select:hover {
+  border-color: var(--gds-input-border-hover);
+}
+
+.stepForm select:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+  border-color: var(--gds-input-border-focus);
 }
 
 .registerRow > button {

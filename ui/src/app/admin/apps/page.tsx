@@ -18,6 +18,7 @@ import { ds } from "@/lib/ds";
 import styles from "./admin.module.css";
 import { AppActions } from "./AppActions";
 import { RegisterForm } from "./RegisterForm";
+import { StepForm } from "./StepForm";
 
 export const metadata: Metadata = { title: "Apps" };
 
@@ -70,55 +71,59 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
             {apps ? (
               <section className={styles.list} aria-labelledby="installed-heading">
                 <h2 id="installed-heading">Installed apps</h2>
-                <TableRoot>
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>App</TableHeaderCell>
-                      <TableHeaderCell>Step</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                      <TableHeaderCell>Added</TableHeaderCell>
-                      <TableHeaderCell>Version</TableHeaderCell>
-                      <TableHeaderCell>
-                        <span className="visually-hidden">Actions</span>
-                      </TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {apps.map((app) => (
-                      <TableRow key={app.id}>
-                        <TableCell>
-                          <span className={styles.appCell}>
-                            <DsAppTile name={app.name} icon={app.icon} />
-                            <span>
-                              <b>{app.name}</b>
-                              <span className={styles.muted}>
-                                {app.ownerSquad} · <code>{app.id}</code>
+                <div className={styles.tableScroll}>
+                  <TableRoot>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>App</TableHeaderCell>
+                        <TableHeaderCell>Step</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell>Added</TableHeaderCell>
+                        <TableHeaderCell>Version</TableHeaderCell>
+                        <TableHeaderCell>
+                          <span className="visually-hidden">Actions</span>
+                        </TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {apps.map((app) => (
+                        <TableRow key={app.id}>
+                          <TableCell>
+                            <span className={styles.appCell}>
+                              <DsAppTile name={app.name} icon={app.icon} />
+                              <span>
+                                <b>{app.name}</b>
+                                <span className={styles.muted}>
+                                  {app.ownerSquad} · <code>{app.id}</code>
+                                </span>
                               </span>
                             </span>
-                          </span>
-                        </TableCell>
-                        <TableCell>{app.stage}</TableCell>
-                        <TableCell>
-                          {app.status === "live" ? <Badge kind="good">Live</Badge> : <Badge kind="neutral">In design</Badge>}
-                        </TableCell>
-                        <TableCell>
-                          {app.source === "manifest" ? (
-                            <span className={styles.added}>
-                              From its manifest
-                              {app.manifestUrl ? <span className={styles.muted}>{app.manifestUrl}</span> : null}
-                            </span>
-                          ) : (
-                            "With Digital Service"
-                          )}
-                        </TableCell>
-                        <TableCell>{app.version}</TableCell>
-                        <TableCell>
-                          <AppActions app={{ id: app.id, name: app.name, status: app.status, entryUrl: app.entryUrl }} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </TableRoot>
+                          </TableCell>
+                          <TableCell>
+                            <StepForm app={{ id: app.id, name: app.name, stage: app.stage }} />
+                          </TableCell>
+                          <TableCell>
+                            {app.status === "live" ? <Badge kind="good">Live</Badge> : <Badge kind="neutral">In design</Badge>}
+                          </TableCell>
+                          <TableCell>
+                            {app.source === "manifest" ? (
+                              <span className={styles.added}>
+                                From its manifest
+                                {app.manifestUrl ? <span className={styles.muted}>{app.manifestUrl}</span> : null}
+                              </span>
+                            ) : (
+                              "With Digital Service"
+                            )}
+                          </TableCell>
+                          <TableCell>{app.version}</TableCell>
+                          <TableCell>
+                            <AppActions app={{ id: app.id, name: app.name, status: app.status, entryUrl: app.entryUrl }} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </TableRoot>
+                </div>
               </section>
             ) : (
               <Alert kind="warning" title="The apps can’t be shown right now">
