@@ -27,6 +27,49 @@
   max-width: 40rem;
 }
 
+.stageField {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  flex: 0 1 16rem;
+}
+
+/* A native select, drawn like a GDS text field (GDS 0.1.2 has no select yet). */
+.stageField label {
+  font: var(--gds-type-label-md);
+  color: var(--gds-color-text-primary);
+}
+
+.required {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-tertiary);
+}
+
+.stageField select {
+  height: var(--gds-input-height);
+  padding: 0 var(--gds-input-padding-x);
+  border: var(--gds-border-default) solid var(--gds-input-border);
+  border-radius: var(--gds-input-radius);
+  background: var(--gds-input-bg);
+  color: var(--gds-input-fg);
+  font: var(--gds-type-text-md);
+}
+
+.stageField select:hover {
+  border-color: var(--gds-input-border-hover);
+}
+
+.stageField select:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+  border-color: var(--gds-input-border-focus);
+}
+
+.stageField p {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
 .registerRow > button {
   margin-top: calc(var(--gds-type-label-md-font-size) * 1.5 + var(--gds-space-gap-xs));
 }

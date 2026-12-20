@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ApiError, installApp, removeApp, setAppStatus } from "@/lib/api";
+import { ApiError, installApp, removeApp, setAppStatus, STAGES, type Stage } from "@/lib/api";
 import { ds } from "@/lib/ds";
 
 export interface ActionState {
@@ -47,10 +47,12 @@ export async function registerApp(_previous: ActionState, formData: FormData): P
   const input = String(formData.get("manifestUrl") ?? "").trim();
   const manifestUrl = manifestAddress(input);
   if (!manifestUrl) return { ok: false, message: "Enter a full address, starting with http:// or https://." };
+  const stage = String(formData.get("stage") ?? "") as Stage;
+  if (!STAGES.includes(stage)) return { ok: false, message: "Choose the step of the journey the app belongs to." };
   try {
-    const app = await installApp(await accessToken(), manifestUrl);
+    const app = await installApp(await accessToken(), manifestUrl, stage);
     refreshPages();
-    return { ok: true, message: `${app.name} is installed. It is on the home now.` };
+    return { ok: true, message: `${app.name} is installed. It is on the home now, under ${app.stage}.` };
   } catch (error) {
     return failed(error);
   }

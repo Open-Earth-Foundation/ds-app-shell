@@ -2,7 +2,7 @@
 
 const API_URL = (process.env.SHELL_API_URL ?? 'http://localhost:3001').replace(/\/+$/, '');
 
-export type Stage = 'Plan' | 'Implement' | 'Monitor' | 'Report' | 'Across the journey';
+export type Stage = 'Plan' | 'Implement' | 'Monitor' | 'Report' | 'Across the journey' | 'Other';
 
 export interface ShellApp {
   id: string;
@@ -77,7 +77,7 @@ export function pageViewer(me: Me | null, signedIn: { name: string | null; email
   return { user: { name: me?.name ?? signedIn.name, email: me?.email ?? signedIn.email }, actor: null, isAdmin: Boolean(me?.isAdmin) };
 }
 
-export const STAGES: Stage[] = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey'];
+export const STAGES: Stage[] = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey', 'Other'];
 
 export class ApiError extends Error {
   constructor(
@@ -137,8 +137,8 @@ export function stopViewAs(token: string): Promise<void> {
   return call<void>('/me/view-as', { method: 'DELETE', token });
 }
 
-export function installApp(token: string, manifestUrl: string): Promise<ShellApp> {
-  return call<ShellApp>('/apps', { method: 'POST', token, body: JSON.stringify({ manifestUrl }) });
+export function installApp(token: string, manifestUrl: string, stage: Stage): Promise<ShellApp> {
+  return call<ShellApp>('/apps', { method: 'POST', token, body: JSON.stringify({ manifestUrl, stage }) });
 }
 
 export function setAppStatus(token: string, id: string, status: ShellApp['status']): Promise<ShellApp> {
@@ -153,7 +153,7 @@ export function groupByStage(apps: ShellApp[]): { stage: Stage; apps: ShellApp[]
   return STAGES.map((stage) => ({ stage, apps: apps.filter((app) => app.stage === stage) })).filter((group) => group.apps.length > 0);
 }
 
-/** "Plan." but "Across the journey", as in the Prototype Lab. */
+/** "Plan." but "Across the journey", as in the Prototype Lab; "Other" is ours, for apps outside the journey's steps. */
 export function stageHeading(stage: Stage): string {
-  return stage.includes(' ') ? stage : `${stage}.`;
+  return stage.includes(' ') || stage === 'Other' ? stage : `${stage}.`;
 }
