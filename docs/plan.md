@@ -59,12 +59,13 @@ A working demo exists at the end of every step. Commit and push after each one.
 - Ids reuse `ds-data-architecture` (`ghgi`, `crva`, `cap`, `report`); the other five keep the Prototype
   Lab ids until the data team names them.
 - Names, taglines and journey words come from the Prototype Lab (`module.json`, frame v2, landing v1).
-- GDS: the published `@open-earth-foundation/gds-*` 0.1.2 packages. No raw colours or sizes.
+- GDS: `@open-earth-foundation/gds-*` built from `gds-ds` main at a pinned commit (`scripts/lib/gds-ref`), because
+  the apps menu uses `Drawer`, which no published release has yet (0.1.2 doesn't). No raw colours or sizes.
 
 ## Risks and fallbacks
 
-- GDS packages need a token with `read:packages`. Fallback: `scripts/gds-from-source.sh` builds 0.1.2
-  from the public gds-ds repo.
+- GDS from source depends on the public gds-ds repo at the pinned commit; `DS_GDS_FROM_REGISTRY=1` switches to
+  the published packages once a release has `Drawer`.
 - Local identity too hard: fall back to identity.openearth.dev (ask Pablo), then to a DEV-ONLY fixed user
   behind `DS_DEV_FAKE_LOGIN=true`, labelled on screen.
 - Cookies on `localhost` ignore the port, so every app names its cookies (`ds_shell_*`, `ghgi_demo_*`)

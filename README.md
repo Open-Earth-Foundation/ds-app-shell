@@ -45,15 +45,11 @@ What it does, in order: makes `.env` with local secrets (first run only; never c
 
 Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address and puts the seeded apps back as they were. The 5-minute walkthrough is in [docs/demo-script.md](docs/demo-script.md).
 
-### GDS packages and your GitHub token
+### GDS: built from gds-ds, pinned
 
-The GDS packages are private to the OEF organisation on GitHub Packages. `dev.sh` uses your `gh` token. If that token can't read packages:
+The apps menu in the top bar uses GDS's `Drawer`. It is on `gds-ds` main (merged 11 December 2026) but in no published release yet: the latest on GitHub Packages, 0.1.2 (18 November), has no `Drawer`. So `dev.sh` builds GDS from the public `gds-ds` repository at the commit in `scripts/lib/gds-ref` (`2d119d7`, main on 20 December), once, into `.cache/gds/`, and installs that. `package.json` files still name the published packages and are restored after each install, so git stays clean. You don't need a GitHub token for this.
 
-```bash
-gh auth refresh -h github.com -s read:packages
-```
-
-If you can't do that now, `dev.sh` still works: it builds the same GDS version from the `gds-ds` source and installs that instead, without changing `package.json` or lockfiles (`scripts/gds-from-source.sh`).
+To build another GDS commit: `GDS_REF=<branch, tag or commit> ./scripts/dev.sh`. Once a GDS release with `Drawer` is published, raise the GDS version in `package.json` and install from GitHub Packages with `DS_GDS_FROM_REGISTRY=1 ./scripts/dev.sh` (needs `gh auth refresh -h github.com -s read:packages`); then lockfiles can pin it.
 
 ### If the identity service won't build
 

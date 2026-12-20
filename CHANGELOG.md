@@ -11,7 +11,7 @@ A proposal for review. Nothing here is deployed.
 - **Shell UI**: the landing page (Prototype Lab landing v1), Sign in with DS, the home by journey and the apps menu (Prototype Lab frame v2), sign-out everywhere, and the Apps page for OEF admins.
 - **App SDK seed** (`packages/app-sdk`, for CC-1186): OIDC with PKCE, silent sign-in, refresh, sign-out through the shell, the DS top bar on GDS.
 - **Example apps**: a template, Inventory and Risk assessment (live), and an example app to register live. `scripts/new-app.mjs` makes a new one.
-- **Local setup**: `scripts/dev.sh` starts databases, the identity service from `core-identity-service` develop with its clients and test users, the shell and the apps.
+- **Local setup**: `scripts/dev.sh` builds GDS from `gds-ds` main at a pinned commit (the apps menu needs `Drawer`, not in a published release yet), starts databases, the identity service from `core-identity-service` develop with its clients and test users, the shell and the apps.
 - **Docs**: ADR 0001 (Proposed), the demo script, proposals for the identity service.
 - **Tests**: manifest validation and fetching, the registry API end to end, the SDK, and a Playwright smoke test of the whole walkthrough (`e2e/`). Screenshots in `docs/screenshots/`.
 

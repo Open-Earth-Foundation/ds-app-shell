@@ -62,7 +62,7 @@ for port in 3000 3001 3101 3102 3103; do
   fi
 done
 
-# GDS packages come from GitHub Packages: use the gh token if none is set.
+# Only DS_GDS_FROM_REGISTRY=1 reads GitHub Packages (needs read:packages): use the gh token if none is set.
 if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
   GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
   export GITHUB_TOKEN
@@ -88,10 +88,11 @@ docker compose up -d "${BUILD_FLAG[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>
 COMPOSE_PID=$!
 
 # ---- 3. Dependencies: the SDK first (the others copy it), then the rest in parallel
+GDS_PIN="${GDS_REF:-$(tr -d '[:space:]' <scripts/lib/gds-ref)}"
 stamp() {
   local files=("$1/package.json")
   [ -f "$1/package-lock.json" ] && files+=("$1/package-lock.json")
-  cat "${files[@]}" | shasum | cut -c1-40
+  { cat "${files[@]}"; echo "gds:$GDS_PIN registry:${DS_GDS_FROM_REGISTRY:-}"; } | shasum | cut -c1-40
 }
 install() {
   local dir="$1"
@@ -103,6 +104,13 @@ install() {
     { cat "$LOGS/install-$(basename "$dir").log"; return 1; }
   stamp "$dir" >"$mark"
 }
+# GDS is built from gds-ds at a pinned commit (see scripts/gds-from-source.sh):
+# once, before the parallel installs, so they don't race to build it.
+if [ -z "${DS_GDS_FROM_REGISTRY:-}" ] && ! ls ".cache/gds/$GDS_PIN/"*.tgz >/dev/null 2>&1; then
+  say "Building GDS from gds-ds ${GDS_PIN:0:7} (first run only, logs in .dev/logs)"
+  GDS_REF="$GDS_PIN" scripts/gds-from-source.sh >"$LOGS/gds-from-source.log" 2>&1 ||
+    { cat "$LOGS/gds-from-source.log"; die "Building GDS from source failed."; }
+fi
 say "Installing dependencies (logs in .dev/logs)"
 install packages/app-sdk || die "Installing packages/app-sdk failed."
 (cd packages/app-sdk && npm run build --silent) || die "Building the App SDK failed."
