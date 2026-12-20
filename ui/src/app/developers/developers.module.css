@@ -1,66 +1,1261 @@
-/* For app teams (/developers). GDS tokens only. */
-.page {
-  width: 100%;
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: var(--gds-space-16) var(--gds-space-inset-lg);
-  display: grid;
-  gap: var(--gds-space-gap-xl);
-  align-content: start;
+/* For app teams (/developers): an API reference in the shell's look.
+ * GDS role and component tokens only; light only, like the rest of the shell.
+ * Code sits on the inverse surface. On it, the status border tints are the
+ * light colours that read as syntax, and text-disabled is the quiet grey. */
+
+.main {
+  min-width: 0;
 }
 
-.head {
+/* Hero, like the landing's */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--gds-space-gap-xl);
+  align-items: center;
+  padding: var(--gds-space-16) var(--pad);
+  background: var(--gds-color-surface-subtle);
+  border-bottom: 1px solid var(--gds-color-border-subtle);
+}
+
+.heroText {
   display: grid;
   gap: var(--gds-space-gap-md);
+  align-content: start;
+  min-width: 0;
 }
 
-.head h1 {
+.heroText h1 {
   margin: 0;
-  font: var(--gds-type-display-lg);
+  font: var(--gds-type-display-xl);
 }
 
-.head > p:not(:global(.kicker)) {
+.lead {
   margin: 0;
+  max-width: 40rem;
+  font: var(--gds-type-text-lg);
   color: var(--gds-color-text-secondary);
 }
 
-.steps {
+.heroLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-sm);
+  margin-top: var(--gds-space-gap-xs);
+}
+
+.cta,
+.ctaSecondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--gds-size-control-lg);
+  padding: 0 var(--gds-space-inset-lg);
+  border-radius: var(--gds-radius-control);
+  font: var(--gds-type-label-md);
+  text-decoration: none;
+}
+
+.cta {
+  background: var(--gds-color-interactive-default);
+  color: var(--gds-color-interactive-fg);
+}
+
+.cta:hover {
+  background: var(--gds-color-interactive-hover);
+}
+
+.ctaSecondary {
+  border: 1px solid var(--gds-color-border-strong);
+  background: var(--gds-color-surface-base);
+  color: var(--gds-color-text-primary);
+}
+
+.ctaSecondary:hover {
+  background: var(--gds-color-interactive-subtle-hover);
+}
+
+.heroFacts {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--gds-space-gap-sm) var(--gds-space-gap-lg);
+  max-width: 40rem;
+  margin: var(--gds-space-gap-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heroFacts li {
+  display: grid;
+  gap: var(--gds-space-1);
+  align-content: start;
+}
+
+.heroFacts b {
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-text-secondary);
+}
+
+.heroFacts span {
+  font: var(--gds-type-text-sm);
+}
+
+.heroCode {
+  min-width: 0;
+}
+
+/* The navigation and the content beside it */
+.docs {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
   gap: var(--gds-space-gap-xl);
+  align-items: start;
+  padding: 0 var(--pad) var(--gds-space-24);
+}
+
+.content {
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+}
+
+.nav {
+  position: sticky;
+  top: var(--gds-size-layout-topbar);
+  max-height: calc(100vh - var(--gds-size-layout-topbar));
+  overflow-y: auto;
+  padding: var(--gds-space-12) 0 var(--gds-space-gap-lg);
+}
+
+.navTitle {
+  margin: 0 0 var(--gds-space-gap-sm);
+  padding: 0 var(--gds-space-inset-sm);
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-text-secondary);
+}
+
+.navList,
+.navSub {
+  display: grid;
+  gap: var(--gds-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.step {
-  display: grid;
+.navList a {
+  display: flex;
+  align-items: center;
   gap: var(--gds-space-gap-sm);
-  padding-top: var(--gds-space-gap-lg);
+  min-height: var(--gds-size-control-sm);
+  padding: var(--gds-space-1) var(--gds-space-inset-sm);
+  border-radius: var(--gds-radius-control);
+  color: var(--gds-nav-item-fg);
+  font: var(--gds-type-label-sm);
+  text-decoration: none;
+}
+
+.navList a:hover {
+  background: var(--gds-nav-item-bg-hover);
+  color: var(--gds-nav-item-fg-hover);
+}
+
+.navItem > a[data-in] {
+  color: var(--gds-nav-item-fg-current);
+}
+
+.navList a[aria-current="location"] {
+  background: var(--gds-nav-item-bg-current);
+  color: var(--gds-nav-item-fg-current);
+  box-shadow: inset var(--gds-border-width-2) 0 0 var(--gds-color-text-primary);
+}
+
+.navProposed {
+  margin-left: auto;
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-status-warning-fg);
+}
+
+.navSub {
+  margin: var(--gds-space-1) 0 var(--gds-space-2) var(--gds-space-inset-sm);
+  padding-left: var(--gds-space-2);
+  border-left: 1px solid var(--gds-color-border-subtle);
+}
+
+.navSub a {
+  font: var(--gds-type-text-xs);
+}
+
+.navSub code {
+  font: var(--gds-type-code-md);
+  font-size: var(--gds-type-text-xs-font-size);
+}
+
+.navSub .method {
+  min-width: 3.4rem;
+  font-size: var(--gds-type-text-xs-font-size);
+}
+
+/* Sections */
+.section {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+  min-width: 0;
+  padding: var(--gds-space-12) 0;
+  scroll-margin-top: var(--gds-size-layout-topbar);
+}
+
+.section + .section {
   border-top: 1px solid var(--gds-color-border-subtle);
 }
 
-.step h2 {
+.section:focus,
+.endpoint:focus {
+  outline: none;
+}
+
+.sectionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
   margin: 0;
+  font: var(--gds-type-display-lg);
+}
+
+.section > h3 {
+  margin: var(--gds-space-gap-lg) 0 0;
   font: var(--gds-type-display-sm);
 }
 
-.step p {
+.prose {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  max-width: var(--gds-size-reading-width);
+}
+
+.prose p {
   margin: 0;
+}
+
+/* Code in a sentence. :where keeps it weaker than any class, so code blocks override it. */
+:where(.section, .hero) code {
+  padding: 0.05em 0.3em;
+  border-radius: var(--gds-radius-1);
+  background: var(--gds-color-surface-muted);
+  font-family: var(--gds-font-family-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  max-width: var(--gds-size-reading-width);
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border-left: var(--gds-border-width-2) solid var(--gds-color-status-info-border);
+  border-radius: 0 var(--gds-radius-control) var(--gds-radius-control) 0;
+  background: var(--gds-color-status-info-bg);
+  font: var(--gds-type-text-sm);
+}
+
+.list {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  max-width: var(--gds-size-reading-width);
+  margin: 0;
+  padding-left: var(--gds-space-inset-lg);
+}
+
+.steps {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps > li {
+  position: relative;
+  padding-left: var(--gds-space-12);
+  counter-increment: step;
+}
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: calc(var(--gds-space-1) * -1);
+  display: grid;
+  place-items: center;
+  width: var(--gds-size-control-sm);
+  height: var(--gds-size-control-sm);
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+  font: var(--gds-type-label-sm);
+}
+
+.steps > li > figure {
+  margin-top: var(--gds-space-gap-sm);
+}
+
+.details {
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  overflow: hidden;
+}
+
+.details summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--gds-size-touch-target);
+  padding: 0 var(--gds-space-inset-md);
+  font: var(--gds-type-label-md);
+  cursor: pointer;
+}
+
+.details summary:hover {
+  background: var(--gds-color-interactive-subtle-hover);
+}
+
+.details[open] summary {
+  border-bottom: 1px solid var(--gds-color-border-subtle);
+}
+
+.details .tableWrap {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Facts: a grid of small definitions */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-border-subtle);
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--gds-space-1);
+  align-content: start;
+  padding: var(--gds-space-inset-md);
+  background: var(--gds-color-surface-base);
+}
+
+.facts dt {
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
   color: var(--gds-color-text-secondary);
 }
 
-.number {
-  color: var(--gds-color-text-tertiary);
+.facts dd {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+}
+
+/* The rules, as cards */
+.rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  align-content: start;
+  height: 100%;
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+  color: var(--gds-color-text-primary);
+  text-decoration: none;
+}
+
+.rule:hover {
+  border-color: var(--gds-color-border-strong);
+  background: var(--gds-color-surface-subtle);
+}
+
+.rule:hover b {
+  text-decoration: underline;
+}
+
+.ruleNumber {
+  font: var(--gds-type-label-overline);
+  color: var(--gds-color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
+.rule b {
+  font: var(--gds-type-label-md);
+}
+
+.rule > span:last-child {
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+/* Tables */
+.tableWrap {
+  overflow: hidden;
+  border: 1px solid var(--gds-table-row-border);
+  border-radius: var(--gds-radius-container);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--gds-table-cell-type);
+}
+
+.table th,
+.table td {
+  padding: var(--gds-table-cell-padding-y) var(--gds-table-cell-padding-x);
+  border-bottom: 1px solid var(--gds-table-row-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table thead th {
+  background: var(--gds-table-header-bg);
+  color: var(--gds-table-header-fg);
+  font: var(--gds-table-header-type);
+}
+
+.table tbody th {
+  font-weight: var(--gds-font-weight-semibold);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.fieldTable tbody th {
+  width: 30%;
+}
+
+.fieldBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-1);
+  margin-top: var(--gds-space-2);
+}
+
+.fieldHow {
+  color: var(--gds-color-text-secondary);
+}
+
+.fileName {
+  display: block;
+  width: fit-content;
+}
+
+.fileName + .fileName {
+  margin-top: var(--gds-space-1);
+}
+
+/* Code blocks */
 .code {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+  box-shadow: var(--gds-elevation-raised);
+}
+
+.codeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-sm);
+  min-height: var(--gds-size-control-lg);
+  padding: var(--gds-space-inset-xs) var(--gds-space-inset-xs) var(--gds-space-inset-xs) var(--gds-space-inset-md);
+  border-bottom: 1px solid var(--gds-color-interactive-hover);
+}
+
+.codeTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+  font: var(--gds-type-label-sm);
+}
+
+.codeBody {
   margin: 0;
   padding: var(--gds-space-inset-md);
-  overflow-x: auto;
+  font: var(--gds-type-code-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.codeBody code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+
+.copy {
+  flex: none;
+  min-height: var(--gds-size-control-sm);
+  padding: 0 var(--gds-space-inset-sm);
+  border: 1px solid var(--gds-color-interactive-hover);
+  border-radius: var(--gds-radius-control);
+  background: none;
+  color: var(--gds-color-text-inverse);
+  font: var(--gds-type-label-sm);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--gds-color-interactive-hover);
+  color: var(--gds-color-interactive-fg);
+}
+
+.tKey {
+  color: var(--gds-color-status-info-border);
+}
+
+.tStr {
+  color: var(--gds-color-status-good-border);
+}
+
+.tNum,
+.tKw {
+  color: var(--gds-color-status-warning-border);
+}
+
+.tCom {
+  color: var(--gds-color-text-disabled);
+  font-style: italic;
+}
+
+.statusOk,
+.statusError {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--gds-space-2);
+  border-radius: var(--gds-radius-pill);
+  font: var(--gds-type-label-sm);
+  font-family: var(--gds-font-family-mono);
+}
+
+.statusOk {
+  background: var(--gds-badge-good-bg);
+  color: var(--gds-badge-good-fg);
+}
+
+.statusError {
+  background: var(--gds-badge-critical-bg);
+  color: var(--gds-badge-critical-fg);
+}
+
+/* HTTP methods: a tint per method, dark text on all of them */
+.method {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  padding: 0 var(--gds-space-2);
+  border: 1px solid;
+  border-radius: var(--gds-radius-1);
+  color: var(--gds-color-text-primary);
+  font: var(--gds-type-label-sm);
+  font-family: var(--gds-font-family-mono);
+  font-weight: var(--gds-font-weight-bold);
+  line-height: 1.6;
+}
+
+.method[data-method="GET"] {
+  background: var(--gds-color-status-info-bg);
+  border-color: var(--gds-color-status-info-border);
+}
+
+.method[data-method="POST"] {
+  background: var(--gds-color-status-good-bg);
+  border-color: var(--gds-color-status-good-border);
+}
+
+.method[data-method="PATCH"] {
+  background: var(--gds-color-status-warning-bg);
+  border-color: var(--gds-color-status-warning-border);
+}
+
+.method[data-method="DELETE"] {
+  background: var(--gds-color-status-critical-bg);
+  border-color: var(--gds-color-status-critical-border);
+}
+
+/* Endpoints */
+.endpoints {
+  display: grid;
+  gap: var(--gds-space-gap-xl);
+}
+
+.endpoint {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+  min-width: 0;
+  padding: var(--gds-space-inset-lg);
   border: 1px solid var(--gds-color-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-muted);
+  background: var(--gds-color-surface-base);
+  scroll-margin-top: calc(var(--gds-size-layout-topbar) + var(--gds-space-gap-lg));
+}
+
+@container (min-width: 56rem) {
+  .endpoint {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+}
+
+.endpointText,
+.endpointCode {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  align-content: start;
+  min-width: 0;
+}
+
+.endpointText p {
+  margin: 0;
+}
+
+.endpointHead {
+  display: grid;
+  gap: var(--gds-space-2);
+}
+
+.endpointLabel {
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-text-secondary);
+}
+
+.endpointTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+}
+
+.endpointTitle code {
+  padding: 0;
+  background: none;
+  font: var(--gds-type-code-md);
+  font-size: var(--gds-type-display-sm-font-size);
+  font-weight: var(--gds-font-weight-semibold);
+}
+
+.endpointUrl code {
+  padding: 0;
+  background: none;
+  color: var(--gds-color-text-secondary);
+  font-size: var(--gds-type-text-sm-font-size);
+}
+
+.who {
+  display: grid;
+  gap: var(--gds-space-1);
+  margin: 0;
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border-left: var(--gds-border-width-2) solid var(--gds-color-border-strong);
+  border-radius: 0 var(--gds-radius-control) var(--gds-radius-control) 0;
+  background: var(--gds-color-surface-subtle);
+}
+
+.who dt {
+  font: var(--gds-type-label-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.who dd {
+  margin: 0;
+}
+
+.block {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+}
+
+.block h4 {
+  margin: 0;
+  font: var(--gds-type-label-md);
+}
+
+.params {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--gds-color-border-subtle);
+}
+
+.param {
+  display: grid;
+  gap: var(--gds-space-1);
+  padding: var(--gds-space-inset-sm) 0;
+  border-bottom: 1px solid var(--gds-color-border-subtle);
+}
+
+.param dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gds-space-gap-sm);
+}
+
+.param dt code {
+  font-weight: var(--gds-font-weight-semibold);
+}
+
+.paramType {
+  font: var(--gds-type-text-xs);
+  font-family: var(--gds-font-family-mono);
+  color: var(--gds-color-text-secondary);
+}
+
+.paramRequired,
+.paramOptional {
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+}
+
+.paramRequired {
+  color: var(--gds-color-status-warning-fg);
+}
+
+.paramOptional {
+  color: var(--gds-color-text-secondary);
+}
+
+.param dd {
+  margin: 0;
   font: var(--gds-type-text-sm);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--gds-color-text-secondary);
+}
+
+.errors {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.errors li {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: var(--gds-space-gap-sm);
+  align-items: baseline;
+  font: var(--gds-type-text-sm);
+}
+
+.errors li > span:first-child {
+  justify-self: start;
+}
+
+/* The sign-in sequence diagram */
+.sequence {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-subtle);
+}
+
+.sequenceCaption {
+  font: var(--gds-type-label-md);
+}
+
+.sequenceActors,
+.sequenceStep {
+  display: grid;
+  grid-template-columns: repeat(var(--actors), minmax(0, 1fr));
+}
+
+.sequenceActors span {
+  justify-self: center;
+  padding: var(--gds-space-2) var(--gds-space-inset-sm);
+  border: 1px solid var(--gds-color-border-strong);
+  border-radius: var(--gds-radius-control);
+  background: var(--gds-color-surface-base);
+  font: var(--gds-type-label-sm);
+  text-align: center;
+}
+
+/* Lifelines: one thin line down the middle of each of the three columns. */
+.sequenceSteps {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+  padding: var(--gds-space-gap-sm) 0;
+  list-style: none;
+  background-image:
+    linear-gradient(var(--gds-color-border-default), var(--gds-color-border-default)),
+    linear-gradient(var(--gds-color-border-default), var(--gds-color-border-default)),
+    linear-gradient(var(--gds-color-border-default), var(--gds-color-border-default));
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+  background-position:
+    calc(100% / 6) 0,
+    50% 0,
+    calc(500% / 6) 0;
+}
+
+.sequenceArrow {
+  --arrow: var(--gds-color-text-primary);
+  position: relative;
+  display: grid;
+  gap: var(--gds-space-1);
+  margin-inline: calc(100% / (2 * var(--span)));
+}
+
+.sequenceArrow[data-reply] {
+  --arrow: var(--gds-color-text-secondary);
+}
+
+.sequenceLabel {
+  padding: 0 var(--gds-space-inset-sm);
+  font: var(--gds-type-text-sm);
+  text-align: center;
+}
+
+.sequenceArrow::after {
+  content: "";
+  border-top: var(--gds-border-width-2) solid var(--arrow);
+}
+
+.sequenceArrow[data-reply]::after {
+  border-top-style: dashed;
+}
+
+/* The arrowhead: a turned corner, in the line's colour. */
+.sequenceArrow::before {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--gds-space-2) * -0.5);
+  width: var(--gds-space-3);
+  height: var(--gds-space-3);
+  border-top: var(--gds-border-width-2) solid var(--arrow);
+  border-right: var(--gds-border-width-2) solid var(--arrow);
+}
+
+.sequenceArrow[data-direction="right"]::before {
+  right: 1px;
+  transform: translateY(25%) rotate(45deg);
+}
+
+.sequenceArrow[data-direction="left"]::before {
+  left: 1px;
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.sequenceNumber {
+  display: inline-grid;
+  place-items: center;
+  width: var(--gds-space-5);
+  height: var(--gds-space-5);
+  margin-right: var(--gds-space-2);
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+  font: var(--gds-type-label-overline);
+  vertical-align: 0.1em;
+}
+
+/* The top bar, in a browser window */
+.preview {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+}
+
+.browser {
+  overflow: hidden;
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+  box-shadow: var(--gds-elevation-overlay);
+}
+
+.browserBar {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-md);
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border-bottom: 1px solid var(--gds-color-border-subtle);
+  background: var(--gds-color-surface-muted);
+}
+
+.browserDots {
+  display: flex;
+  gap: var(--gds-space-2);
+}
+
+.browserDots i {
+  width: var(--gds-space-3);
+  height: var(--gds-space-3);
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-border-strong);
+}
+
+.browserAddress {
+  flex: 1;
+  max-width: 28rem;
+  padding: var(--gds-space-1) var(--gds-space-inset-sm);
+  border-radius: var(--gds-radius-pill);
+  background: var(--gds-color-surface-base);
+  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-text-xs);
+  font-family: var(--gds-font-family-mono);
+}
+
+/* In the picture the bar sits still, not stuck to the top of the window. */
+.browserPage :global(.ds-topbar) {
+  position: relative;
+}
+
+.browserBody {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  padding: var(--gds-space-inset-xl) var(--gds-space-inset-lg);
+}
+
+.ghostTitle,
+.ghostLine,
+.ghostLineShort {
+  display: block;
+  border-radius: var(--gds-radius-1);
+}
+
+.ghostTitle {
+  width: 40%;
+  height: var(--gds-space-6);
+  background: var(--gds-color-surface-emphasized);
+}
+
+.ghostLine,
+.ghostLineShort {
+  height: var(--gds-space-3);
+  background: var(--gds-color-surface-muted);
+}
+
+.ghostLine {
+  width: 70%;
+}
+
+.ghostLineShort {
+  width: 45%;
+}
+
+.ghostCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gds-space-gap-md);
+  margin-top: var(--gds-space-gap-sm);
+}
+
+.ghostCards i {
+  height: var(--gds-space-16);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-subtle);
+}
+
+.previewCaption {
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  padding-top: var(--gds-space-gap-sm);
+  border-top: var(--gds-border-width-2) solid var(--gds-color-text-primary);
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.parts b {
+  color: var(--gds-color-text-primary);
+}
+
+/* The path of the data */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gds-space-gap-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow li {
+  position: relative;
+  display: grid;
+  gap: var(--gds-space-1);
+  align-content: start;
+  padding: var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+}
+
+.flow li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(var(--gds-space-gap-lg) * -0.5 - var(--gds-space-1));
+  width: var(--gds-space-2);
+  height: var(--gds-space-2);
+  border-top: var(--gds-border-width-2) solid var(--gds-color-text-secondary);
+  border-right: var(--gds-border-width-2) solid var(--gds-color-text-secondary);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.flow b {
+  font: var(--gds-type-label-sm);
+}
+
+.flow span {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-secondary);
+}
+
+.flow .flowPath {
+  overflow-wrap: normal;
+}
+
+@container (max-width: 47rem) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gds-space-gap-md);
+  }
+
+  .flow li:not(:last-child)::after {
+    top: auto;
+    right: 50%;
+    bottom: calc(var(--gds-space-gap-md) * -0.5 - var(--gds-space-1));
+    transform: translateX(50%) rotate(135deg);
+  }
+}
+
+/* Who does what: three lanes */
+.lanes {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-subtle);
+}
+
+.laneHeads,
+.laneSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--gds-space-gap-md);
+}
+
+.laneHeads span {
+  padding-bottom: var(--gds-space-2);
+  border-bottom: var(--gds-border-width-2) solid var(--gds-color-border-strong);
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-text-secondary);
+}
+
+.laneSteps {
+  row-gap: var(--gds-space-gap-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.laneStep {
+  display: grid;
+  gap: var(--gds-space-1);
+  align-content: start;
+  padding: var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+}
+
+.laneStep[data-lane="0"] {
+  grid-column: 1;
+}
+
+.laneStep[data-lane="1"] {
+  grid-column: 2;
+}
+
+.laneStep[data-lane="2"] {
+  grid-column: 3;
+}
+
+.laneStep b {
+  font: var(--gds-type-label-md);
+}
+
+.laneStep p {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.laneOwner {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-2);
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-text-secondary);
+}
+
+.laneNumber {
+  display: inline-grid;
+  place-items: center;
+  width: var(--gds-space-5);
+  height: var(--gds-space-5);
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+}
+
+.proposal {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  max-width: var(--gds-size-reading-width);
+  padding: var(--gds-space-inset-md) var(--gds-space-inset-lg);
+  border: 1px dashed var(--gds-color-status-warning-border);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-status-warning-bg);
+}
+
+.proposal p {
+  margin: 0;
+}
+
+.proposalHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+}
+
+/* The checklist: empty boxes to tick in your head */
+.checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  position: relative;
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md) var(--gds-space-inset-sm) var(--gds-space-10);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-control);
+  background: var(--gds-color-surface-base);
+  font: var(--gds-type-text-sm);
+}
+
+.checklist li::before {
+  content: "";
+  position: absolute;
+  left: var(--gds-space-inset-md);
+  top: calc(var(--gds-space-inset-sm) + var(--gds-space-1) * 0.5);
+  width: var(--gds-space-4);
+  height: var(--gds-space-4);
+  border: var(--gds-border-width-2) solid var(--gds-color-border-strong);
+  border-radius: var(--gds-radius-1);
+}
+
+/* Narrow screens: the navigation becomes a strip under the header */
+@media (max-width: 1023px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--gds-space-12);
+    padding-bottom: var(--gds-space-12);
+  }
+
+  .docs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .nav {
+    z-index: var(--gds-z-sticky);
+    max-height: none;
+    margin: 0 calc(var(--pad) * -1);
+    padding: 0 var(--pad);
+    overflow: visible;
+    border-bottom: 1px solid var(--gds-color-border-subtle);
+    background: var(--gds-color-surface-base);
+  }
+
+  .navTitle,
+  .navSub {
+    display: none;
+  }
+
+  .navList {
+    display: flex;
+    gap: var(--gds-space-1);
+    padding: var(--gds-space-inset-xs) 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .navItem {
+    flex: none;
+  }
+
+  .navList a {
+    white-space: nowrap;
+  }
+
+  /* The strip has no endpoints: mark their section instead. */
+  .navItem > a[data-in] {
+    background: var(--gds-nav-item-bg-current);
+    box-shadow: inset var(--gds-border-width-2) 0 0 var(--gds-color-text-primary);
+  }
+
+  .section {
+    scroll-margin-top: calc(var(--gds-size-layout-topbar) + var(--gds-size-control-sm) + var(--gds-space-inset-xs) * 2);
+  }
+
+  .endpoint {
+    scroll-margin-top: calc(var(--gds-size-layout-topbar) + var(--gds-size-control-sm) + var(--gds-space-gap-lg) * 2);
+  }
 }

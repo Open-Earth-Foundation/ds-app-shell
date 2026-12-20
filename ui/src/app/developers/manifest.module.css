@@ -1,0 +1,283 @@
+/* The annotated manifest on /developers. GDS role and component tokens only.
+ * The code sits on the inverse surface, like every code block on the page:
+ * on it, the status border tints are the light colours that read as syntax. */
+
+.explorer {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+  align-items: start;
+}
+
+@container (min-width: 52rem) {
+  .explorer {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .cardStack {
+    position: sticky;
+    top: calc(var(--gds-size-layout-topbar) + var(--gds-space-gap-lg));
+  }
+}
+
+/* Sizers: invisible copies, in the same grid cell as what they size, so a box
+ * is always as big as it will get and nothing below it moves. */
+.cardStack,
+.code {
+  display: grid;
+}
+
+.cardStack > *,
+.code > * {
+  grid-area: 1 / 1;
+  align-self: start;
+  min-width: 0;
+}
+
+.live {
+  display: block;
+}
+
+.sizer {
+  display: grid;
+  visibility: hidden;
+}
+
+/* Each copy of the card takes the same cell, so the stack is as tall as the tallest. */
+.cardStack .sizer > * {
+  grid-area: 1 / 1;
+}
+
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+  box-shadow: var(--gds-elevation-raised);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-sm);
+  min-height: var(--gds-size-control-lg);
+  padding: var(--gds-space-inset-xs) var(--gds-space-inset-xs) var(--gds-space-inset-xs) var(--gds-space-inset-md);
+  border-bottom: 1px solid var(--gds-color-interactive-hover);
+}
+
+.panelTitle {
+  font: var(--gds-type-code-md);
+  font-weight: var(--gds-font-weight-semibold);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-xs);
+}
+
+.status {
+  margin-right: var(--gds-space-gap-xs);
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-disabled);
+  font-variant-numeric: tabular-nums;
+}
+
+/* GDS buttons sit on the dark panel here: the secondary button keeps its own
+ * light surface; the ghost one takes the panel's text colour. */
+.control {
+  flex: none;
+}
+
+.controlGhost {
+  flex: none;
+  color: var(--gds-color-text-inverse);
+}
+
+.controlGhost:hover {
+  background: var(--gds-color-interactive-hover);
+  color: var(--gds-color-interactive-fg);
+}
+
+.progress {
+  height: var(--gds-space-1);
+  background: var(--gds-color-interactive-hover);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--gds-color-status-good-border);
+  transform-origin: left;
+  transition: transform var(--gds-motion-duration-base) var(--gds-motion-easing-standard);
+}
+
+.code {
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-xs);
+  font: var(--gds-type-code-md);
+}
+
+.lines {
+  display: grid;
+}
+
+.line {
+  --depth: 0;
+  position: relative;
+  /* A wrapped line continues one step further in than it starts. */
+  padding: var(--gds-space-1) var(--gds-space-inset-sm);
+  padding-inline-start: calc(var(--depth) * 2ch + 2ch + var(--gds-space-inset-sm));
+  text-indent: -2ch;
+  border-radius: var(--gds-radius-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.option {
+  cursor: pointer;
+}
+
+/* The field being explained: the panel's hover colour, white text, a bar on the left. */
+.option[aria-selected="true"],
+.line[data-selected] {
+  background: var(--gds-color-interactive-hover);
+  color: var(--gds-color-interactive-fg);
+}
+
+.option[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--gds-space-1);
+  bottom: var(--gds-space-1);
+  width: var(--gds-space-1);
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-status-info-border);
+}
+
+.option[aria-selected="true"] .key,
+.option[aria-selected="true"] .str {
+  color: inherit;
+}
+
+.option:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: 0;
+}
+
+.key {
+  color: var(--gds-color-status-info-border);
+}
+
+.str {
+  color: var(--gds-color-status-good-border);
+}
+
+/* An empty value, waiting to be filled in. */
+.blank {
+  display: inline-block;
+  width: 6ch;
+  height: 1em;
+  vertical-align: -0.15em;
+  border-bottom: 1px dashed var(--gds-color-text-disabled);
+}
+
+.caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  background: var(--gds-color-text-inverse);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+
+  .progress span {
+    transition: none;
+  }
+}
+
+.hint {
+  margin: 0;
+  padding: var(--gds-space-inset-xs) var(--gds-space-inset-md) var(--gds-space-inset-sm);
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-disabled);
+}
+
+/* The explanation beside the code */
+.card {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  align-content: start;
+  min-height: 12rem;
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-card-border);
+  border-radius: var(--gds-card-radius);
+  background: var(--gds-card-bg);
+  box-shadow: var(--gds-card-elevation);
+}
+
+.card p {
+  margin: 0;
+}
+
+.cardEyebrow {
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+  color: var(--gds-color-text-secondary);
+}
+
+.cardPath code {
+  font: var(--gds-type-code-md);
+  font-size: var(--gds-type-display-sm-font-size);
+  font-weight: var(--gds-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.cardBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-xs);
+}
+
+.cardMeaning {
+  color: var(--gds-color-text-primary);
+}
+
+.cardFacts {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  margin: var(--gds-space-gap-xs) 0 0;
+  padding-top: var(--gds-space-gap-sm);
+  border-top: 1px solid var(--gds-color-border-subtle);
+}
+
+.cardFacts dt {
+  font: var(--gds-type-label-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.cardFacts dd {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.cardFacts code {
+  font: var(--gds-type-code-md);
+  font-size: var(--gds-type-text-sm-font-size);
+}
