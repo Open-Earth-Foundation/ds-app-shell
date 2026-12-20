@@ -60,6 +60,20 @@ The apps menu in the top bar uses GDS's `Drawer`. It is on `gds-ds` main (merged
 
 To build another GDS commit: `GDS_REF=<branch, tag or commit> ./scripts/dev.sh`. Once a GDS release with `Drawer` is published, raise the GDS version in `package.json` and install from GitHub Packages with `DS_GDS_FROM_REGISTRY=1 ./scripts/dev.sh` (needs `gh auth refresh -h github.com -s read:packages`); then lockfiles can pin it.
 
+### The sign-in pages proposal
+
+The identity service's sign-in pages in the look of the app that asked ("Sign in to Digital Service", its logo, the code only for accounts with an authenticator) are on the branch `pablo/ds-sign-in` of `core-identity-service`, not on `develop` yet. To run them, add this line to `.env` and rebuild the identity service once:
+
+```bash
+IDENTITY_BUILD_CONTEXT=https://github.com/Open-Earth-Foundation/core-identity-service.git#pablo/ds-sign-in
+```
+
+```bash
+DS_REBUILD_IDENTITY=1 ./scripts/dev.sh
+```
+
+Remove the line and rebuild the same way to go back to `develop`. See [proposal 7](docs/identity-proposals-for-cephas.md#7-sign-in-pages-that-look-like-the-service-you-sign-in-to).
+
 ### If the identity service won't build
 
 ```bash

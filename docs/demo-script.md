@@ -15,18 +15,20 @@ Every step below is checked by a test that clicks through it in a real browser: 
 3. `./scripts/dev.sh reset-demo`. This puts everything back: Dummy app 2 isn't registered, no one is viewing as anyone, Elena has two Ready to Report inventories (2025 and 2026) and the data warehouse has them, and the admin has nothing yet.
 4. Open a **private browser window** (no one signed in), Chrome, at http://localhost:3000. Zoom so the top bar is readable on the projector. Digital Service is always light, even on a Mac set to dark.
 5. Have Dummy app 2's address ready to type: `http://localhost:3102`.
+6. For the sign-in page in the Digital Service look, `.env` has `IDENTITY_BUILD_CONTEXT=https://github.com/Open-Earth-Foundation/core-identity-service.git#pablo/ds-sign-in` (the identity proposal branch). Without that line the sign-in page is develop's: "OpenEarth Identity", three fields.
 
 ## 1. One sign-in (1 minute)
 
-**Click:** **Sign in** at the top right of the landing page. Enter the OEF admin's email and password.
+**Click:** **Sign in** at the top right of the landing page. The page says **Sign in to Digital Service**, with the Digital Service logo. Enter the OEF admin's email and password.
 
 **Say:**
 - "This is the front door of Digital Service. The words, the steps of the journey and the apps come from the Prototype Lab."
-- "Signing in happens once, at the identity service: the same one CityCatalyst's sign-in grew into. Every app trusts it."
+- "Signing in happens once, at the identity service: the same one CityCatalyst's sign-in grew into. Every app trusts it. It shows the name and logo of the app that sent you, and 'Secured by OpenEarth Identity' at the foot."
+- If asked about the code: "Only people who turned on an authenticator are asked for a code, after their password."
 
 ## 2. The home: all of Digital Service (1 minute)
 
-**Show:** the home, "Welcome, OEF". Point at the steps: Plan, Implement, Monitor, Report, Across the journey, and **Other**. Point at **From the data warehouse**: "Nothing yet". Point at the two admin buttons, **Manage apps** and **View as someone**: "Only OEF admins see these." Open the **nine-square menu** at the top right, and close it with Escape.
+**Show:** the home, "Welcome, OEF". Point at the steps: Plan, Implement, Monitor, Report, Across the journey, and **Other**. There's no **From the data warehouse** yet: it appears once something is Ready to Report. Point at the two admin buttons, **Manage apps** and **View as someone**: "Only OEF admins see these." Open the **nine-square menu** at the top right, and close it with Escape.
 
 **Say:**
 - "Every app of Digital Service, by step of the journey. The nine apps from the Prototype Lab are in design, and they say so: none of them is built yet."

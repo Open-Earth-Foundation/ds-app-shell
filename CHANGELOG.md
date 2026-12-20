@@ -20,6 +20,7 @@ A proposal for review. Nothing here is deployed.
 - **View as someone**: an OEF admin sees Digital Service as another person, read only, for 30 minutes, each view recorded. The People page (`/admin/people`), a banner with **Stop viewing** on every page, `POST`/`DELETE /me/view-as` and `GET /people` in the API, `getViewer()` in the SDK. Apps show that person's data and refuse to save; the API refuses App Registry changes while viewing.
 - **Demo data**: `scripts/lib/demo-data.sh` adds both test users to the people list and gives the city user two Ready to Report inventories, loaded into the warehouse; `reset-demo` runs it.
 - **Docs**: ADR 0001 (Proposed), the demo script (as the OEF admin from start to finish), proposals for the identity service, with a mockup of sign-in pages in the Digital Service look (`docs/mockups/`).
+- **Sign-in pages proposal as code**, on the `core-identity-service` branch `pablo/ds-sign-in`: the asking app's logo and name, light only, the code only for accounts with an authenticator. `IDENTITY_BUILD_CONTEXT` in `.env` runs it locally. The Digital Service logo is at `/brand/digital-service.svg`, and each local client has a `logoUri`, set by the seed when the identity service has the column.
 - **Tests**: manifest validation and fetching, the registry and "view as" API end to end, the SDK, and in Playwright the demo script step by step plus a smoke test (`e2e/`). Screenshots in `docs/screenshots/`.
 
 ### Changed

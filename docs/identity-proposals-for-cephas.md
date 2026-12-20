@@ -72,6 +72,19 @@ A mockup, in the shell's look (GDS 0.1.2): [docs/mockups/sign-in.html](mockups/s
 3. **One layout for every page of the flow**, the same as the service's own pages: its header, a short explanation beside the form on wide screens, and the provider line.
 4. **The password rule.** Sign-up accepts 4 characters today (`src/lib/validation.ts`). NIST SP 800-63B-4 asks for at least 15 characters when the password is the only factor, and 8 when it's one of two. [confirm the rule]
 
+**Proposed as code** on the branch `pablo/ds-sign-in` of `core-identity-service` (three commits on `develop`, no pull request). Nothing changes for a client without a logo, and existing clients keep working.
+
+- `feat(clients)`: `OAuthClient.logo_uri` (a migration; RFC 7591 `logo_uri`), returned by the client service and accepted by the admin API as `logoUri` (https, or http on localhost).
+- `feat(login)`, the look: when `/oauth/authorize` sends someone to sign in, it remembers the client in a short-lived cookie (`op_client`, one hour; it gives a name and a logo, never a right). Sign in, create an account, forgot and reset password then show that app's logo and name at the top, "Sign in to Digital Service" as the heading and tab title, and "Secured by OpenEarth Identity" at the foot. Account security always shows OpenEarth Identity. Also: light only (GDS followed the device's dark setting), no white frame around the page, an `h1`, GDS 0.1.2's text-field radius (the service vendors GDS 0.1.0), and `?returnTo=` kept between sign in, create an account and forgot password.
+- `feat(login)`, the code: email and password first; after a correct password, an account with 2FA gets `401` with `code: "second_factor_required"`, and the page asks for the authenticator code or a recovery code. The form no longer calls `/api/auth/2fa/status`; the endpoint itself stays, for Cephas to decide.
+- Tests: the identity service's 29 pass (two new: the code answer and the logo). The DS demo and smoke tests pass against it.
+
+Left out, for Cephas: the explanation beside the form on wide screens (point 3), `client_uri`, `policy_uri` and `tos_uri`, the client's brand on pages reached from an email (verify email, reset password: the cookie covers them only in the same browser within the hour), and the password rule (point 4).
+
+To run it locally: put `IDENTITY_BUILD_CONTEXT=https://github.com/Open-Earth-Foundation/core-identity-service.git#pablo/ds-sign-in` in `.env`, then `DS_REBUILD_IDENTITY=1 ./scripts/dev.sh`. The seed sets each client's logo (`logoUri` in `scripts/identity/clients.local.json`) only when the column exists, so `develop` keeps working.
+
+![Sign in to Digital Service, from the branch](mockups/sign-in-branch.png)
+
 ## 8. Small things noticed
 
 - Endpoints answer at paths with a trailing slash (`/oauth/token/`). Discovery lists them correctly, so clients that read discovery are fine; clients that hard-code paths need the slash.
