@@ -13,8 +13,8 @@ It gives a Digital Service app four things:
 
 | Import | What | Runs |
 | --- | --- | --- |
-| `@open-earth-foundation/ds-app-sdk` | `createDsAuth` (framework-agnostic core on [openid-client](https://github.com/panva/openid-client) v6), `defineDsApp` (the `ds-app.json` manifest), `fetchDsCatalogue` | server |
-| `@open-earth-foundation/ds-app-sdk/next` | `createDsNext`: one route handler for `/auth/*`, `getSession()`, `proxy()`; `manifestRoute`, `healthRoute` | Next.js 16 server |
+| `@open-earth-foundation/ds-app-sdk` | `createDsAuth` (framework-agnostic core on [openid-client](https://github.com/panva/openid-client) v6), `defineDsApp` (the `ds-app.json` manifest), `fetchDsCatalogue`, `fetchDsViewer` | server |
+| `@open-earth-foundation/ds-app-sdk/next` | `createDsNext`: one route handler for `/auth/*`, `getSession()`, `getViewer()`, `proxy()`; `manifestRoute`, `healthRoute` | Next.js 16 server |
 | `@open-earth-foundation/ds-app-sdk/react` | `DsTopBar`, `DsAppTile`, `DsIcon` | client component |
 | `@open-earth-foundation/ds-app-sdk/top-bar.css` | top bar and apps menu layout, GDS tokens only | CSS |
 
@@ -39,9 +39,25 @@ export default function proxy(request: NextRequest) {
 
 // any server component
 const session = await ds.getSession(); // { user: { sub, email, name }, accessToken, ... } or null
+const viewer = await ds.getViewer(); // whose data to show: see "View as someone" below
 ```
 
 `examples/app-template` is a complete app built this way.
+
+### View as someone
+
+An OEF admin can view Digital Service as another person, read only, for 30 minutes (from **View as someone** on the shell's home). The shell records each view. An app finds out by asking the shell, which `getViewer()` does (`GET ${DS_SHELL_API_URL}/me` with the session's token):
+
+```ts
+const viewer = await ds.getViewer();
+// null when signed out, otherwise:
+// { user,        whose data to show: the signed-in person, or the person being viewed
+//   actor,       the admin who is viewing, or null
+//   readOnly,    true while viewing: show, never save
+//   viewEndsAt }
+```
+
+Show `viewer.user`'s data, pass `user` and `actor` to `DsTopBar` (it shows the "Viewing as" banner and **Stop viewing**), and refuse every change on the server while `viewer.readOnly`. If the shell can't be reached, `getViewer()` falls back to the signed-in person. An app that only calls `getSession()` keeps showing the signed-in person's own data.
 
 ### Variables
 
@@ -55,7 +71,7 @@ const session = await ds.getSession(); // { user: { sub, email, name }, accessTo
 | `DS_COOKIE_PREFIX` | `ghgi_demo` | unique per app: on localhost all apps share one cookie jar |
 | `DS_SESSION_SECRET` | | 32+ random characters, encrypts the cookies |
 | `DS_SHELL_URL` | `http://localhost:3000` | for "Sign out" and the way home |
-| `DS_SHELL_API_URL` | `http://localhost:3001` | for the apps menu (public `GET /apps`) |
+| `DS_SHELL_API_URL` | `http://localhost:3001` | for the apps menu (public `GET /apps`) and `getViewer()` (`GET /me`) |
 
 The client must be registered in the identity service with redirect URIs `${DS_APP_URL}/auth/callback` and `${DS_APP_URL}/` (the second is where sign-out lands).
 
@@ -64,6 +80,7 @@ The client must be registered in the identity service with redirect URIs `${DS_A
 - **Confidential clients, tokens on the server.** Each app is a backend-for-frontend: the browser holds an encrypted cookie, not tokens. It works for Next.js apps; a static single-page app would need a public client (supported: leave the secret out) and its own token storage.
 - **Cookie, not a session store.** The session is a JWE (`dir`, `A256GCM`) in a cookie, so apps need no Redis. It holds the access and refresh tokens, not the ID token, to stay small.
 - **Sign-out goes through the shell.** The identity service has end-session but no front-channel or back-channel logout yet. The shell's sign-out page loads each app's `/auth/frontchannel-logout` in a hidden frame, then ends the DS session. A proposal for the identity service is in `docs/identity-proposals-for-cephas.md`.
+- **"View as" lives in the shell, not in the token.** The identity service has no token exchange yet, so the shell keeps the record and apps ask it. An API that only reads the token doesn't know about the view. Token exchange with an `act` claim is in the proposals for the identity service.
 - **Next.js first.** The core has no framework code. Adapters for other stacks can sit next to `next.ts`.
 - **Icons** are the Prototype Lab's, until GDS ships icons.
 

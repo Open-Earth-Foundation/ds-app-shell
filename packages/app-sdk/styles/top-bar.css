@@ -133,6 +133,34 @@
   margin-top: var(--gds-space-gap-sm);
 }
 
+.ds-account__note {
+  margin: var(--gds-space-gap-xs) 0 0;
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+/* "Viewing as": an OEF admin sees Digital Service as someone, read only */
+.ds-viewing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-sm);
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border-bottom: 1px solid var(--gds-color-status-warning-border);
+  background: var(--gds-color-status-warning-bg);
+  color: var(--gds-color-status-warning-fg);
+}
+
+.ds-viewing__text {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+}
+
+.ds-viewing__stop {
+  text-decoration: none;
+}
+
 /* The nine-square button */
 .ds-waffle {
   display: grid;

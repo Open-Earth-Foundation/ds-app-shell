@@ -17,8 +17,15 @@ export interface DsTopBarProps {
   homeUrl: string;
   /** Every DS app, for the apps menu (fetchDsCatalogue). */
   apps: DsCatalogueApp[];
-  /** The signed-in person. Null shows no account button. */
+  /** The person the page is for (DsViewer.user). Null shows no account button. */
   user: DsTopBarUser | null;
+  /**
+   * The signed-in OEF admin while viewing as `user` (DsViewer.actor). Shows a
+   * "Viewing as" banner with "Stop viewing".
+   */
+  actor?: DsTopBarUser | null;
+  /** Where "Stop viewing" goes: the shell's /view-as/stop (DsNext.stopViewingUrl). */
+  stopViewingUrl?: string;
   /** Where the "Sign out" form posts. Default /auth/logout on this app. */
   signOutAction?: string;
   /** Text of the home row in the apps menu. */
@@ -31,7 +38,16 @@ export interface DsTopBarProps {
  * nine-square button that opens "Digital Service Apps". Built on GDS
  * components and tokens; import '@open-earth-foundation/ds-app-sdk/top-bar.css'.
  */
-export function DsTopBar({ current, homeUrl, apps, user, signOutAction = '/auth/logout', homeLabel = 'Back to your home' }: DsTopBarProps) {
+export function DsTopBar({
+  current,
+  homeUrl,
+  apps,
+  user,
+  actor = null,
+  stopViewingUrl = '/view-as/stop',
+  signOutAction = '/auth/logout',
+  homeLabel = 'Back to your home',
+}: DsTopBarProps) {
   const brand = (
     <a
       className="ds-lockup"
@@ -53,20 +69,49 @@ export function DsTopBar({ current, homeUrl, apps, user, signOutAction = '/auth/
   );
 
   return (
-    <AppShell.TopBar
-      className="ds-topbar"
-      brand={brand}
-      actions={
-        <>
-          {user ? <AccountMenu user={user} signOutAction={signOutAction} /> : null}
-          <AppsMenu current={current?.id} homeUrl={homeUrl} apps={apps} homeLabel={homeLabel} />
-        </>
-      }
-    />
+    <>
+      <AppShell.TopBar
+        className="ds-topbar"
+        brand={brand}
+        actions={
+          <>
+            {user ? <AccountMenu user={user} actor={actor} stopViewingUrl={stopViewingUrl} signOutAction={signOutAction} /> : null}
+            <AppsMenu current={current?.id} homeUrl={homeUrl} apps={apps} homeLabel={homeLabel} />
+          </>
+        }
+      />
+      {user && actor ? <ViewingBanner user={user} stopViewingUrl={stopViewingUrl} /> : null}
+    </>
   );
 }
 
-function AccountMenu({ user, signOutAction }: { user: DsTopBarUser; signOutAction: string }) {
+/** Shown on every page while an OEF admin views Digital Service as someone. */
+function ViewingBanner({ user, stopViewingUrl }: { user: DsTopBarUser; stopViewingUrl: string }) {
+  const who = user.name || user.email || 'someone';
+  return (
+    <div className="ds-viewing" role="status">
+      <p className="ds-viewing__text">
+        You are viewing Digital Service as <strong>{who}</strong>
+        {user.name && user.email ? ` (${user.email})` : ''}. Read only: nothing can be saved.
+      </p>
+      <Button nativeButton={false} render={<a href={stopViewingUrl} className="ds-viewing__stop" role="link" />} variant="secondary" size="sm">
+        Stop viewing
+      </Button>
+    </div>
+  );
+}
+
+function AccountMenu({
+  user,
+  actor,
+  stopViewingUrl,
+  signOutAction,
+}: {
+  user: DsTopBarUser;
+  actor: DsTopBarUser | null;
+  stopViewingUrl: string;
+  signOutAction: string;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -108,6 +153,16 @@ function AccountMenu({ user, signOutAction }: { user: DsTopBarUser; signOutActio
       <div id={panelId} className="ds-account__panel" hidden={!open}>
         <p className="ds-account__name">{user.name || 'Signed in'}</p>
         {user.email ? <p className="ds-account__email">{user.email}</p> : null}
+        {actor ? (
+          <>
+            <p className="ds-account__note">
+              Viewing as this person. You are signed in as {actor.name || actor.email}.
+            </p>
+            <Button nativeButton={false} render={<a href={stopViewingUrl} role="link" />} variant="secondary" size="sm">
+              Stop viewing
+            </Button>
+          </>
+        ) : null}
         <form method="post" action={signOutAction}>
           <Button type="submit" variant="secondary" size="sm">
             Sign out

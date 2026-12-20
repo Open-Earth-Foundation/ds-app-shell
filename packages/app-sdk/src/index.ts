@@ -13,3 +13,5 @@ export { defineDsApp, MANIFEST_SCHEMA_URL } from './manifest.js';
 export type { DsAppManifest, DsStage } from './manifest.js';
 export { DS_STAGES, fetchDsCatalogue } from './catalogue.js';
 export type { DsCatalogueApp } from './catalogue.js';
+export { fetchDsViewer } from './viewer.js';
+export type { DsViewer } from './viewer.js';

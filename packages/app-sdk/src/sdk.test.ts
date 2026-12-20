@@ -2,6 +2,7 @@ import { createDsAuth, safeReturnTo } from './auth.js';
 import { resolveConfig } from './config.js';
 import { defineDsApp } from './manifest.js';
 import { seal, unseal } from './seal.js';
+import { fetchDsViewer } from './viewer.js';
 
 const SECRET = 'x'.repeat(40);
 const config = {
@@ -93,5 +94,46 @@ describe('defineDsApp', () => {
       healthUrl: 'http://localhost:3101/api/health',
       frontchannelLogoutUrl: 'http://localhost:3101/auth/frontchannel-logout',
     });
+  });
+});
+
+describe('fetchDsViewer', () => {
+  const session = {
+    user: { sub: 'admin-sub', email: 'admin@example.org', name: 'OEF Admin' },
+    accessToken: 'token',
+    accessTokenExpiresAt: 0,
+    refreshToken: null,
+  };
+  const reply = (body: unknown, status = 200) =>
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is the signed-in person when the shell says no one is viewed as', async () => {
+    const fetchSpy = reply({ data: { sub: 'admin-sub', viewingAs: null } });
+    const viewer = await fetchDsViewer('http://localhost:3001/', session);
+    expect(viewer).toEqual({ user: session.user, actor: null, readOnly: false, viewEndsAt: null });
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(url).toBe('http://localhost:3001/me');
+    expect((init?.headers as Record<string, string>).authorization).toBe('Bearer token');
+  });
+
+  it('is the person viewed as, read only, with the admin as actor', async () => {
+    reply({ data: { viewingAs: { sub: 'elena', email: 'elena@example.org', name: 'Elena', endsAt: '2026-12-20T20:00:00Z' } } });
+    const viewer = await fetchDsViewer('http://localhost:3001', session);
+    expect(viewer).toEqual({
+      user: { sub: 'elena', email: 'elena@example.org', name: 'Elena' },
+      actor: session.user,
+      readOnly: true,
+      viewEndsAt: '2026-12-20T20:00:00Z',
+    });
+  });
+
+  it('falls back to the signed-in person when the shell refuses or is away', async () => {
+    reply({}, 401);
+    expect((await fetchDsViewer('http://localhost:3001', session)).readOnly).toBe(false);
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('down'));
+    expect((await fetchDsViewer('http://localhost:3001', session)).user).toEqual(session.user);
+    expect((await fetchDsViewer(undefined, session)).actor).toBeNull();
   });
 });

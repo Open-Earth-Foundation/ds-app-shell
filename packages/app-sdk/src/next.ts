@@ -17,6 +17,8 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createDsAuth, type DsAuth, type DsCookie, type DsSession, safeReturnTo } from './auth.js';
 import { type DsAuthConfig, dsAuthConfigFromEnv } from './config.js';
 import type { DsAppManifest } from './manifest.js';
+import { type DsViewer, fetchDsViewer } from './viewer.js';
+import { cache } from 'react';
 
 export interface DsNextOptions {
   /** Defaults to the DS_* environment variables (see dsAuthConfigFromEnv). */
@@ -27,6 +29,11 @@ export interface DsNextOptions {
    * it, the app ends the DS session itself.
    */
   shellUrl?: string;
+  /**
+   * The shell API (DS_SHELL_API_URL by default), asked by getViewer() whether
+   * an OEF admin is viewing as someone.
+   */
+  shellApiUrl?: string;
   /**
    * For the shell only: the front-channel logout addresses of the apps, which
    * the sign-out page loads so each app forgets its session too.
@@ -194,6 +201,20 @@ ${frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria
     return session;
   }
 
+  /**
+   * Who the page is for: the signed-in person, or, while an OEF admin views
+   * as someone, that someone (read only). Null when signed out. Asked once
+   * per request.
+   */
+  const getViewer = cache(async (): Promise<DsViewer | null> => {
+    const session = await getSession();
+    if (!session) return null;
+    return fetchDsViewer(options.shellApiUrl ?? process.env.DS_SHELL_API_URL, session);
+  });
+
+  /** Where "Stop viewing" goes: the shell, which ends the view and shows its home. */
+  const stopViewingUrl = `${shellUrl ?? ''}/view-as/stop`;
+
   /** True when a silent sign-in failed in the last minute: show "Sign in" instead of trying again. */
   async function silentSignInFailed(): Promise<boolean> {
     const jar = await cookies();
@@ -242,7 +263,7 @@ ${frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria
     return applyCookies(NextResponse.next({ request: { headers: request.headers } }), set);
   }
 
-  return { auth, routeHandler, getSession, silentSignInFailed, proxy };
+  return { auth, routeHandler, getSession, getViewer, stopViewingUrl, silentSignInFailed, proxy };
 }
 
 export type DsNext = ReturnType<typeof createDsNext>;
