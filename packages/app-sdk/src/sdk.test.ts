@@ -2,7 +2,6 @@ import { createDsAuth, safeReturnTo } from './auth.js';
 import { resolveConfig } from './config.js';
 import { defineDsApp } from './manifest.js';
 import { seal, unseal } from './seal.js';
-import { dsThemeScript } from './theme.js';
 import { fetchDsViewer } from './viewer.js';
 
 const SECRET = 'x'.repeat(40);
@@ -116,26 +115,6 @@ describe('defineDsApp', () => {
       snapshotsUrl: 'http://localhost:3101/api/records/snapshots',
       contract: 'dummy-to-warehouse',
     });
-  });
-});
-
-describe('dsThemeScript', () => {
-  const run = (cookie: string) => {
-    const attributes: Record<string, string> = {};
-    const document = { cookie, documentElement: { setAttribute: (name: string, value: string) => (attributes[name] = value) } };
-    new Function('document', dsThemeScript)(document);
-    return attributes['data-theme'];
-  };
-
-  it('applies the light or dark choice from the cookie', () => {
-    expect(run('a=1; ds_theme=dark; b=2')).toBe('dark');
-    expect(run('ds_theme=light')).toBe('light');
-  });
-
-  it('leaves the page to follow the device without a valid choice', () => {
-    expect(run('a=1')).toBeUndefined();
-    expect(run('ds_theme=blue')).toBeUndefined();
-    expect(run('ds_theme=darker')).toBeUndefined();
   });
 });
 

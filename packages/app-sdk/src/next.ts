@@ -156,13 +156,7 @@ export function createDsNext(options: DsNextOptions = {}) {
     // end the DS session. No script needed: the page moves on by itself.
     const text = escapeHtml(options.signingOutText ?? 'Signing you out of Digital Service');
     const next = escapeHtml(endSession);
-    const page = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="2;url=${next}"><title>${text}</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}iframe{display:none}</style>
-</head><body><main><p role="status">${text}…</p><p><a href="${next}">Continue</a></p></main>
-${frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria-hidden="true" tabindex="-1"></iframe>`).join('\n')}
-</body></html>`;
+    const page = signingOutPage(text, next, frames);
     return applyCookies(htmlResponse(page), cleared);
   }
 
@@ -285,4 +279,46 @@ export function healthRoute(check?: () => Promise<void>) {
       return Response.json({ status: 'down' }, { status: 503, headers: { 'cache-control': 'no-store' } });
     }
   };
+}
+
+/**
+ * The shell's "Signing you out" page: plain HTML, as it loads each app's
+ * front-channel sign-out in a hidden frame and moves on by itself, with no
+ * script. It has no GDS stylesheet, so its colours repeat GDS 0.1.2's light
+ * tokens (surface base, subtle, border subtle, text primary and secondary,
+ * link, focus ring); change them with GDS.
+ */
+function signingOutPage(text: string, next: string, frames: string[]): string {
+  const font = 'ui-sans-serif, system-ui, sans-serif';
+  return `<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="2;url=${next}"><title>${text}</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr;background:#fcfcfc;color:#202020;font:400 1rem/1.5 ${font}}
+header{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 24px;border-bottom:1px solid #d9d9d9;box-sizing:border-box}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#202020;color:#fcfcfc}
+.mark svg{width:18px;height:18px}
+.name{display:grid}
+.name b{font:600 1rem/1.25 ${font}}
+.name span{font:400 .75rem/1.5 ${font};color:#646464}
+main{display:grid;place-items:center;padding:24px}
+.card{display:grid;justify-items:center;gap:12px;width:min(100%,26rem);box-sizing:border-box;padding:40px 32px;border:1px solid #d9d9d9;border-radius:12px;background:#f9f9f9;text-align:center}
+.spinner{width:32px;height:32px;margin-bottom:8px;border:3px solid #d9d9d9;border-top-color:#202020;border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+h1{margin:0;font:600 1.2rem/1.25 ${font}}
+p{margin:0;color:#646464}
+a{color:#0d74ce}
+a:focus-visible{outline:2px solid #0090ff;outline-offset:2px;border-radius:4px}
+iframe{display:none}
+</style></head>
+<body>
+<header><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/></svg></span>
+<span class="name"><b>Digital Service</b><span>for city climate teams</span></span></header>
+<main><div class="card" role="status"><span class="spinner" aria-hidden="true"></span>
+<h1>${text}</h1><p>And out of every Digital Service app. This takes a moment.</p>
+<p><a href="${next}">Continue</a></p></div></main>
+${frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria-hidden="true" tabindex="-1"></iframe>`).join('\n')}
+</body></html>`;
 }

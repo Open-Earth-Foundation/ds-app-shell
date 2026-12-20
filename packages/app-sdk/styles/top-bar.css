@@ -304,33 +304,8 @@ a.ds-menu__home:hover b {
   }
 }
 
-/* Light or dark (DsThemeToggle). GDS switches its tokens on data-theme. */
+/* Digital Service is light only, like GDS 1.0: data-theme="light" on <html>
+   keeps GDS light on a device set to dark. */
 :root[data-theme='light'] {
   color-scheme: light;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-
-.ds-theme {
-  display: grid;
-  place-items: center;
-  width: var(--gds-size-touch-target);
-  height: var(--gds-size-touch-target);
-  padding: 0;
-  border: 0;
-  border-radius: var(--gds-radius-full);
-  background: transparent;
-  color: var(--gds-color-text-primary);
-  cursor: pointer;
-}
-
-.ds-theme:hover {
-  background: var(--gds-color-surface-muted);
-}
-
-.ds-theme svg {
-  width: 20px;
-  height: 20px;
 }

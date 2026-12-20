@@ -7,7 +7,7 @@ It gives a Digital Service app four things:
 1. **Sign in with DS**: OpenID Connect authorization code flow with PKCE (S256), state and nonce, against the identity service (core-identity-service). Each app is its own OAuth client.
 2. **Silent single sign-on**: an app first asks with `prompt=none`. If the person already signed in on the shell, they land in the app signed in, without seeing a page. If not, the app shows "Sign in".
 3. **Session, refresh and sign-out**: the tokens sit in an encrypted, HttpOnly cookie on the app's server (never in the browser's JavaScript). The access token is refreshed before it expires (refresh tokens rotate). "Sign out" goes through the shell, which signs the person out of every app, then ends the DS session.
-4. **The DS top bar**: the same bar in every app (lockup, light or dark, avatar with "Sign out", the apps menu), built on `@open-earth-foundation/gds-react` and GDS tokens.
+4. **The DS top bar**: the same bar in every app (lockup, avatar with "Sign out", the apps menu), built on `@open-earth-foundation/gds-react` and GDS tokens.
 
 ## Entry points
 
@@ -15,7 +15,7 @@ It gives a Digital Service app four things:
 | --- | --- | --- |
 | `@open-earth-foundation/ds-app-sdk` | `createDsAuth` (framework-agnostic core on [openid-client](https://github.com/panva/openid-client) v6), `defineDsApp` (the `ds-app.json` manifest), `fetchDsCatalogue`, `fetchDsViewer`, `dsThemeScript` | server |
 | `@open-earth-foundation/ds-app-sdk/next` | `createDsNext`: one route handler for `/auth/*`, `getSession()`, `getViewer()`, `proxy()`; `manifestRoute`, `healthRoute` | Next.js 16 server |
-| `@open-earth-foundation/ds-app-sdk/react` | `DsTopBar`, `DsThemeToggle`, `DsAppTile`, `DsIcon` | client component |
+| `@open-earth-foundation/ds-app-sdk/react` | `DsTopBar`, `DsAppTile`, `DsIcon` | client component |
 | `@open-earth-foundation/ds-app-sdk/top-bar.css` | top bar and apps menu layout, GDS tokens only | CSS |
 
 ## Use it in a Next.js app
@@ -44,23 +44,19 @@ const viewer = await ds.getViewer(); // whose data to show: see "View as someone
 
 `examples/app-template` is a complete app built this way.
 
-### The top bar, and light or dark
+### The top bar
 
 ```tsx
 // src/app/layout.tsx
-import { dsThemeScript } from '@open-earth-foundation/ds-app-sdk';
 import { DsTopBar } from '@open-earth-foundation/ds-app-sdk/react';
 
-<html lang="en" suppressHydrationWarning>
-  <head>
-    {/* applies the person's light or dark choice before the page paints */}
-    <script dangerouslySetInnerHTML={{ __html: dsThemeScript }} />
-  </head>
+{/* Light only, like GDS 1.0: without data-theme="light", GDS follows a device set to dark. */}
+<html lang="en" data-theme="light">
   <body>
     <DsTopBar current={{ id, name, icon }} homeUrl={`${shellUrl}/home`} apps={apps} user={user} />
 ```
 
-In an app, the lockup ("My app, part of Digital Service") goes to the app's own start page (`appHomeUrl`, default `/`); the way back to the Digital Service home is **Back to your home** in the apps menu. The moon or sun button switches light and dark and keeps the choice in the `ds_theme` cookie. On localhost every app shares it; on one domain, pass `themeCookieDomain` (for example `.ds.example`) so the choice follows the person across subdomains.
+In an app, the lockup ("My app, part of Digital Service") goes to the app's own start page (`appHomeUrl`, default `/`); the way back to the Digital Service home is **Back to your home** in the apps menu. Digital Service is light only: GDS 1.0 has no dark mode.
 
 ### Data for the warehouse
 

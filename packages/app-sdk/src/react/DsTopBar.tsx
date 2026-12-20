@@ -3,7 +3,6 @@
 import { AppShell, Badge, Button, Drawer } from '@open-earth-foundation/gds-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DsCatalogueApp } from '../catalogue.js';
-import { DsThemeToggle } from './DsThemeToggle.js';
 import { DsAppTile, DsIcon, dsInitials } from './icons.js';
 
 export interface DsTopBarUser {
@@ -18,8 +17,6 @@ export interface DsTopBarProps {
   homeUrl: string;
   /** In an app: where its own name and icon lead, the app's start page. Default "/". */
   appHomeUrl?: string;
-  /** Cookie domain for the light/dark choice (DsThemeToggle). Leave out on localhost. */
-  themeCookieDomain?: string;
   /** Every DS app, for the apps menu (fetchDsCatalogue). */
   apps: DsCatalogueApp[];
   /** The person the page is for (DsViewer.user). Null shows no account button. */
@@ -39,8 +36,8 @@ export interface DsTopBarProps {
 
 /**
  * The Digital Service top bar, the same in every app: the lockup (where you
- * are: in an app, it leads to the app's own start page), light or dark, the
- * person's avatar with "Sign out", and the nine-square button that opens
+ * are: in an app, it leads to the app's own start page), the person's
+ * avatar with "Sign out", and the nine-square button that opens
  * "Digital Service Apps", with the way back to the DS home. Built on GDS
  * components and tokens; import '@open-earth-foundation/ds-app-sdk/top-bar.css'.
  */
@@ -48,7 +45,6 @@ export function DsTopBar({
   current,
   homeUrl,
   appHomeUrl = '/',
-  themeCookieDomain,
   apps,
   user,
   actor = null,
@@ -83,7 +79,6 @@ export function DsTopBar({
         brand={brand}
         actions={
           <>
-            <DsThemeToggle cookieDomain={themeCookieDomain} />
             {user ? <AccountMenu user={user} actor={actor} stopViewingUrl={stopViewingUrl} signOutAction={signOutAction} /> : null}
             <AppsMenu current={current?.id} homeUrl={homeUrl} apps={apps} homeLabel={homeLabel} />
           </>
