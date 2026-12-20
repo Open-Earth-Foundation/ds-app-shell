@@ -3,4 +3,9 @@ dist
 *.log
 *.md
 .git
-
+# Local settings: scripts/dev.sh writes api/.env. Pass settings with docker run -e.
+.env
+.env.*
+coverage
+*.tsbuildinfo
+.claude

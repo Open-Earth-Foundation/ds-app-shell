@@ -7,8 +7,8 @@ WORKDIR /usr/src/app
 # Copy package.json and package-lock.json to the working directory
 COPY package*.json ./
 
-# Install the application dependencies
-RUN npm install
+# Install the application dependencies, exactly as package-lock.json pins them
+RUN npm ci --no-audit --no-fund
 
 # Copy the rest of the application files
 COPY . .
