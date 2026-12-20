@@ -1,0 +1,68 @@
+.back {
+  justify-self: start;
+  font: var(--gds-type-text-sm);
+}
+
+.register,
+.list {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+.register h2,
+.list h2 {
+  margin: 0;
+  font: var(--gds-type-display-sm);
+}
+
+.registerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gds-space-gap-md);
+}
+
+.registerField {
+  flex: 1 1 24rem;
+  max-width: 40rem;
+}
+
+.registerRow > button {
+  margin-top: calc(var(--gds-type-label-md-font-size) * 1.5 + var(--gds-space-gap-xs));
+}
+
+.details {
+  margin: var(--gds-space-gap-xs) 0 0;
+  padding-left: var(--gds-space-inset-md);
+}
+
+.appCell {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+}
+
+.appCell > span:last-child,
+.added {
+  display: grid;
+  gap: var(--gds-space-1);
+}
+
+.muted {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  justify-items: end;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--gds-space-gap-xs);
+}

@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@open-earth-foundation/ds-app-sdk": "file:../packages/app-sdk",
     "@open-earth-foundation/gds-react": "^0.1.2",
     "@open-earth-foundation/gds-tokens": "^0.1.2",
     "next": "16.5.3",

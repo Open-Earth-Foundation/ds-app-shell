@@ -1,49 +1,111 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Base styles for the shell. Every value comes from GDS tokens. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html {
   height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  color-scheme: light dark;
 }
 
 body {
   min-height: 100%;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font: var(--gds-type-text-md);
+  color: var(--gds-color-text-primary);
+  background: var(--gds-color-surface-base);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
 }
 
 a {
-  color: inherit;
+  color: var(--gds-color-text-link);
+}
+
+/* A link drawn as a GDS Button (render={<a … />}) */
+a.button-link {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gds-space-inset-sm);
+  top: calc(var(--gds-space-24) * -1);
+  z-index: var(--gds-z-toast);
+  padding: var(--gds-space-inset-xs) var(--gds-space-inset-sm);
+  border-radius: var(--gds-radius-control);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+}
+
+.skip-link:focus {
+  top: var(--gds-space-inset-sm);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A page under the top bar */
+.page {
+  width: 100%;
+  max-width: var(--gds-size-layout-content-max);
+  margin: 0 auto;
+  padding: var(--gds-space-inset-xl) var(--gds-space-inset-lg);
+  display: grid;
+  gap: var(--gds-space-gap-xl);
+  align-content: start;
+}
+
+.page-head {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+}
+
+.page-head h1 {
+  margin: 0;
+  font: var(--gds-type-display-lg);
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--gds-color-text-secondary);
+}
+
+.page-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-md);
+}
+
+.kicker {
+  margin: 0;
+  font: var(--gds-type-label-overline);
+  text-transform: uppercase;
+}
+
+.loading {
+  padding: var(--gds-space-inset-xl) var(--gds-space-inset-lg);
+  color: var(--gds-color-text-secondary);
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding: var(--gds-space-inset-lg) var(--gds-space-inset-md);
   }
 }

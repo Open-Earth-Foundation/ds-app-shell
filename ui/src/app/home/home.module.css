@@ -1,0 +1,97 @@
+/* The home: the journey's fields with their apps (Prototype Lab frame v2). */
+.section {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gds-space-gap-lg);
+}
+
+.field {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  align-content: start;
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+}
+
+.field h2 {
+  margin: 0;
+  font: var(--gds-type-display-md);
+}
+
+.field > p {
+  margin: 0;
+  color: var(--gds-color-text-secondary);
+}
+
+.apps {
+  display: grid;
+  margin: var(--gds-space-gap-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apps li + li {
+  border-top: 1px solid var(--gds-color-border-subtle);
+}
+
+.app {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+  min-height: var(--gds-size-touch-target);
+  padding: var(--gds-space-inset-sm) 0;
+  color: var(--gds-color-text-primary);
+  text-decoration: none;
+  border-radius: var(--gds-radius-control);
+}
+
+.appText {
+  display: grid;
+  gap: var(--gds-space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.appText b {
+  font: var(--gds-type-label-md);
+}
+
+.appText span {
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.go {
+  display: inline-flex;
+  color: var(--gds-color-text-secondary);
+}
+
+.go svg {
+  width: var(--gds-size-icon-md);
+  height: var(--gds-size-icon-md);
+}
+
+a.app:hover b {
+  text-decoration: underline;
+}
+
+a.app:hover .go {
+  color: var(--gds-color-text-primary);
+}
+
+.isSoon b {
+  color: var(--gds-color-text-secondary);
+}
+
+@media (max-width: 900px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

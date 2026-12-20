@@ -1,0 +1,78 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ApiError, installApp, removeApp, setAppStatus } from "@/lib/api";
+import { ds } from "@/lib/ds";
+
+export interface ActionState {
+  ok: boolean | null;
+  message: string;
+  details?: string[];
+}
+
+const WELL_KNOWN = "/.well-known/ds-app.json";
+
+async function accessToken(): Promise<string> {
+  const session = await ds.getSession();
+  if (!session) throw new ApiError(401, "Your session has ended. Sign in again.");
+  return session.accessToken;
+}
+
+function failed(error: unknown): ActionState {
+  if (error instanceof ApiError) {
+    const message = error.status === 401 ? "Your session has ended. Sign in again." : error.message;
+    return { ok: false, message, details: error.details };
+  }
+  return { ok: false, message: "Something went wrong. Try again." };
+}
+
+function refreshPages() {
+  revalidatePath("/admin/apps");
+  revalidatePath("/home");
+}
+
+/** The app's address is enough: its manifest is at /.well-known/ds-app.json. */
+function manifestAddress(input: string): string | null {
+  try {
+    const url = new URL(input);
+    if (url.pathname === "/" || url.pathname === "") url.pathname = WELL_KNOWN;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+export async function registerApp(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const input = String(formData.get("manifestUrl") ?? "").trim();
+  const manifestUrl = manifestAddress(input);
+  if (!manifestUrl) return { ok: false, message: "Enter a full address, starting with http:// or https://." };
+  try {
+    const app = await installApp(await accessToken(), manifestUrl);
+    refreshPages();
+    return { ok: true, message: `${app.name} is installed. It is on the home now.` };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+export async function updateApp(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? id);
+  const intent = String(formData.get("intent") ?? "");
+  try {
+    const token = await accessToken();
+    if (intent === "remove") {
+      await removeApp(token, id);
+      refreshPages();
+      return { ok: true, message: `${name} is removed.` };
+    }
+    if (intent === "live" || intent === "in-design") {
+      await setAppStatus(token, id, intent);
+      refreshPages();
+      return { ok: true, message: intent === "live" ? `${name} is live.` : `${name} is in design.` };
+    }
+    return { ok: false, message: "Unknown action." };
+  } catch (error) {
+    return failed(error);
+  }
+}
