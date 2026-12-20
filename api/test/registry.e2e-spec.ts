@@ -53,14 +53,13 @@ describe('App Registry (e2e)', () => {
     served = manifest();
     fakeFetch.mockClear();
     await db.delete(apps);
-    const rows = seedApps({
-      ghgi: 'http://localhost:3101',
-      crva: 'http://localhost:3102',
-    }).map((seed, index) => ({
-      ...manifestToRow(seed.manifest as never, seed.manifestUrl, 'seed'),
-      sortOrder: index + 1,
-      installedBy: 'seed',
-    }));
+    const rows = seedApps({ dummy: 'http://localhost:3101' }).map(
+      (seed, index) => ({
+        ...manifestToRow(seed.manifest as never, seed.manifestUrl, 'seed'),
+        sortOrder: index + 1,
+        installedBy: 'seed',
+      }),
+    );
     await db.insert(apps).values(rows);
   });
 
@@ -69,7 +68,7 @@ describe('App Registry (e2e)', () => {
     await db.$client.end();
   });
 
-  it('GET /apps lists the nine seeded apps in launcher order, without signing in', async () => {
+  it('GET /apps lists the ten seeded apps in launcher order, without signing in', async () => {
     const response = await request(app.getHttpServer())
       .get('/apps')
       .expect(200);
@@ -83,11 +82,23 @@ describe('App Registry (e2e)', () => {
       'monitor',
       'report',
       'knowledge',
+      'dummy',
     ]);
     expect(response.body.data[0]).toMatchObject({
       name: 'Inventory',
-      status: 'live',
+      status: 'in-design',
       stage: 'Plan',
+      entryUrl: null,
+      records: null,
+    });
+    expect(response.body.data.at(-1)).toMatchObject({
+      name: 'Dummy app',
+      status: 'live',
+      stage: 'Other',
+      records: {
+        snapshotsUrl: 'http://localhost:3101/api/records/snapshots',
+        contract: 'dummy-to-warehouse',
+      },
     });
   });
 
@@ -119,7 +130,7 @@ describe('App Registry (e2e)', () => {
       id: 'example',
       source: 'manifest',
       manifestUrl: MANIFEST_URL,
-      sortOrder: 10,
+      sortOrder: 11,
     });
     expect(fakeFetch).toHaveBeenCalledOnce();
 
@@ -128,6 +139,20 @@ describe('App Registry (e2e)', () => {
       id: 'example',
       status: 'live',
     });
+  });
+
+  it('POST /apps puts the app under the step the admin chooses', async () => {
+    const chosen = await request(app.getHttpServer())
+      .post('/apps')
+      .set(ADMIN)
+      .send({ manifestUrl: MANIFEST_URL, stage: 'Other' })
+      .expect(201);
+    expect(chosen.body.data.stage).toBe('Other');
+    await request(app.getHttpServer())
+      .post('/apps')
+      .set(ADMIN)
+      .send({ manifestUrl: MANIFEST_URL, stage: 'Build' })
+      .expect(400);
   });
 
   it('POST /apps refuses without a token, twice the same app, and a bad manifest', async () => {
@@ -167,6 +192,23 @@ describe('App Registry (e2e)', () => {
       .post('/apps')
       .set(ADMIN)
       .send({ manifestUrl: MANIFEST_URL, status: 'live' })
+      .expect(400);
+  });
+
+  it('PATCH /apps/:id changes the step, and refuses an empty change', async () => {
+    const moved = await request(app.getHttpServer())
+      .patch('/apps/knowledge')
+      .set(ADMIN)
+      .send({ stage: 'Other' })
+      .expect(200);
+    expect(moved.body.data).toMatchObject({
+      stage: 'Other',
+      status: 'in-design',
+    });
+    await request(app.getHttpServer())
+      .patch('/apps/knowledge')
+      .set(ADMIN)
+      .send({})
       .expect(400);
   });
 

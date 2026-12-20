@@ -121,7 +121,7 @@ describe('Me, people and view as (e2e)', () => {
     await api()
       .patch('/apps/ghgi')
       .set(ADMIN)
-      .send({ status: 'live' })
+      .send({ stage: 'Plan' })
       .expect(200);
   });
 

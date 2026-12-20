@@ -13,6 +13,7 @@ import type { Env } from '../config/env.js';
 import {
   fetchManifest,
   ManifestFetchError,
+  type Stage,
   validateManifest,
 } from './manifest.js';
 import {
@@ -61,6 +62,7 @@ export class RegistryService {
   async install(
     manifestUrl: string,
     installedBy: string,
+    stage?: Stage,
   ): Promise<AppResponse> {
     let document: unknown;
     try {
@@ -87,6 +89,8 @@ export class RegistryService {
     try {
       const row = await this.repository.insertLast({
         ...manifestToRow(result.manifest, manifestUrl, 'manifest'),
+        // The admin's choice of step wins over the one the app proposes.
+        ...(stage ? { stage } : {}),
         installedBy,
       });
       this.logger.log('App installed', {
@@ -106,8 +110,11 @@ export class RegistryService {
     }
   }
 
-  async setStatus(id: string, status: AppStatus): Promise<AppResponse> {
-    if (status === 'live') {
+  async update(
+    id: string,
+    change: { status?: AppStatus; stage?: Stage },
+  ): Promise<AppResponse> {
+    if (change.status === 'live') {
       const current = await this.repository.find(id);
       if (!current) throw new NotFoundException(`No app with id "${id}".`);
       if (!current.entryUrl) {
@@ -116,7 +123,7 @@ export class RegistryService {
         );
       }
     }
-    const row = await this.repository.updateStatus(id, status);
+    const row = await this.repository.update(id, change);
     if (!row) throw new NotFoundException(`No app with id "${id}".`);
     return toAppResponse(row);
   }

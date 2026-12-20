@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { AppRow } from '../db/schema.js';
-import type { DsAppManifest } from './manifest.js';
+import { type DsAppManifest, STAGES } from './manifest.js';
 
 export const APP_STATUSES = ['live', 'in-design'] as const;
 export type AppStatus = (typeof APP_STATUSES)[number];
@@ -11,12 +11,19 @@ export const appIdSchema = z
 
 export const installAppSchema = z.strictObject({
   manifestUrl: z.string().trim().url().max(2048),
+  /** The step of the journey the home shows the app under. Default: the manifest's. */
+  stage: z.enum(STAGES).optional(),
 });
 export type InstallApp = z.infer<typeof installAppSchema>;
 
-export const updateAppSchema = z.strictObject({
-  status: z.enum(APP_STATUSES),
-});
+export const updateAppSchema = z
+  .strictObject({
+    status: z.enum(APP_STATUSES).optional(),
+    stage: z.enum(STAGES).optional(),
+  })
+  .refine((body) => body.status !== undefined || body.stage !== undefined, {
+    message: 'Send status, stage or both.',
+  });
 export type UpdateApp = z.infer<typeof updateAppSchema>;
 
 /** An app as GET /apps returns it. */
@@ -36,6 +43,8 @@ export interface AppResponse {
   icon: string | null;
   healthUrl: string | null;
   frontchannelLogoutUrl: string | null;
+  /** Where the warehouse reads the app's snapshots, and their contract (manifest `records`). */
+  records: { snapshotsUrl: string; contract: string } | null;
   manifestUrl: string | null;
   source: 'seed' | 'manifest';
   sortOrder: number;
@@ -60,6 +69,7 @@ export function toAppResponse(row: AppRow): AppResponse {
     icon: row.icon,
     healthUrl: row.healthUrl,
     frontchannelLogoutUrl: row.frontchannelLogoutUrl,
+    records: (row.manifest as Partial<DsAppManifest> | null)?.records ?? null,
     manifestUrl: row.manifestUrl,
     source: row.source as 'seed' | 'manifest',
     sortOrder: row.sortOrder,

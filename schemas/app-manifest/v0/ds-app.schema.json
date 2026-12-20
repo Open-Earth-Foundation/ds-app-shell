@@ -47,8 +47,15 @@
       "examples": ["Create your inventory to plan and track progress"]
     },
     "stage": {
-      "enum": ["Plan", "Implement", "Monitor", "Report", "Across the journey"],
-      "description": "Where the app sits in the city's journey. The home groups apps by it."
+      "enum": [
+        "Plan",
+        "Implement",
+        "Monitor",
+        "Report",
+        "Across the journey",
+        "Other"
+      ],
+      "description": "Where the app sits in the city's journey. The home groups apps by it. The app proposes it; an OEF admin can choose another when registering the app. Other: an app that doesn't belong to one step (yet)."
     },
     "workstream": {
       "type": "string",
@@ -123,6 +130,26 @@
       "format": "uri",
       "pattern": "^https?://",
       "description": "Optional. When the user signs out of the shell, the shell loads this URL in a hidden frame so the app ends its own session too (OIDC Front-Channel Logout, simplified)."
+    },
+    "records": {
+      "type": "object",
+      "description": "Optional. The data the app hands to the DS data warehouse. The warehouse reads snapshotsUrl with the app's service key; the contract says what each value is and how the app works it out.",
+      "required": ["snapshotsUrl", "contract"],
+      "properties": {
+        "snapshotsUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://",
+          "description": "Where the warehouse reads the app's Ready to Report snapshots."
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,79}$",
+          "description": "The contract the snapshots follow, by file name without .yaml: <provider>-to-<consumer>, as in ds-data-architecture's contracts/.",
+          "examples": ["dummy-to-warehouse"]
+        }
+      },
+      "additionalProperties": false
     }
   },
   "patternProperties": {

@@ -53,7 +53,9 @@ export class RegistryController {
     @Body({ schema: installAppSchema }) body: InstallApp,
     @CurrentUser() user: ShellUser,
   ): Promise<{ data: AppResponse }> {
-    return { data: await this.registry.install(body.manifestUrl, user.sub) };
+    return {
+      data: await this.registry.install(body.manifestUrl, user.sub, body.stage),
+    };
   }
 
   @UseGuards(AdminGuard, NotViewingGuard)
@@ -62,7 +64,7 @@ export class RegistryController {
     @Param('id', { schema: appIdSchema }) id: string,
     @Body({ schema: updateAppSchema }) body: UpdateApp,
   ): Promise<{ data: AppResponse }> {
-    return { data: await this.registry.setStatus(id, body.status) };
+    return { data: await this.registry.update(id, body) };
   }
 
   @UseGuards(AdminGuard, NotViewingGuard)

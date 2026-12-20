@@ -7,8 +7,10 @@ import type { DsAppManifest } from '../registry/manifest.js';
  * (inventory → ghgi, risk → crva, cap, report); the other five keep the lab's
  * id until the data team names them.
  *
- * Inventory and Risk assessment are live and point at the two demo apps in
- * examples/. The rest are "In design".
+ * All nine are "In design": no real app exists yet. The tenth, the Dummy app
+ * (examples/dummy-app), is live: an example app with example data, so the
+ * shell, sign-in and the data warehouse can be shown without suggesting that a
+ * real app is ready.
  */
 export interface SeedApp {
   manifest: DsAppManifest;
@@ -40,57 +42,52 @@ const inDesign = (
   },
 });
 
-const demo = (
-  base: string,
-  id: string,
-  name: string,
-  tagline: string,
-  workstream: string,
-  icon: string,
-  clientId: string,
-): SeedApp => {
+const dummy = (base: string): SeedApp => {
   const root = base.replace(/\/+$/, '');
   return {
     manifestUrl: `${root}/.well-known/ds-app.json`,
     manifest: {
       manifestVersion: '0',
-      id,
-      name,
-      tagline,
-      stage: 'Plan',
-      workstream,
-      ownerSquad: workstream,
+      id: 'dummy',
+      name: 'Dummy app',
+      tagline:
+        'An example app with example data, to show how apps work in Digital Service',
+      stage: 'Other',
+      workstream: 'App Shell',
+      ownerSquad: 'App Shell',
       status: 'live',
       version: '0.1.0',
       entryUrl: `${root}/`,
       launch: { mode: 'link' },
-      auth: { oidcClientId: clientId, requiredPermission: 'view-app' },
-      icon,
+      auth: { oidcClientId: 'dummy-app', requiredPermission: 'view-app' },
+      icon: 'grid',
       healthUrl: `${root}/api/health`,
       frontchannelLogoutUrl: `${root}/auth/frontchannel-logout`,
+      records: {
+        snapshotsUrl: `${root}/api/records/snapshots`,
+        contract: 'dummy-to-warehouse',
+      },
     },
   };
 };
 
-export function seedApps(urls: { ghgi: string; crva: string }): SeedApp[] {
+export function seedApps(urls: { dummy: string }): SeedApp[] {
   return [
-    demo(
-      urls.ghgi,
+    inDesign(
       'ghgi',
       'Inventory',
+      'Plan',
       'Create your inventory to plan and track progress',
       'GHGI',
       'activity',
-      'ghgi-demo',
     ),
-    demo(
-      urls.crva,
+    inDesign(
       'crva',
       'Risk assessment',
+      'Plan',
       'Assess vulnerability indicators and climate change hazards',
       'CRVA',
       'shield',
-      'crva-demo',
     ),
     inDesign(
       'cap',
@@ -148,5 +145,6 @@ export function seedApps(urls: { ghgi: string; crva: string }): SeedApp[] {
       'Implement',
       'book',
     ),
+    dummy(urls.dummy),
   ];
 }

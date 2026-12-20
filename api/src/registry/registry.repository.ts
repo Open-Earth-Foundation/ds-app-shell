@@ -44,10 +44,13 @@ export class RegistryRepository {
     return inserted.length;
   }
 
-  async updateStatus(id: string, status: string): Promise<AppRow | null> {
+  async update(
+    id: string,
+    change: { status?: string; stage?: string },
+  ): Promise<AppRow | null> {
     const [row] = await this.db
       .update(apps)
-      .set({ status, updatedAt: new Date() })
+      .set({ ...change, updatedAt: new Date() })
       .where(eq(apps.id, id))
       .returning();
     return row ?? null;

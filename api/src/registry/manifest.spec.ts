@@ -31,13 +31,35 @@ describe('validateManifest (ds-app.json v0)', () => {
   });
 
   it('accepts every seeded manifest', () => {
-    for (const seed of seedApps({
-      ghgi: 'http://localhost:3101',
-      crva: 'http://localhost:3102',
-    })) {
+    for (const seed of seedApps({ dummy: 'http://localhost:3101' })) {
       const result = validateManifest(seed.manifest);
       expect(result, seed.manifest.id).toMatchObject({ ok: true });
     }
+  });
+
+  it('accepts the Other step and a records endpoint with its contract', () => {
+    const result = validateManifest({
+      ...valid(),
+      stage: 'Other',
+      records: {
+        snapshotsUrl: 'http://localhost:3101/api/records/snapshots',
+        contract: 'dummy-to-warehouse',
+      },
+    });
+    expect(result).toMatchObject({ ok: true });
+  });
+
+  it('refuses records without a contract, or with a bad address', () => {
+    const noContract = validateManifest({
+      ...valid(),
+      records: { snapshotsUrl: 'http://localhost:3101/api/records/snapshots' },
+    });
+    expect(noContract.ok).toBe(false);
+    const badUrl = validateManifest({
+      ...valid(),
+      records: { snapshotsUrl: 'ftp://x', contract: 'dummy-to-warehouse' },
+    });
+    expect(badUrl.ok).toBe(false);
   });
 
   it('accepts an in-design app without an address', () => {

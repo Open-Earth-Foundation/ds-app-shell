@@ -8,13 +8,24 @@ import schema from './ds-app.schema.v0.json' with { type: 'json' };
  * (schemas/app-manifest/v0/ds-app.schema.json at the repo root; this folder
  * holds a copy that a test keeps identical). This type follows it.
  */
+/** Steps of the city's journey, in the home's order. Other: an app that doesn't belong to one step (yet). */
+export const STAGES = [
+  'Plan',
+  'Implement',
+  'Monitor',
+  'Report',
+  'Across the journey',
+  'Other',
+] as const;
+export type Stage = (typeof STAGES)[number];
+
 export interface DsAppManifest {
   $schema?: string;
   manifestVersion: '0';
   id: string;
   name: string;
   tagline: string;
-  stage: 'Plan' | 'Implement' | 'Monitor' | 'Report' | 'Across the journey';
+  stage: (typeof STAGES)[number];
   workstream: string;
   ownerSquad: string;
   status: 'live' | 'in-design';
@@ -25,6 +36,7 @@ export interface DsAppManifest {
   icon?: string;
   healthUrl?: string;
   frontchannelLogoutUrl?: string;
+  records?: { snapshotsUrl: string; contract: string };
   [extension: `x-${string}`]: unknown;
 }
 

@@ -44,9 +44,8 @@ export const envSchema = z.object({
   // such as http://localhost:3103. Empty means any http(s) URL, development only.
   APP_MANIFEST_ALLOWED_ORIGINS: list,
 
-  // Addresses written into the seeded registry for the two demo apps.
-  GHGI_DEMO_URL: url.default('http://localhost:3101'),
-  CRVA_DEMO_URL: url.default('http://localhost:3102'),
+  // Address written into the seeded registry for the Dummy app (examples/dummy-app).
+  DUMMY_APP_URL: url.default('http://localhost:3101'),
 
   // DEV ONLY. Accepts `Authorization: Bearer dev-fake-user` as a fixed user,
   // for running the shell without the identity service. Refused in production.
