@@ -1,4 +1,13 @@
-import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 /**
  * The App Registry: one row per Digital Service app the shell knows about.
@@ -32,9 +41,64 @@ export const apps = pgTable('app', {
   // 'seed' or 'manifest'.
   source: text().notNull(),
   installedBy: text('installed_by'),
-  installedAt: timestamp('installed_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  installedAt: timestamp('installed_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export type AppRow = typeof apps.$inferSelect;
 export type NewAppRow = typeof apps.$inferInsert;
+
+/**
+ * People who have used Digital Service: written by GET /me on each visit, with
+ * the name and email the identity service gave that time. It is the list an
+ * OEF admin picks from to view Digital Service as someone. Roles come later
+ * (CC-1428); this table holds none.
+ */
+export const people = pgTable('person', {
+  // Identity user id (OIDC `sub`).
+  sub: text().primaryKey(),
+  email: text(),
+  name: text(),
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export type PersonRow = typeof people.$inferSelect;
+
+/**
+ * "View as": an OEF admin sees Digital Service as another person, read only,
+ * for a limited time. One row per view. Rows are never deleted: they are the
+ * record of who viewed as whom, and when.
+ */
+export const viewAs = pgTable(
+  'view_as',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    actorSub: text('actor_sub').notNull(),
+    actorEmail: text('actor_email'),
+    targetSub: text('target_sub')
+      .notNull()
+      .references(() => people.sub),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    // Set when the admin stops viewing or starts another view.
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('view_as_open_by_actor')
+      .on(table.actorSub)
+      .where(sql`ended_at is null`),
+  ],
+);
+
+export type ViewAsRow = typeof viewAs.$inferSelect;

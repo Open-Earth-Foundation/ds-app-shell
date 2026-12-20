@@ -5,7 +5,9 @@ import type { DsAppManifest } from './manifest.js';
 export const APP_STATUSES = ['live', 'in-design'] as const;
 export type AppStatus = (typeof APP_STATUSES)[number];
 
-export const appIdSchema = z.string().regex(/^[a-z][a-z0-9-]{1,39}$/, 'Not an app id');
+export const appIdSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{1,39}$/, 'Not an app id');
 
 export const installAppSchema = z.strictObject({
   manifestUrl: z.string().trim().url().max(2048),
@@ -67,7 +69,11 @@ export function toAppResponse(row: AppRow): AppResponse {
 }
 
 /** The registry row a manifest becomes. */
-export function manifestToRow(manifest: DsAppManifest, manifestUrl: string | null, source: 'seed' | 'manifest') {
+export function manifestToRow(
+  manifest: DsAppManifest,
+  manifestUrl: string | null,
+  source: 'seed' | 'manifest',
+) {
   return {
     id: manifest.id,
     name: manifest.name,

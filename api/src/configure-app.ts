@@ -1,4 +1,7 @@
-import { type INestApplication, StandardSchemaValidationPipe } from '@nestjs/common';
+import {
+  type INestApplication,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common';
 
 /**
  * What main.ts and the e2e tests both apply: the testing app doesn't run

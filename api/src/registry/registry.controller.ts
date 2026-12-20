@@ -1,7 +1,18 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { AdminGuard } from '../auth/admin.guard.js';
 import type { ShellUser } from '../auth/shell-user.js';
+import { NotViewingGuard } from '../me/not-viewing.guard.js';
 import { RegistryService } from './registry.service.js';
 import {
   type AppResponse,
@@ -14,7 +25,8 @@ import {
 
 /**
  * The App Registry. Reading is public: it is the catalogue the landing page
- * and every app's menu show. Changing it is for OEF admins.
+ * and every app's menu show. Changing it is for OEF admins, and not while
+ * they view as someone (read only).
  */
 @Controller('apps')
 export class RegistryController {
@@ -28,12 +40,14 @@ export class RegistryController {
 
   @Public()
   @Get(':id')
-  async get(@Param('id', { schema: appIdSchema }) id: string): Promise<{ data: AppResponse }> {
+  async get(
+    @Param('id', { schema: appIdSchema }) id: string,
+  ): Promise<{ data: AppResponse }> {
     return { data: await this.registry.get(id) };
   }
 
   /** Installs an app from its manifest URL (…/.well-known/ds-app.json). */
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminGuard, NotViewingGuard)
   @Post()
   async install(
     @Body({ schema: installAppSchema }) body: InstallApp,
@@ -42,7 +56,7 @@ export class RegistryController {
     return { data: await this.registry.install(body.manifestUrl, user.sub) };
   }
 
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminGuard, NotViewingGuard)
   @Patch(':id')
   async update(
     @Param('id', { schema: appIdSchema }) id: string,
@@ -51,10 +65,12 @@ export class RegistryController {
     return { data: await this.registry.setStatus(id, body.status) };
   }
 
-  @UseGuards(AdminGuard)
+  @UseGuards(AdminGuard, NotViewingGuard)
   @Delete(':id')
   @HttpCode(204)
-  async remove(@Param('id', { schema: appIdSchema }) id: string): Promise<void> {
+  async remove(
+    @Param('id', { schema: appIdSchema }) id: string,
+  ): Promise<void> {
     await this.registry.remove(id);
   }
 }

@@ -34,14 +34,18 @@ describe('App Registry (e2e)', () => {
   const db = createDatabase(process.env.DATABASE_URL!);
   let app: INestApplication<App>;
   let served: unknown = manifest();
-  const fakeFetch = vi.fn(async () => new Response(JSON.stringify(served), { status: 200 }));
+  const fakeFetch = vi.fn(
+    async () => new Response(JSON.stringify(served), { status: 200 }),
+  );
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MANIFEST_FETCH)
       .useValue(fakeFetch)
       .compile();
-    app = configureApp(moduleRef.createNestApplication()) as INestApplication<App>;
+    app = configureApp(
+      moduleRef.createNestApplication(),
+    ) as INestApplication<App>;
     await app.init();
   });
 
@@ -49,7 +53,10 @@ describe('App Registry (e2e)', () => {
     served = manifest();
     fakeFetch.mockClear();
     await db.delete(apps);
-    const rows = seedApps({ ghgi: 'http://localhost:3101', crva: 'http://localhost:3102' }).map((seed, index) => ({
+    const rows = seedApps({
+      ghgi: 'http://localhost:3101',
+      crva: 'http://localhost:3102',
+    }).map((seed, index) => ({
       ...manifestToRow(seed.manifest as never, seed.manifestUrl, 'seed'),
       sortOrder: index + 1,
       installedBy: 'seed',
@@ -63,11 +70,25 @@ describe('App Registry (e2e)', () => {
   });
 
   it('GET /apps lists the nine seeded apps in launcher order, without signing in', async () => {
-    const response = await request(app.getHttpServer()).get('/apps').expect(200);
+    const response = await request(app.getHttpServer())
+      .get('/apps')
+      .expect(200);
     expect(response.body.data.map((a: { id: string }) => a.id)).toEqual([
-      'ghgi', 'crva', 'cap', 'hiap', 'actions', 'finance', 'monitor', 'report', 'knowledge',
+      'ghgi',
+      'crva',
+      'cap',
+      'hiap',
+      'actions',
+      'finance',
+      'monitor',
+      'report',
+      'knowledge',
     ]);
-    expect(response.body.data[0]).toMatchObject({ name: 'Inventory', status: 'live', stage: 'Plan' });
+    expect(response.body.data[0]).toMatchObject({
+      name: 'Inventory',
+      status: 'live',
+      stage: 'Plan',
+    });
   });
 
   it('GET /apps/:id answers one app, or 404', async () => {
@@ -77,8 +98,15 @@ describe('App Registry (e2e)', () => {
 
   it('GET /me needs a signed-in user', async () => {
     await request(app.getHttpServer()).get('/me').expect(401);
-    const me = await request(app.getHttpServer()).get('/me').set(ADMIN).expect(200);
-    expect(me.body.data).toMatchObject({ email: 'dev.user@example.org', isAdmin: true, devFake: true });
+    const me = await request(app.getHttpServer())
+      .get('/me')
+      .set(ADMIN)
+      .expect(200);
+    expect(me.body.data).toMatchObject({
+      email: 'dev.user@example.org',
+      isAdmin: true,
+      devFake: true,
+    });
   });
 
   it('POST /apps installs an app from its manifest address, last in the list', async () => {
@@ -87,17 +115,36 @@ describe('App Registry (e2e)', () => {
       .set(ADMIN)
       .send({ manifestUrl: MANIFEST_URL })
       .expect(201);
-    expect(created.body.data).toMatchObject({ id: 'example', source: 'manifest', manifestUrl: MANIFEST_URL, sortOrder: 10 });
+    expect(created.body.data).toMatchObject({
+      id: 'example',
+      source: 'manifest',
+      manifestUrl: MANIFEST_URL,
+      sortOrder: 10,
+    });
     expect(fakeFetch).toHaveBeenCalledOnce();
 
     const list = await request(app.getHttpServer()).get('/apps').expect(200);
-    expect(list.body.data.at(-1)).toMatchObject({ id: 'example', status: 'live' });
+    expect(list.body.data.at(-1)).toMatchObject({
+      id: 'example',
+      status: 'live',
+    });
   });
 
   it('POST /apps refuses without a token, twice the same app, and a bad manifest', async () => {
-    await request(app.getHttpServer()).post('/apps').send({ manifestUrl: MANIFEST_URL }).expect(401);
-    await request(app.getHttpServer()).post('/apps').set(ADMIN).send({ manifestUrl: MANIFEST_URL }).expect(201);
-    await request(app.getHttpServer()).post('/apps').set(ADMIN).send({ manifestUrl: MANIFEST_URL }).expect(409);
+    await request(app.getHttpServer())
+      .post('/apps')
+      .send({ manifestUrl: MANIFEST_URL })
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/apps')
+      .set(ADMIN)
+      .send({ manifestUrl: MANIFEST_URL })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post('/apps')
+      .set(ADMIN)
+      .send({ manifestUrl: MANIFEST_URL })
+      .expect(409);
 
     served = manifest({ id: 'other', stage: 'Build' });
     const invalid = await request(app.getHttpServer())
@@ -116,20 +163,45 @@ describe('App Registry (e2e)', () => {
       .expect(400);
     expect(outside.body.message).toMatch(/can't be installed from/);
     expect(fakeFetch).not.toHaveBeenCalled();
-    await request(app.getHttpServer()).post('/apps').set(ADMIN).send({ manifestUrl: MANIFEST_URL, status: 'live' }).expect(400);
+    await request(app.getHttpServer())
+      .post('/apps')
+      .set(ADMIN)
+      .send({ manifestUrl: MANIFEST_URL, status: 'live' })
+      .expect(400);
   });
 
   it('PATCH /apps/:id changes the status, but not to live without an address', async () => {
-    const patched = await request(app.getHttpServer()).patch('/apps/ghgi').set(ADMIN).send({ status: 'in-design' }).expect(200);
+    const patched = await request(app.getHttpServer())
+      .patch('/apps/ghgi')
+      .set(ADMIN)
+      .send({ status: 'in-design' })
+      .expect(200);
     expect(patched.body.data.status).toBe('in-design');
-    await request(app.getHttpServer()).patch('/apps/cap').set(ADMIN).send({ status: 'live' }).expect(422);
-    await request(app.getHttpServer()).patch('/apps/cap').set(ADMIN).send({ status: 'beta' }).expect(400);
-    await request(app.getHttpServer()).patch('/apps/cap').send({ status: 'in-design' }).expect(401);
+    await request(app.getHttpServer())
+      .patch('/apps/cap')
+      .set(ADMIN)
+      .send({ status: 'live' })
+      .expect(422);
+    await request(app.getHttpServer())
+      .patch('/apps/cap')
+      .set(ADMIN)
+      .send({ status: 'beta' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .patch('/apps/cap')
+      .send({ status: 'in-design' })
+      .expect(401);
   });
 
   it('DELETE /apps/:id removes an app', async () => {
-    await request(app.getHttpServer()).delete('/apps/knowledge').set(ADMIN).expect(204);
+    await request(app.getHttpServer())
+      .delete('/apps/knowledge')
+      .set(ADMIN)
+      .expect(204);
     await request(app.getHttpServer()).get('/apps/knowledge').expect(404);
-    await request(app.getHttpServer()).delete('/apps/knowledge').set(ADMIN).expect(404);
+    await request(app.getHttpServer())
+      .delete('/apps/knowledge')
+      .set(ADMIN)
+      .expect(404);
   });
 });

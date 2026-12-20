@@ -32,16 +32,21 @@ export const MANIFEST_SCHEMA = schema;
 export const WELL_KNOWN_PATH = '/.well-known/ds-app.json';
 
 // ajv-formats is CommonJS: its default export arrives wrapped under ESM.
-const addFormats = ((addFormatsModule as unknown as { default?: typeof addFormatsModule }).default ??
-  addFormatsModule) as unknown as (ajv: Ajv2020) => Ajv2020;
+const addFormats = ((
+  addFormatsModule as unknown as { default?: typeof addFormatsModule }
+).default ?? addFormatsModule) as unknown as (ajv: Ajv2020) => Ajv2020;
 
-const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, useDefaults: true });
+const ajv = new Ajv2020({
+  allErrors: true,
+  strict: true,
+  strictRequired: false,
+  useDefaults: true,
+});
 addFormats(ajv);
 const validator = ajv.compile<DsAppManifest>(schema);
 
 export type ManifestValidation =
-  | { ok: true; manifest: DsAppManifest }
-  | { ok: false; errors: string[] };
+  { ok: true; manifest: DsAppManifest } | { ok: false; errors: string[] };
 
 /** Validates a manifest against the v0 schema, with readable error lines. */
 export function validateManifest(input: unknown): ManifestValidation {
@@ -81,7 +86,10 @@ export interface FetchManifestOptions {
  * the request is fenced: http(s) only, allowed origins only, no redirects, a
  * timeout and a size limit (server-side request forgery).
  */
-export async function fetchManifest(manifestUrl: string, options: FetchManifestOptions): Promise<unknown> {
+export async function fetchManifest(
+  manifestUrl: string,
+  options: FetchManifestOptions,
+): Promise<unknown> {
   let url: URL;
   try {
     url = new URL(manifestUrl);
@@ -89,13 +97,22 @@ export async function fetchManifest(manifestUrl: string, options: FetchManifestO
     throw new ManifestFetchError('The manifest URL is not a valid URL.');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new ManifestFetchError('The manifest URL must start with http:// or https://.');
+    throw new ManifestFetchError(
+      'The manifest URL must start with http:// or https://.',
+    );
   }
   if (url.username || url.password) {
-    throw new ManifestFetchError('The manifest URL must not contain credentials.');
+    throw new ManifestFetchError(
+      'The manifest URL must not contain credentials.',
+    );
   }
-  if (options.allowedOrigins.length > 0 && !options.allowedOrigins.includes(url.origin.toLowerCase())) {
-    throw new ManifestFetchError(`Apps can't be installed from ${url.origin} here. Ask an OEF admin to allow that address.`);
+  if (
+    options.allowedOrigins.length > 0 &&
+    !options.allowedOrigins.includes(url.origin.toLowerCase())
+  ) {
+    throw new ManifestFetchError(
+      `Apps can't be installed from ${url.origin} here. Ask an OEF admin to allow that address.`,
+    );
   }
 
   const doFetch = options.fetch ?? fetch;
@@ -107,10 +124,14 @@ export async function fetchManifest(manifestUrl: string, options: FetchManifestO
       signal: AbortSignal.timeout(options.timeoutMs ?? 5000),
     });
   } catch {
-    throw new ManifestFetchError(`Could not reach ${url.origin}. Is the app running?`);
+    throw new ManifestFetchError(
+      `Could not reach ${url.origin}. Is the app running?`,
+    );
   }
   if (response.status !== 200) {
-    throw new ManifestFetchError(`The app answered ${response.status} for its manifest. Expected 200 at ${WELL_KNOWN_PATH}.`);
+    throw new ManifestFetchError(
+      `The app answered ${response.status} for its manifest. Expected 200 at ${WELL_KNOWN_PATH}.`,
+    );
   }
 
   const text = await response.text();

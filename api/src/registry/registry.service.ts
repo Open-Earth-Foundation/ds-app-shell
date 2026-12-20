@@ -8,10 +8,23 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { RegisteredClients } from '../auth/registered-clients.service.js';
 import type { Env } from '../config/env.js';
-import { fetchManifest, ManifestFetchError, validateManifest } from './manifest.js';
-import { isUniqueViolation, RegistryRepository } from './registry.repository.js';
-import { type AppResponse, type AppStatus, manifestToRow, toAppResponse } from './registry.types.js';
+import {
+  fetchManifest,
+  ManifestFetchError,
+  validateManifest,
+} from './manifest.js';
+import {
+  isUniqueViolation,
+  RegistryRepository,
+} from './registry.repository.js';
+import {
+  type AppResponse,
+  type AppStatus,
+  manifestToRow,
+  toAppResponse,
+} from './registry.types.js';
 
 /** Injection token for the fetch used to read manifests (tests replace it). */
 export const MANIFEST_FETCH = Symbol('MANIFEST_FETCH');
@@ -28,6 +41,7 @@ export class RegistryService {
     private readonly repository: RegistryRepository,
     private readonly config: ConfigService<Env, true>,
     @Inject(MANIFEST_FETCH) private readonly fetchFn: typeof fetch,
+    private readonly registeredClients: RegisteredClients,
   ) {}
 
   async list(): Promise<AppResponse[]> {
@@ -44,15 +58,21 @@ export class RegistryService {
    * Installs an app: fetches /.well-known/ds-app.json from the URL, validates
    * it against the v0 schema and stores it at the end of the launcher.
    */
-  async install(manifestUrl: string, installedBy: string): Promise<AppResponse> {
+  async install(
+    manifestUrl: string,
+    installedBy: string,
+  ): Promise<AppResponse> {
     let document: unknown;
     try {
       document = await fetchManifest(manifestUrl, {
-        allowedOrigins: this.config.get('APP_MANIFEST_ALLOWED_ORIGINS', { infer: true }),
+        allowedOrigins: this.config.get('APP_MANIFEST_ALLOWED_ORIGINS', {
+          infer: true,
+        }),
         fetch: this.fetchFn,
       });
     } catch (error) {
-      if (error instanceof ManifestFetchError) throw new BadRequestException(error.message);
+      if (error instanceof ManifestFetchError)
+        throw new BadRequestException(error.message);
       throw error;
     }
 
@@ -69,11 +89,18 @@ export class RegistryService {
         ...manifestToRow(result.manifest, manifestUrl, 'manifest'),
         installedBy,
       });
-      this.logger.log('App installed', { id: row.id, manifestUrl, installedBy });
+      this.logger.log('App installed', {
+        id: row.id,
+        manifestUrl,
+        installedBy,
+      });
+      this.registeredClients.forget();
       return toAppResponse(row);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException(`An app with id "${result.manifest.id}" is already installed.`);
+        throw new ConflictException(
+          `An app with id "${result.manifest.id}" is already installed.`,
+        );
       }
       throw error;
     }
@@ -84,7 +111,9 @@ export class RegistryService {
       const current = await this.repository.find(id);
       if (!current) throw new NotFoundException(`No app with id "${id}".`);
       if (!current.entryUrl) {
-        throw new UnprocessableEntityException(`"${current.name}" has no address to open yet, so it can't be live.`);
+        throw new UnprocessableEntityException(
+          `"${current.name}" has no address to open yet, so it can't be live.`,
+        );
       }
     }
     const row = await this.repository.updateStatus(id, status);
@@ -96,5 +125,6 @@ export class RegistryService {
     if (!(await this.repository.delete(id))) {
       throw new NotFoundException(`No app with id "${id}".`);
     }
+    this.registeredClients.forget();
   }
 }

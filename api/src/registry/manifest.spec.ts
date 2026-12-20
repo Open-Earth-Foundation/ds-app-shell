@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { seedApps } from '../db/seed-apps.js';
-import { fetchManifest, ManifestFetchError, MANIFEST_SCHEMA, validateManifest } from './manifest.js';
+import {
+  fetchManifest,
+  ManifestFetchError,
+  MANIFEST_SCHEMA,
+  validateManifest,
+} from './manifest.js';
 
 const valid = () => ({
   manifestVersion: '0',
@@ -21,11 +26,15 @@ describe('validateManifest (ds-app.json v0)', () => {
   it('accepts a complete manifest and fills in the default permission', () => {
     const result = validateManifest(valid());
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.manifest.auth.requiredPermission).toBe('view-app');
+    if (result.ok)
+      expect(result.manifest.auth.requiredPermission).toBe('view-app');
   });
 
   it('accepts every seeded manifest', () => {
-    for (const seed of seedApps({ ghgi: 'http://localhost:3101', crva: 'http://localhost:3102' })) {
+    for (const seed of seedApps({
+      ghgi: 'http://localhost:3101',
+      crva: 'http://localhost:3102',
+    })) {
       const result = validateManifest(seed.manifest);
       expect(result, seed.manifest.id).toMatchObject({ ok: true });
     }
@@ -33,7 +42,9 @@ describe('validateManifest (ds-app.json v0)', () => {
 
   it('accepts an in-design app without an address', () => {
     const { entryUrl: _entryUrl, ...manifest } = valid();
-    expect(validateManifest({ ...manifest, status: 'in-design' }).ok).toBe(true);
+    expect(validateManifest({ ...manifest, status: 'in-design' }).ok).toBe(
+      true,
+    );
   });
 
   it('refuses a live app without an address', () => {
@@ -48,11 +59,23 @@ describe('validateManifest (ds-app.json v0)', () => {
     ['an unknown stage', (m: Record<string, unknown>) => (m.stage = 'Build')],
     ['an id with capitals', (m: Record<string, unknown>) => (m.id = 'Example')],
     ['an unknown status', (m: Record<string, unknown>) => (m.status = 'beta')],
-    ['a version that is not semver', (m: Record<string, unknown>) => (m.version = 'v1')],
+    [
+      'a version that is not semver',
+      (m: Record<string, unknown>) => (m.version = 'v1'),
+    ],
     ['an unknown field', (m: Record<string, unknown>) => (m.colour = 'green')],
-    ['another manifest version', (m: Record<string, unknown>) => (m.manifestVersion = '1')],
-    ['a javascript: address', (m: Record<string, unknown>) => (m.entryUrl = 'javascript:alert(1)')],
-    ['an embedded launch with a bad mode', (m: Record<string, unknown>) => (m.launch = { mode: 'iframe' })],
+    [
+      'another manifest version',
+      (m: Record<string, unknown>) => (m.manifestVersion = '1'),
+    ],
+    [
+      'a javascript: address',
+      (m: Record<string, unknown>) => (m.entryUrl = 'javascript:alert(1)'),
+    ],
+    [
+      'an embedded launch with a bad mode',
+      (m: Record<string, unknown>) => (m.launch = { mode: 'iframe' }),
+    ],
   ])('refuses %s', (_label, change) => {
     const manifest = valid() as Record<string, unknown>;
     change(manifest);
@@ -60,7 +83,9 @@ describe('validateManifest (ds-app.json v0)', () => {
   });
 
   it('allows x- extension fields', () => {
-    expect(validateManifest({ ...valid(), 'x-team-channel': '#ghgi' }).ok).toBe(true);
+    expect(validateManifest({ ...valid(), 'x-team-channel': '#ghgi' }).ok).toBe(
+      true,
+    );
   });
 
   it('gives readable errors', () => {
@@ -73,7 +98,13 @@ describe('validateManifest (ds-app.json v0)', () => {
 describe('the schema the API uses', () => {
   it('is the same as schemas/app-manifest/v0 (run npm run schema:sync)', () => {
     const published = JSON.parse(
-      readFileSync(new URL('../../../schemas/app-manifest/v0/ds-app.schema.json', import.meta.url), 'utf8'),
+      readFileSync(
+        new URL(
+          '../../../schemas/app-manifest/v0/ds-app.schema.json',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
     ) as unknown;
     expect(MANIFEST_SCHEMA).toEqual(published);
   });
@@ -81,41 +112,68 @@ describe('the schema the API uses', () => {
 
 describe('fetchManifest', () => {
   const allowedOrigins = ['http://localhost:3103'];
-  const respond = (body: string, status = 200) => vi.fn(async () => new Response(body, { status }));
+  const respond = (body: string, status = 200) =>
+    vi.fn(async () => new Response(body, { status }));
 
   it('reads the manifest', async () => {
     const fetch = respond(JSON.stringify(valid()));
     await expect(
-      fetchManifest('http://localhost:3103/.well-known/ds-app.json', { allowedOrigins, fetch }),
+      fetchManifest('http://localhost:3103/.well-known/ds-app.json', {
+        allowedOrigins,
+        fetch,
+      }),
     ).resolves.toMatchObject({ id: 'example' });
-    expect(fetch).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({ redirect: 'manual' }));
+    expect(fetch).toHaveBeenCalledWith(
+      expect.any(URL),
+      expect.objectContaining({ redirect: 'manual' }),
+    );
   });
 
   it.each([
-    ['an address outside the allowed origins', 'http://evil.test/.well-known/ds-app.json', /can't be installed from/],
+    [
+      'an address outside the allowed origins',
+      'http://evil.test/.well-known/ds-app.json',
+      /can't be installed from/,
+    ],
     ['a file: address', 'file:///etc/passwd', /http:\/\/ or https:\/\//],
-    ['credentials in the address', 'http://user:pass@localhost:3103/', /credentials/],
+    [
+      'credentials in the address',
+      'http://user:pass@localhost:3103/',
+      /credentials/,
+    ],
     ['something that is not an address', 'not a url', /not a valid URL/],
   ])('refuses %s without calling it', async (_label, url, message) => {
     const fetch = respond('{}');
-    await expect(fetchManifest(url, { allowedOrigins, fetch })).rejects.toThrow(message);
+    await expect(fetchManifest(url, { allowedOrigins, fetch })).rejects.toThrow(
+      message,
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it('refuses a redirect', async () => {
     await expect(
-      fetchManifest('http://localhost:3103/x', { allowedOrigins, fetch: respond('', 302) }),
+      fetchManifest('http://localhost:3103/x', {
+        allowedOrigins,
+        fetch: respond('', 302),
+      }),
     ).rejects.toBeInstanceOf(ManifestFetchError);
   });
 
   it('refuses a manifest that is too large', async () => {
-    const fetch = respond(JSON.stringify({ ...valid(), tagline: 'x'.repeat(70_000) }));
-    await expect(fetchManifest('http://localhost:3103/', { allowedOrigins, fetch })).rejects.toThrow(/too large/);
+    const fetch = respond(
+      JSON.stringify({ ...valid(), tagline: 'x'.repeat(70_000) }),
+    );
+    await expect(
+      fetchManifest('http://localhost:3103/', { allowedOrigins, fetch }),
+    ).rejects.toThrow(/too large/);
   });
 
   it('refuses a body that is not JSON', async () => {
     await expect(
-      fetchManifest('http://localhost:3103/', { allowedOrigins, fetch: respond('<html>') }),
+      fetchManifest('http://localhost:3103/', {
+        allowedOrigins,
+        fetch: respond('<html>'),
+      }),
     ).rejects.toThrow(/not valid JSON/);
   });
 
@@ -123,6 +181,8 @@ describe('fetchManifest', () => {
     const fetch = vi.fn(async () => {
       throw new TypeError('fetch failed');
     });
-    await expect(fetchManifest('http://localhost:3103/', { allowedOrigins, fetch })).rejects.toThrow(/Is the app running/);
+    await expect(
+      fetchManifest('http://localhost:3103/', { allowedOrigins, fetch }),
+    ).rejects.toThrow(/Is the app running/);
   });
 });

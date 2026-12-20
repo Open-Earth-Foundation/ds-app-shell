@@ -10,7 +10,10 @@ export class RegistryRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   list(): Promise<AppRow[]> {
-    return this.db.select().from(apps).orderBy(asc(apps.sortOrder), asc(apps.id));
+    return this.db
+      .select()
+      .from(apps)
+      .orderBy(asc(apps.sortOrder), asc(apps.id));
   }
 
   async find(id: string): Promise<AppRow | null> {
@@ -33,7 +36,11 @@ export class RegistryRepository {
   /** Inserts seed rows; existing ids are left as they are. */
   async insertSeed(rows: NewAppRow[]): Promise<number> {
     if (rows.length === 0) return 0;
-    const inserted = await this.db.insert(apps).values(rows).onConflictDoNothing({ target: apps.id }).returning({ id: apps.id });
+    const inserted = await this.db
+      .insert(apps)
+      .values(rows)
+      .onConflictDoNothing({ target: apps.id })
+      .returning({ id: apps.id });
     return inserted.length;
   }
 
@@ -47,14 +54,21 @@ export class RegistryRepository {
   }
 
   async delete(id: string): Promise<boolean> {
-    const deleted = await this.db.delete(apps).where(eq(apps.id, id)).returning({ id: apps.id });
+    const deleted = await this.db
+      .delete(apps)
+      .where(eq(apps.id, id))
+      .returning({ id: apps.id });
     return deleted.length > 0;
   }
 }
 
 /** Drizzle wraps the driver's error: walk the causes for Postgres' unique violation. */
 export function isUniqueViolation(error: unknown): boolean {
-  for (let e = error as { code?: string; cause?: unknown } | undefined; e; e = e.cause as typeof e) {
+  for (
+    let e = error as { code?: string; cause?: unknown } | undefined;
+    e;
+    e = e.cause as typeof e
+  ) {
     if (e.code === '23505') return true;
   }
   return false;

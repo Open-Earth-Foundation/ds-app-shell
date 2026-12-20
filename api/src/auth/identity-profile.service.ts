@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
-import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { identityEndpoints, identityFetch } from './identity-fetch.js';
@@ -19,21 +23,35 @@ const CACHE_MS = 60_000;
  */
 @Injectable()
 export class IdentityProfileService {
-  private readonly cache = new Map<string, { profile: IdentityProfile; until: number }>();
+  private readonly cache = new Map<
+    string,
+    { profile: IdentityProfile; until: number }
+  >();
   private readonly userinfoUrl: string;
   private readonly fetchFn: typeof fetch;
 
   constructor(private readonly config: ConfigService<Env, true>) {
     const issuer = config.get('OIDC_ISSUER', { infer: true });
     this.userinfoUrl = identityEndpoints(issuer).userinfo;
-    this.fetchFn = identityFetch(issuer, config.get('OIDC_INTERNAL_URL', { infer: true }));
+    this.fetchFn = identityFetch(
+      issuer,
+      config.get('OIDC_INTERNAL_URL', { infer: true }),
+    );
   }
 
-  async profile(user: ShellUser, authorization: string | undefined): Promise<IdentityProfile> {
+  async profile(
+    user: ShellUser,
+    authorization: string | undefined,
+  ): Promise<IdentityProfile> {
     if (user.devFake) {
-      return { sub: user.sub, email: this.config.get('DS_DEV_FAKE_EMAIL', { infer: true }), name: 'Dev User (DEV ONLY)' };
+      return {
+        sub: user.sub,
+        email: this.config.get('DS_DEV_FAKE_EMAIL', { infer: true }),
+        name: 'Dev User (DEV ONLY)',
+      };
     }
-    if (!authorization?.startsWith('Bearer ')) throw new UnauthorizedException();
+    if (!authorization?.startsWith('Bearer '))
+      throw new UnauthorizedException();
 
     const key = createHash('sha256').update(authorization).digest('hex');
     const cached = this.cache.get(key);
@@ -46,17 +64,31 @@ export class IdentityProfileService {
         signal: AbortSignal.timeout(5000),
       });
     } catch {
-      throw new ServiceUnavailableException('The identity service did not answer.');
+      throw new ServiceUnavailableException(
+        'The identity service did not answer.',
+      );
     }
     if (response.status === 401) throw new UnauthorizedException();
-    if (!response.ok) throw new ServiceUnavailableException('The identity service did not answer.');
+    if (!response.ok)
+      throw new ServiceUnavailableException(
+        'The identity service did not answer.',
+      );
 
-    const body = (await response.json()) as { sub?: string; email?: string; name?: string };
+    const body = (await response.json()) as {
+      sub?: string;
+      email?: string;
+      name?: string;
+    };
     if (body.sub !== user.sub) throw new UnauthorizedException();
-    const profile = { sub: user.sub, email: body.email ?? null, name: body.name ?? null };
+    const profile = {
+      sub: user.sub,
+      email: body.email ?? null,
+      name: body.name ?? null,
+    };
 
     this.cache.set(key, { profile, until: Date.now() + CACHE_MS });
-    if (this.cache.size > 1000) this.cache.delete(this.cache.keys().next().value!);
+    if (this.cache.size > 1000)
+      this.cache.delete(this.cache.keys().next().value!);
     return profile;
   }
 
@@ -73,6 +105,8 @@ export class IdentityProfileService {
     if (!email) return false;
     return this.config
       .get('SHELL_ADMIN_EMAILS', { infer: true })
-      .some((entry) => (entry.startsWith('@') ? email.endsWith(entry) : email === entry));
+      .some((entry) =>
+        entry.startsWith('@') ? email.endsWith(entry) : email === entry,
+      );
   }
 }

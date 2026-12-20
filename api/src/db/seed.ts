@@ -14,14 +14,28 @@ const env = envSchema
   .parse(process.env);
 
 const db = createDatabase(env.DATABASE_URL);
-const rows = seedApps({ ghgi: env.GHGI_DEMO_URL, crva: env.CRVA_DEMO_URL }).map((seed, index) => {
-  const result = validateManifest(seed.manifest);
-  if (!result.ok) {
-    throw new Error(`Seed manifest "${seed.manifest.id}" is invalid: ${result.errors.join('; ')}`);
-  }
-  return { ...manifestToRow(result.manifest, seed.manifestUrl, 'seed'), sortOrder: index + 1, installedBy: 'seed' };
-});
+const rows = seedApps({ ghgi: env.GHGI_DEMO_URL, crva: env.CRVA_DEMO_URL }).map(
+  (seed, index) => {
+    const result = validateManifest(seed.manifest);
+    if (!result.ok) {
+      throw new Error(
+        `Seed manifest "${seed.manifest.id}" is invalid: ${result.errors.join('; ')}`,
+      );
+    }
+    return {
+      ...manifestToRow(result.manifest, seed.manifestUrl, 'seed'),
+      sortOrder: index + 1,
+      installedBy: 'seed',
+    };
+  },
+);
 
-const inserted = await db.insert(apps).values(rows).onConflictDoNothing({ target: apps.id }).returning({ id: apps.id });
-console.log(`Registry seed: ${inserted.length} app(s) added, ${rows.length - inserted.length} already there.`);
+const inserted = await db
+  .insert(apps)
+  .values(rows)
+  .onConflictDoNothing({ target: apps.id })
+  .returning({ id: apps.id });
+console.log(
+  `Registry seed: ${inserted.length} app(s) added, ${rows.length - inserted.length} already there.`,
+);
 await db.$client.end();

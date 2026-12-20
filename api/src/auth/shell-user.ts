@@ -8,6 +8,11 @@ export interface ShellUser {
   sub: string;
   /** The OAuth client the token was issued to. */
   clientId: string | null;
+  /**
+   * True when that client is the shell itself (OIDC_ALLOWED_CLIENTS). False for
+   * a registered app's client: apps may read GET /me, never change anything.
+   */
+  shellClient: boolean;
   /** True for the DEV-ONLY fixed user (DS_DEV_FAKE_LOGIN). */
   devFake?: boolean;
 }
