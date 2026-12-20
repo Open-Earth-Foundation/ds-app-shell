@@ -1,4 +1,4 @@
-# Demo script: App Shell v0 (10 minutes)
+# Demo script: App Shell v0 (10 to 11 minutes)
 
 For the team review (Monday 21 December) and the C40 / GCoM demo (Tuesday 22 December).
 
@@ -57,7 +57,7 @@ Every step below is checked by a test that clicks through it in a real browser: 
 
 **Say:** "This figure didn’t come from the app. It came back from the data warehouse: raw, then staging, then the part apps read. In the Prototype Lab’s design, Report and Monitor read from there too."
 
-## 4. Admin: register an app, choose its step, change it, remove it (2 minutes)
+## 4. Admin: register an app, choose its step, move it, change it, remove it (2½ minutes)
 
 **Click:** **Manage apps**. Type `http://localhost:3102` in **Address of the app**. In **Step of the journey**, choose **Monitor**. Then **Register app**. The page says "Dummy app 2 is installed. It is on the home now, under Monitor."
 
@@ -69,6 +69,10 @@ Every step below is checked by a test that clicks through it in a real browser: 
 **Click:** **Home**. Under **Monitor.**, **Dummy app 2** is there. Open it, then the **nine-square menu** and **Back to your home**.
 
 **Say:** "And it opens signed in, like the others."
+
+**Click:** **Manage apps**. On Dummy app 2's row, choose **Plan** in its step, then **Move**. The row says "Dummy app 2 is under Plan now." **Home**: it is under Plan.
+
+**Say:** "If we put an app in the wrong place, moving it is one click. Nothing changes in the app."
 
 **Click:** **Manage apps**. On Dummy app 2's row, **Mark as in design**. Then **Home**: Dummy app 2 is still listed, marked "In design", and can't be opened.
 

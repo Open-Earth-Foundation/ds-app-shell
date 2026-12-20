@@ -54,7 +54,7 @@ test('screenshots of the walkthrough', async ({ page }) => {
   await goHome(page);
   await page.goto('/admin/apps');
   await page.getByLabel('Address of the app').fill('http://localhost:3102');
-  await page.getByLabel('Step of the journey').selectOption('Monitor');
+  await page.getByRole('form', { name: 'Register an app' }).getByLabel('Step of the journey').selectOption('Monitor');
   await page.getByRole('button', { name: 'Register app' }).click();
   await expect(page.getByText(/is installed/)).toBeVisible();
   await page.screenshot({ path: out('7-admin-registered') });

@@ -98,7 +98,7 @@ What a squad does to add an app to Digital Service. The reasons are in the [ADR]
 
 6. **Register it in the shell.** Sign in as an OEF admin, open **Manage apps** on the home (`/admin/apps`), enter `http://localhost:3104`, choose the **Step of the journey** and **Register app**. The shell reads the manifest, checks it against the schema and adds the app to everyone's home and apps menu, under that step. Locally, the app's address must be in the API's `APP_MANIFEST_ALLOWED_ORIGINS` (`scripts/lib/write-env.mjs` allows ports 3101 to 3104).
 
-From then on the app is the squad's: change its manifest and version, and an admin can mark it live or in design, or remove it, on the same page.
+From then on the app is the squad's: change its manifest and version, and an admin can move it to another step, mark it live or in design, or remove it, on the same page.
 
 To hand data to the data warehouse as well, copy what the Dummy app does: a contract, a snapshot table written when data is final, `/api/records/snapshots`, and `recordsPath` in the manifest ([ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md)). The rules every app follows are also on the shell's **For app teams** page (`/developers`).
 

@@ -93,11 +93,11 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await expect(warehouse(page).getByText('1,468,000')).toBeVisible();
   });
 
-  await test.step('4. Admin: register Dummy app 2 under the step you choose, change it, remove it', async () => {
+  await test.step('4. Admin: register Dummy app 2 under the step you choose, move it, change it, remove it', async () => {
     await page.getByRole('link', { name: 'Manage apps' }).click();
     await expect(page).toHaveURL(`${SHELL}/admin/apps`);
     await page.getByLabel('Address of the app').fill('http://localhost:3102');
-    await page.getByLabel('Step of the journey').selectOption('Monitor');
+    await page.getByRole('form', { name: 'Register an app' }).getByLabel('Step of the journey').selectOption('Monitor');
     await page.getByRole('button', { name: 'Register app' }).click();
     await expect(page.getByText('Dummy app 2 is installed. It is on the home now, under Monitor.')).toBeVisible();
 
@@ -111,6 +111,16 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
 
     await page.getByRole('link', { name: 'Manage apps' }).click();
     const row = page.getByRole('row', { name: /Dummy app 2/ });
+    await expect(row.getByRole('button', { name: 'Move Dummy app 2' })).toBeDisabled();
+    await row.getByLabel('Step of the journey for Dummy app 2').selectOption('Plan');
+    await row.getByRole('button', { name: 'Move Dummy app 2' }).click();
+    await expect(row.getByText('Dummy app 2 is under Plan now.')).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Move Dummy app 2' })).toBeDisabled();
+    await main(page).getByRole('link', { name: 'Home' }).click();
+    await expect(main(page).getByRole('region', { name: 'Plan.' }).getByRole('link', { name: /Dummy app 2/ })).toBeVisible();
+    await expect(main(page).getByRole('region', { name: 'Monitor.' }).getByText('Dummy app 2')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Manage apps' }).click();
     await row.getByRole('button', { name: 'Mark as in design' }).click();
     await expect(row.getByRole('button', { name: 'Mark as live' })).toBeVisible();
     await main(page).getByRole('link', { name: 'Home' }).click();
