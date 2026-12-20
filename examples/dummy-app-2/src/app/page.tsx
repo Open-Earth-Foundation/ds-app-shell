@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <p className="muted">Use your Digital Service account.</p>
           <div>
             <Button nativeButton={false} render={<a href="/auth/login?returnTo=%2F" className="button-link" role="link" />}>
-              Sign in
+              Sign in with Digital Service
             </Button>
           </div>
         </Card>

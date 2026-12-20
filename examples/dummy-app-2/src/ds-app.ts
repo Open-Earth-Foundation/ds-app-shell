@@ -6,16 +6,16 @@ import { defineDsApp, type DsAppManifest } from "@open-earth-foundation/ds-app-s
  * scripts/new-app.mjs fills these in for a new app.
  */
 export const APP = {
-  id: "crva",
-  name: "Risk assessment",
-  tagline: "Assess vulnerability indicators and climate change hazards",
-  stage: "Plan",
-  workstream: "CRVA",
-  ownerSquad: "CRVA",
-  icon: "shield",
+  id: "dummy-2",
+  name: "Dummy app 2",
+  tagline: "A second example app, to show how an app joins Digital Service",
+  stage: "Other",
+  workstream: "App Shell",
+  ownerSquad: "App Shell",
+  icon: "file",
   version: "0.1.0",
   /** What the one saved record is called on the page. */
-  recordLabel: "Assessment name",
+  recordLabel: "Note",
 } as const satisfies Partial<DsAppManifest> & { recordLabel: string };
 
 export function manifest(): DsAppManifest {

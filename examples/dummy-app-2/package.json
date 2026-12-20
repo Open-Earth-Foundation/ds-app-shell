@@ -1,8 +1,8 @@
 {
-  "name": "crva-demo",
+  "name": "dummy-app-2",
   "version": "0.1.0",
   "private": true,
-  "description": "Risk assessment: a Digital Service app made from examples/app-template.",
+  "description": "Dummy app 2: a Digital Service app made from examples/app-template.",
   "scripts": {
     "dev": "next dev -p 3102",
     "build": "next build",

@@ -1,4 +1,4 @@
-import { fetchDsCatalogue } from "@open-earth-foundation/ds-app-sdk";
+import { dsThemeScript, fetchDsCatalogue } from "@open-earth-foundation/ds-app-sdk";
 import { DsTopBar } from "@open-earth-foundation/ds-app-sdk/react";
 import type { Metadata } from "next";
 import "@open-earth-foundation/gds-tokens/css";
@@ -17,7 +17,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The viewer is the signed-in person, or the person an OEF admin is viewing as.
   const [viewer, apps] = await Promise.all([ds.getViewer(), fetchDsCatalogue(process.env.DS_SHELL_API_URL)]);
   return (
-    <html lang="en">
+    // The theme script applies the light or dark choice before the page paints.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: dsThemeScript }} />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           Skip to content

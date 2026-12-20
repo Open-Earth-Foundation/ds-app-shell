@@ -3,7 +3,10 @@ import { ds } from "@/lib/ds";
 
 /** Refreshes the access token; on a first visit, signs in silently with the DS session. */
 export default function proxy(request: NextRequest) {
-  return ds.proxy(request);
+  // /api/records/* is for the data warehouse, which sends a key, not a person's session.
+  return ds.proxy(request, {
+    isProtected: (path) => !/^\/(auth|\.well-known|api|_next|favicon)/.test(path),
+  });
 }
 
 export const config = {

@@ -1,29 +1,28 @@
 import { defineDsApp, type DsAppManifest } from "@open-earth-foundation/ds-app-sdk";
+import { CONTRACT } from "@/lib/contract";
 
 /**
  * Who this app is in Digital Service. The App Shell reads it from
  * /.well-known/ds-app.json when an OEF admin registers the app.
- * scripts/new-app.mjs fills these in for a new app.
  */
 export const APP = {
-  id: "example",
-  name: "Example app",
-  tagline: "An app added to Digital Service by its address",
-  stage: "Across the journey",
+  id: "dummy",
+  name: "Dummy app",
+  tagline: "An example app with example data, to show how apps work in Digital Service",
+  stage: "Other",
   workstream: "App Shell",
   ownerSquad: "App Shell",
-  icon: "file",
+  icon: "grid",
   version: "0.1.0",
-  /** What the one saved record is called on the page. */
-  recordLabel: "Note",
-} as const satisfies Partial<DsAppManifest> & { recordLabel: string };
+} as const satisfies Partial<DsAppManifest>;
 
 export function manifest(): DsAppManifest {
-  const { recordLabel: _recordLabel, ...app } = APP;
-  return defineDsApp(process.env.DS_APP_URL ?? "http://localhost:3103", {
-    ...app,
+  return defineDsApp(process.env.DS_APP_URL ?? "http://localhost:3101", {
+    ...APP,
     status: "live",
     launch: { mode: "link" },
-    auth: { oidcClientId: process.env.DS_OIDC_CLIENT_ID ?? APP.id, requiredPermission: "view-app" },
+    auth: { oidcClientId: process.env.DS_OIDC_CLIENT_ID ?? "dummy-app", requiredPermission: "view-app" },
+    // The data warehouse reads Ready to Report inventories here, as the contract says.
+    recordsPath: { path: "/api/records/snapshots", contract: CONTRACT },
   });
 }

@@ -1,4 +1,4 @@
-# Risk assessment (crva-demo)
+# Dummy app 2 (dummy-app-2)
 
 A Digital Service app to copy. It runs on its own: its own process and port, its own Postgres database, its own OAuth client in the identity service. It joins Digital Service through four things:
 

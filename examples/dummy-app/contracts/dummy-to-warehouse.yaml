@@ -1,0 +1,61 @@
+# Dummy app to the DS data warehouse: the values the warehouse takes from an inventory, and the query for each one.
+# Format: ds-data-architecture's contracts/template.yaml. The Dummy app runs these queries itself when an inventory
+# is made Ready to Report, and serves the result at /api/records/snapshots. The warehouse never reads its database.
+
+provider: dummy
+consumer: warehouse
+status: draft
+source: Example data from the Prototype Lab (data/points.json, Riverton, a simulated city)
+notes: >-
+  Each query reads one inventory, :inventory_id, as it stood when it was made Ready to Report.
+  Amounts are t CO2e.
+
+values:
+
+- id: INV-YEAR
+  description: The year the inventory covers.
+  rule: The inventory's year.
+  query: |
+    SELECT i.year
+    FROM inventory i
+    WHERE i.id = :inventory_id
+
+- id: INV-CITY
+  description: The city the inventory is for.
+  rule: The inventory's city, as written in the app.
+  query: |
+    SELECT i.city
+    FROM inventory i
+    WHERE i.id = :inventory_id
+
+- id: INV-TOTAL
+  description: Total emissions.
+  rule: The sum of every sector.
+  query: |
+    SELECT SUM(s.emissions)
+    FROM inventory_sector s
+    WHERE s.inventory_id = :inventory_id
+
+- id: INV-STA
+  description: Emissions from stationary energy.
+  rule: The stationary energy sector's figure.
+  query: |
+    SELECT s.emissions
+    FROM inventory_sector s
+    WHERE s.inventory_id = :inventory_id AND s.code = 'sta'
+
+- id: INV-TRA
+  description: Emissions from transportation.
+  rule: The transportation sector's figure.
+  query: |
+    SELECT s.emissions
+    FROM inventory_sector s
+    WHERE s.inventory_id = :inventory_id AND s.code = 'tra'
+
+- id: INV-WAS
+  description: Emissions from waste.
+  rule: The waste sector's figure.
+  query: |
+    SELECT s.emissions
+    FROM inventory_sector s
+    WHERE s.inventory_id = :inventory_id AND s.code = 'was'

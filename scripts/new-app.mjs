@@ -2,10 +2,9 @@
 /**
  * Makes a new Digital Service app from examples/app-template.
  *
- *   node scripts/new-app.mjs examples/ghgi-demo --id ghgi --name Inventory \
- *     --tagline "Create your inventory to plan and track progress" --stage Plan \
- *     --workstream GHGI --squad GHGI --icon activity --port 3101 --client ghgi-demo \
- *     --record "Inventory name"
+ *   node scripts/new-app.mjs examples/dummy-app-2 --id dummy-2 --name "Dummy app 2" \
+ *     --tagline "A second example app, to show how an app joins Digital Service" \
+ *     --stage Other --icon file --port 3102 --client dummy-app-2 --record Note
  *
  * Then: register the OAuth client in the identity service (locally, add it to
  * scripts/identity/clients.local.json), give it a database, and register the
@@ -37,7 +36,7 @@ const { values, positionals } = parseArgs({
 });
 
 const target = positionals[0] ? resolve(positionals[0]) : null;
-const stages = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey'];
+const stages = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey', 'Other'];
 if (!target || !values.id || !values.name || !values.tagline) {
   console.error('Usage: node scripts/new-app.mjs <folder> --id <id> --name <name> --tagline <text> [--stage Plan] [--port 3104] ...');
   process.exit(1);

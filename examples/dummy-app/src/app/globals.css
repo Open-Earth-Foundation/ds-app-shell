@@ -146,3 +146,26 @@ a.button-link {
 .form + div {
   margin-top: var(--gds-space-gap-sm);
 }
+
+.stack {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+/* The sector figures of a draft inventory */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--gds-space-gap-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-sm);
+}
+
+/* A live region that takes no room in the page's grid while it is empty */
+.live {
+  display: contents;
+}
