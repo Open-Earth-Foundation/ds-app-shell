@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * Writes the local env files of the shell and the example apps from the root
+ * .env (made by scripts/lib/ensure-env.sh). Run by scripts/dev.sh.
+ * Files are git-ignored and readable by you only.
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const env = Object.fromEntries(
+  readFileSync(join(root, '.env'), 'utf8')
+    .split('\n')
+    .filter((line) => /^[A-Z0-9_]+=/.test(line))
+    .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+);
+const need = (key) => {
+  if (!env[key]) throw new Error(`${key} is missing from .env. Delete .env and run scripts/dev.sh again.`);
+  return env[key];
+};
+
+const ISSUER = process.env.DS_OIDC_ISSUER ?? 'http://localhost:4000';
+const SHELL_URL = 'http://localhost:3000';
+const SHELL_API_URL = 'http://localhost:3001';
+const fakeLogin = process.env.DS_DEV_FAKE_LOGIN === 'true';
+
+const files = {
+  'api/.env': {
+    PORT: '3001',
+    DATABASE_URL: 'postgres://ds_shell:ds_shell@localhost:5433/ds_shell',
+    OIDC_ISSUER: ISSUER,
+    OIDC_ALLOWED_CLIENTS: 'ds-shell',
+    SHELL_ADMIN_EMAILS: process.env.SHELL_ADMIN_EMAILS ?? need('DEMO_ADMIN_EMAIL'),
+    APP_MANIFEST_ALLOWED_ORIGINS: 'http://localhost:3101,http://localhost:3102,http://localhost:3103,http://localhost:3104',
+    GHGI_DEMO_URL: 'http://localhost:3101',
+    CRVA_DEMO_URL: 'http://localhost:3102',
+    DS_DEV_FAKE_LOGIN: String(fakeLogin),
+  },
+  'ui/.env.local': {
+    DS_OIDC_ISSUER: ISSUER,
+    DS_OIDC_CLIENT_ID: 'ds-shell',
+    DS_OIDC_CLIENT_SECRET: need('DS_SHELL_CLIENT_SECRET'),
+    DS_APP_URL: SHELL_URL,
+    DS_COOKIE_PREFIX: 'ds_shell',
+    DS_SESSION_SECRET: need('DS_SHELL_SESSION_SECRET'),
+    DS_DEV_FAKE_LOGIN: String(fakeLogin),
+    SHELL_API_URL,
+  },
+};
+
+const apps = [
+  { dir: 'examples/ghgi-demo', client: 'ghgi-demo', key: 'GHGI_DEMO', port: 3101, db: 'ghgi_demo', dbPort: 5434 },
+  { dir: 'examples/crva-demo', client: 'crva-demo', key: 'CRVA_DEMO', port: 3102, db: 'crva_demo', dbPort: 5435 },
+  { dir: 'examples/dummy-app', client: 'dummy-app', key: 'DUMMY_APP', port: 3103, db: 'dummy_app', dbPort: 5436 },
+];
+for (const app of apps) {
+  files[`${app.dir}/.env.local`] = {
+    PORT: String(app.port),
+    DS_OIDC_ISSUER: ISSUER,
+    DS_OIDC_CLIENT_ID: app.client,
+    DS_OIDC_CLIENT_SECRET: need(`${app.key}_CLIENT_SECRET`),
+    DS_APP_URL: `http://localhost:${app.port}`,
+    DS_COOKIE_PREFIX: app.client.replace(/-/g, '_'),
+    DS_SESSION_SECRET: need(`${app.key}_SESSION_SECRET`),
+    DS_DEV_FAKE_LOGIN: String(fakeLogin),
+    DS_SHELL_URL: SHELL_URL,
+    DS_SHELL_API_URL: SHELL_API_URL,
+    DATABASE_URL: `postgres://${app.db}:${app.db}@localhost:${app.dbPort}/${app.db}`,
+  };
+}
+
+for (const [file, values] of Object.entries(files)) {
+  const path = join(root, file);
+  if (!existsSync(dirname(path))) continue;
+  const body = Object.entries(values)
+    .map(([key, value]) => `${key}=${value}`)
+    .join('\n');
+  writeFileSync(path, `# Written by scripts/dev.sh from the root .env. Don't edit: change .env or the script.\n${body}\n`, {
+    mode: 0o600,
+  });
+}
+console.log(`[env] wrote ${Object.keys(files).length} env files`);
