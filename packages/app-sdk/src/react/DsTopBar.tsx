@@ -3,6 +3,7 @@
 import { AppShell, Badge, Button, Drawer } from '@open-earth-foundation/gds-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DsCatalogueApp } from '../catalogue.js';
+import { DsThemeToggle } from './DsThemeToggle.js';
 import { DsAppTile, DsIcon, dsInitials } from './icons.js';
 
 export interface DsTopBarUser {
@@ -13,8 +14,12 @@ export interface DsTopBarUser {
 export interface DsTopBarProps {
   /** The app this bar sits in. Leave out on the shell's own pages. */
   current?: { id: string; name: string; icon?: string | null };
-  /** The shell's home page, e.g. http://localhost:3000/home. */
+  /** The shell's home page, e.g. http://localhost:3000/home: "Back to your home" in the apps menu. */
   homeUrl: string;
+  /** In an app: where its own name and icon lead, the app's start page. Default "/". */
+  appHomeUrl?: string;
+  /** Cookie domain for the light/dark choice (DsThemeToggle). Leave out on localhost. */
+  themeCookieDomain?: string;
   /** Every DS app, for the apps menu (fetchDsCatalogue). */
   apps: DsCatalogueApp[];
   /** The person the page is for (DsViewer.user). Null shows no account button. */
@@ -34,13 +39,16 @@ export interface DsTopBarProps {
 
 /**
  * The Digital Service top bar, the same in every app: the lockup (where you
- * are, and the way home), the person's avatar with "Sign out", and the
- * nine-square button that opens "Digital Service Apps". Built on GDS
+ * are: in an app, it leads to the app's own start page), light or dark, the
+ * person's avatar with "Sign out", and the nine-square button that opens
+ * "Digital Service Apps", with the way back to the DS home. Built on GDS
  * components and tokens; import '@open-earth-foundation/ds-app-sdk/top-bar.css'.
  */
 export function DsTopBar({
   current,
   homeUrl,
+  appHomeUrl = '/',
+  themeCookieDomain,
   apps,
   user,
   actor = null,
@@ -51,8 +59,8 @@ export function DsTopBar({
   const brand = (
     <a
       className="ds-lockup"
-      href={homeUrl}
-      aria-label={current ? `${current.name}, part of Digital Service. Go to your home` : 'Digital Service. Go to your home'}
+      href={current ? appHomeUrl : homeUrl}
+      aria-label={current ? `${current.name}, part of Digital Service. Start page of ${current.name}` : 'Digital Service. Go to your home'}
     >
       {current ? (
         <DsAppTile name={current.name} icon={current.icon} mark />
@@ -75,6 +83,7 @@ export function DsTopBar({
         brand={brand}
         actions={
           <>
+            <DsThemeToggle cookieDomain={themeCookieDomain} />
             {user ? <AccountMenu user={user} actor={actor} stopViewingUrl={stopViewingUrl} signOutAction={signOutAction} /> : null}
             <AppsMenu current={current?.id} homeUrl={homeUrl} apps={apps} homeLabel={homeLabel} />
           </>

@@ -3,7 +3,7 @@
  * is the JSON Schema in ds-app-shell (schemas/app-manifest/v0/); this type
  * follows it.
  */
-export type DsStage = 'Plan' | 'Implement' | 'Monitor' | 'Report' | 'Across the journey';
+export type DsStage = 'Plan' | 'Implement' | 'Monitor' | 'Report' | 'Across the journey' | 'Other';
 
 export interface DsAppManifest {
   $schema?: string;
@@ -22,6 +22,11 @@ export interface DsAppManifest {
   icon?: string;
   healthUrl?: string;
   frontchannelLogoutUrl?: string;
+  /**
+   * Optional. The data the app hands to the DS data warehouse: where the
+   * warehouse reads it, and the contract that says what it holds.
+   */
+  records?: { snapshotsUrl: string; contract: string };
 }
 
 export const MANIFEST_SCHEMA_URL =
@@ -33,15 +38,22 @@ export const MANIFEST_SCHEMA_URL =
  */
 export function defineDsApp(
   appUrl: string,
-  manifest: Omit<DsAppManifest, 'manifestVersion' | 'entryUrl' | 'healthUrl' | 'frontchannelLogoutUrl' | '$schema'> & {
+  manifest: Omit<DsAppManifest, 'manifestVersion' | 'entryUrl' | 'healthUrl' | 'frontchannelLogoutUrl' | 'records' | '$schema'> & {
     entryPath?: string;
     healthPath?: string;
     frontchannelLogoutPath?: string | null;
+    /** The app's records endpoint and contract, if it hands data to the warehouse. */
+    recordsPath?: { path: string; contract: string } | null;
   },
 ): DsAppManifest {
   const base = appUrl.replace(/\/+$/, '');
-  const { entryPath = '/', healthPath = '/api/health', frontchannelLogoutPath = '/auth/frontchannel-logout', ...rest } =
-    manifest;
+  const {
+    entryPath = '/',
+    healthPath = '/api/health',
+    frontchannelLogoutPath = '/auth/frontchannel-logout',
+    recordsPath = null,
+    ...rest
+  } = manifest;
   return {
     $schema: MANIFEST_SCHEMA_URL,
     manifestVersion: '0',
@@ -49,5 +61,6 @@ export function defineDsApp(
     entryUrl: `${base}${entryPath}`,
     healthUrl: `${base}${healthPath}`,
     ...(frontchannelLogoutPath ? { frontchannelLogoutUrl: `${base}${frontchannelLogoutPath}` } : {}),
+    ...(recordsPath ? { records: { snapshotsUrl: `${base}${recordsPath.path}`, contract: recordsPath.contract } } : {}),
   };
 }

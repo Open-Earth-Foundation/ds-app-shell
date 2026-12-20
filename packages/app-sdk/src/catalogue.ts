@@ -12,7 +12,7 @@ export interface DsCatalogueApp {
   frontchannelLogoutUrl?: string | null;
 }
 
-export const DS_STAGES: DsStage[] = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey'];
+export const DS_STAGES: DsStage[] = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey', 'Other'];
 
 /**
  * The catalogue of DS apps, for the apps menu. Public data. Answers an empty

@@ -2,6 +2,7 @@ import { createDsAuth, safeReturnTo } from './auth.js';
 import { resolveConfig } from './config.js';
 import { defineDsApp } from './manifest.js';
 import { seal, unseal } from './seal.js';
+import { dsThemeScript } from './theme.js';
 import { fetchDsViewer } from './viewer.js';
 
 const SECRET = 'x'.repeat(40);
@@ -94,6 +95,47 @@ describe('defineDsApp', () => {
       healthUrl: 'http://localhost:3101/api/health',
       frontchannelLogoutUrl: 'http://localhost:3101/auth/frontchannel-logout',
     });
+    expect(manifest).not.toHaveProperty('records');
+  });
+
+  it('adds the records endpoint and contract when the app hands data to the warehouse', () => {
+    const manifest = defineDsApp('http://localhost:3101', {
+      id: 'dummy',
+      name: 'Dummy app',
+      tagline: 't',
+      stage: 'Other',
+      workstream: 'App Shell',
+      ownerSquad: 'App Shell',
+      status: 'live',
+      version: '0.1.0',
+      launch: { mode: 'link' },
+      auth: { oidcClientId: 'dummy-app' },
+      recordsPath: { path: '/api/records/snapshots', contract: 'dummy-to-warehouse' },
+    });
+    expect(manifest.records).toEqual({
+      snapshotsUrl: 'http://localhost:3101/api/records/snapshots',
+      contract: 'dummy-to-warehouse',
+    });
+  });
+});
+
+describe('dsThemeScript', () => {
+  const run = (cookie: string) => {
+    const attributes: Record<string, string> = {};
+    const document = { cookie, documentElement: { setAttribute: (name: string, value: string) => (attributes[name] = value) } };
+    new Function('document', dsThemeScript)(document);
+    return attributes['data-theme'];
+  };
+
+  it('applies the light or dark choice from the cookie', () => {
+    expect(run('a=1; ds_theme=dark; b=2')).toBe('dark');
+    expect(run('ds_theme=light')).toBe('light');
+  });
+
+  it('leaves the page to follow the device without a valid choice', () => {
+    expect(run('a=1')).toBeUndefined();
+    expect(run('ds_theme=blue')).toBeUndefined();
+    expect(run('ds_theme=darker')).toBeUndefined();
   });
 });
 
