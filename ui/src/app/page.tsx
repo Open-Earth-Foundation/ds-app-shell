@@ -48,6 +48,7 @@ export default function Landing() {
         <Lockup />
         <nav className={styles.nav} aria-label="Digital Service">
           <Soon>Contact</Soon>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load, never a prefetch */}
           <a className={styles.signIn} href={SIGN_IN}>
             Sign in
           </a>
@@ -76,6 +77,7 @@ function Hero({ count }: { count: number | null }) {
         on your city’s climate action is easy to do and easy to trust.
       </p>
       <div>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load, never a prefetch */}
         <a className={styles.cta} href={SIGN_IN}>
           Sign in
         </a>

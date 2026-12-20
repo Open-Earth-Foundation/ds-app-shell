@@ -62,7 +62,8 @@
 
 .actionRow {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   justify-content: flex-end;
   gap: var(--gds-space-gap-xs);
 }

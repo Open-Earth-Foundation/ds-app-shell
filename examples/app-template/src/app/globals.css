@@ -142,3 +142,7 @@ a.button-link {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.form + div {
+  margin-top: var(--gds-space-gap-sm);
+}

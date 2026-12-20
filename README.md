@@ -129,7 +129,10 @@ The UI needs the identity service (or `DS_DEV_FAKE_LOGIN=true`) and the API.
 cd api && npm test              # manifest validation and fetching (unit)
 cd api && npm run test:e2e      # the registry API end to end, on a test database (needs shell-db running)
 cd packages/app-sdk && npm test # SDK: redirects, cookies, config
+cd e2e && npm install && npm test   # Playwright smoke test of the running demo: sign in, home, Inventory, sign out
 ```
+
+The smoke test drives the Google Chrome installed on your machine (`PW_CHANNEL=chromium` after `npx playwright install chromium` otherwise) and signs in as the local city user from `.env`. `SCREENSHOTS=1 npx playwright test screenshots` retakes `docs/screenshots/`; run `./scripts/dev.sh reset-demo` after it.
 
 ## Licence
 

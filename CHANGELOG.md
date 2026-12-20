@@ -13,7 +13,7 @@ A proposal for review. Nothing here is deployed.
 - **Example apps**: a template, Inventory and Risk assessment (live), and an example app to register live. `scripts/new-app.mjs` makes a new one.
 - **Local setup**: `scripts/dev.sh` starts databases, the identity service from `core-identity-service` develop with its clients and test users, the shell and the apps.
 - **Docs**: ADR 0001 (Proposed), the demo script, proposals for the identity service.
-- **Tests**: manifest validation and fetching, the registry API end to end, the SDK.
+- **Tests**: manifest validation and fetching, the registry API end to end, the SDK, and a Playwright smoke test of the whole walkthrough (`e2e/`). Screenshots in `docs/screenshots/`.
 
 ### Changed
 

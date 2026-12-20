@@ -1,0 +1,12 @@
+{
+  "name": "ds-app-shell-e2e",
+  "private": true,
+  "description": "Smoke test of the running demo: sign in, home, open an app signed in, sign out.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}
