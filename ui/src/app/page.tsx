@@ -64,6 +64,8 @@ export default function Landing() {
 }
 
 function Hero({ count }: { count: number | null }) {
+  // "Nine focused apps" once the catalogue is in; "Focused apps" while it loads or if it can't be read.
+  const lead = count !== null && WORDS[count] ? `${WORDS[count]} focused` : "Focused";
   return (
     <section className={styles.hero}>
       <h1>
@@ -73,7 +75,7 @@ function Hero({ count }: { count: number | null }) {
       </h1>
       <p>
         Digital Service allows city climate teams to collaborate on climate action and report directly from their work.{" "}
-        {count === null ? "Focused" : (WORDS[count] ?? "Focused")} focused apps, one guided path, so working with and reporting
+        {lead} apps, one guided path, so working with and reporting
         on your city’s climate action is easy to do and easy to trust.
       </p>
       <div>
