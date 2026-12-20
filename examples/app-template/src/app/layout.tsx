@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [session, apps] = await Promise.all([ds.getSession(), fetchDsCatalogue(process.env.DS_SHELL_API_URL)]);
+  // The viewer is the signed-in person, or the person an OEF admin is viewing as.
+  const [viewer, apps] = await Promise.all([ds.getViewer(), fetchDsCatalogue(process.env.DS_SHELL_API_URL)]);
   return (
     <html lang="en">
       <body>
@@ -25,7 +26,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           current={{ id: APP.id, name: APP.name, icon: APP.icon }}
           homeUrl={`${shellUrl}/home`}
           apps={apps}
-          user={session ? { name: session.user.name, email: session.user.email } : null}
+          user={viewer ? { name: viewer.user.name, email: viewer.user.email } : null}
+          actor={viewer?.actor}
+          stopViewingUrl={ds.stopViewingUrl}
         />
         {children}
       </body>

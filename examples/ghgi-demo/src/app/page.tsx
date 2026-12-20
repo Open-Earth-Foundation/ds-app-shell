@@ -8,9 +8,9 @@ const when = (date: Date) =>
   date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }) + " UTC";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const [session, params] = await Promise.all([ds.getSession(), searchParams]);
+  const [viewer, params] = await Promise.all([ds.getViewer(), searchParams]);
 
-  if (!session) {
+  if (!viewer) {
     return (
       <main id="main" className="page">
         <div className="page-head">
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Card title="Sign in to continue">
           <p className="muted">Use your Digital Service account.</p>
           <div>
-            <Button nativeButton={false} render={<a href="/auth/login?returnTo=%2F" className="button-link" />}>
+            <Button nativeButton={false} render={<a href="/auth/login?returnTo=%2F" className="button-link" role="link" />}>
               Sign in
             </Button>
           </div>
@@ -34,7 +34,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     );
   }
 
-  const record = await readRecord(session.user.sub);
+  // While an OEF admin views as someone, this is that person's page, read only.
+  const { user, readOnly } = viewer;
+  const record = await readRecord(user.sub);
   return (
     <main id="main" className="page">
       <div className="page-head">
@@ -45,12 +47,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Card title="Signed in with Digital Service">
           <dl className="facts">
             <dt>Name</dt>
-            <dd>{session.user.name ?? "Not given"}</dd>
+            <dd>{user.name ?? "Not given"}</dd>
             <dt>Email</dt>
-            <dd>{session.user.email ?? "Not given"}</dd>
+            <dd>{user.email ?? "Not given"}</dd>
             <dt>Digital Service user id</dt>
             <dd>
-              <code>{session.user.sub}</code>
+              <code>{user.sub}</code>
             </dd>
           </dl>
         </Card>
@@ -61,10 +63,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               name="value"
               defaultValue={record?.value ?? ""}
               maxLength={500}
-              description={`Saved in ${APP.name}’s own database.`}
+              disabled={readOnly}
+              description={
+                readOnly ? "Read only while viewing as someone." : `Saved in ${APP.name}’s own database.`
+              }
             />
             <div>
-              <Button type="submit">Save</Button>
+              <Button type="submit" disabled={readOnly}>
+                Save
+              </Button>
             </div>
           </form>
           <div aria-live="polite">
