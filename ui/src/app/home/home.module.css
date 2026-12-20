@@ -101,3 +101,20 @@ a.app:hover .go {
   flex-wrap: wrap;
   gap: var(--gds-space-gap-sm);
 }
+
+/* From the data warehouse: one key figure per Ready to Report inventory */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--gds-space-gap-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figure {
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+}

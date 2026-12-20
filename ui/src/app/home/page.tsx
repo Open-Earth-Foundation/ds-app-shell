@@ -2,10 +2,11 @@ import { DsAppTile, DsIcon } from "@open-earth-foundation/ds-app-sdk/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Alert, Badge, Button } from "@/components/gds";
+import { Alert, Badge, Button, KeyFigure } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
 import { getMe, groupByStage, listApps, pageViewer, type ShellApp, type Stage, stageHeading } from "@/lib/api";
 import { ds } from "@/lib/ds";
+import { myWarehouseInventories, type WarehouseInventory } from "@/lib/records";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = { title: "Home" };
@@ -17,6 +18,7 @@ const FIELDS: Record<Stage, string> = {
   Monitor: "Track your progress and show it to the world.",
   Report: "Report on your climate action progress.",
   "Across the journey": "Guidance for every step.",
+  Other: "Apps that don’t belong to one step of the journey.",
 };
 
 export default function HomePage() {
@@ -53,10 +55,59 @@ function AppRow({ app }: { app: ShellApp }) {
   );
 }
 
+const tonnes = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+const percent = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** The person's Ready to Report inventories, as the data warehouse has them (its marts). */
+function FromTheWarehouse({ inventories, apps }: { inventories: WarehouseInventory[] | null; apps: ShellApp[] }) {
+  return (
+    <section className={styles.section} aria-labelledby="warehouse">
+      <p className="kicker" id="warehouse">
+        From the data warehouse
+      </p>
+      {inventories === null ? (
+        <p className="muted">The data warehouse can’t be reached right now.</p>
+      ) : inventories.length === 0 ? (
+        <p className="muted">Nothing yet. When an inventory is Ready to Report in an app, it shows here.</p>
+      ) : (
+        <ul className={styles.figures}>
+          {inventories.map((inventory) => {
+            const change =
+              inventory.previousTotal && inventory.previousTotal > 0
+                ? ((inventory.total - inventory.previousTotal) / inventory.previousTotal) * 100
+                : null;
+            const appName = apps.find((app) => app.id === inventory.app)?.name ?? inventory.app;
+            return (
+              <li key={`${inventory.app}-${inventory.inventoryId}`} className={styles.figure}>
+                <KeyFigure
+                  label={`${inventory.city} ${inventory.year} inventory`}
+                  value={tonnes.format(inventory.total)}
+                  unit="t CO₂e"
+                  delta={
+                    change === null
+                      ? undefined
+                      : `${change < 0 ? "−" : "+"}${percent.format(Math.abs(change))} % vs ${inventory.year - 1}`
+                  }
+                  deltaTone={change === null ? undefined : change < 0 ? "good" : change > 0 ? "bad" : "neutral"}
+                  provenance={`Ready to Report in ${appName}`}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 async function Home() {
   const session = await ds.getSession();
   if (!session) redirect("/");
-  const [apps, me] = await Promise.all([listApps().catch(() => null), getMe(session.accessToken).catch(() => null)]);
+  const [apps, me, inventories] = await Promise.all([
+    listApps().catch(() => null),
+    getMe(session.accessToken).catch(() => null),
+    myWarehouseInventories(session.accessToken),
+  ]);
   const viewer = pageViewer(me, session.user);
   const firstName = (viewer.user.name ?? "").split(" ")[0];
 
@@ -77,6 +128,7 @@ async function Home() {
             </div>
           ) : null}
         </div>
+        <FromTheWarehouse inventories={inventories} apps={apps ?? []} />
         <section className={styles.section} aria-labelledby="all-apps">
           <p className="kicker" id="all-apps">
             All of Digital Service

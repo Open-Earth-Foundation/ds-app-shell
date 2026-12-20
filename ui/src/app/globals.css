@@ -109,3 +109,8 @@ a.button-link {
     padding: var(--gds-space-inset-lg) var(--gds-space-inset-md);
   }
 }
+
+.muted {
+  margin: 0;
+  color: var(--gds-color-text-secondary);
+}
