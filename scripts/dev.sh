@@ -3,7 +3,8 @@
 #
 #   ./scripts/dev.sh          start everything (Ctrl-C stops the apps; the containers keep running)
 #   ./scripts/dev.sh stop     stop the containers too
-#   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset seeded statuses
+#   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset seeded statuses,
+#                                 end any "view as" and put back the test users' demo data
 #
 # It starts Postgres for the shell and for each demo app, the identity service
 # (core-identity-service, develop) with its own database, registers the OAuth
@@ -39,7 +40,11 @@ if [ "${1:-}" = "stop" ]; then
 fi
 if [ "${1:-}" = "reset-demo" ]; then
   docker compose exec -T shell-db psql -q -U ds_shell -d ds_shell -c "DELETE FROM app WHERE source = 'manifest'; UPDATE app SET status = CASE WHEN id IN ('ghgi', 'crva') THEN 'live' ELSE 'in-design' END, updated_at = now();"
-  say "App Registry reset: the nine seeded apps, Inventory and Risk assessment live. Reload the home."
+  say "App Registry reset: the nine seeded apps, Inventory and Risk assessment live."
+  if [ "${DS_DEV_FAKE_LOGIN:-false}" != "true" ]; then
+    scripts/lib/demo-data.sh || die "Resetting the demo data failed (above)."
+  fi
+  say "Reload the home."
   exit 0
 fi
 
@@ -176,6 +181,10 @@ for _ in $(seq 1 180); do
     up http://localhost:3102/api/health && up http://localhost:3103/api/health && break
   sleep 1
 done
+
+if [ "$FAKE" != "true" ]; then
+  scripts/lib/demo-data.sh >"$LOGS/demo-data.log" 2>&1 || { cat "$LOGS/demo-data.log"; say "Demo data not loaded (above); the rest runs."; }
+fi
 
 set -a && . ./.env && set +a
 cat <<EOF
