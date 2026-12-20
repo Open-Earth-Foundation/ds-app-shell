@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
+import { RegistryController } from './registry.controller.js';
+import { RegistryRepository } from './registry.repository.js';
+import { MANIFEST_FETCH, RegistryService } from './registry.service.js';
+
+@Module({
+  imports: [AuthModule],
+  controllers: [RegistryController],
+  providers: [RegistryRepository, RegistryService, { provide: MANIFEST_FETCH, useValue: fetch }],
+})
+export class RegistryModule {}

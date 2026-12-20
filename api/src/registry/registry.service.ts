@@ -1,0 +1,100 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../config/env.js';
+import { fetchManifest, ManifestFetchError, validateManifest } from './manifest.js';
+import { isUniqueViolation, RegistryRepository } from './registry.repository.js';
+import { type AppResponse, type AppStatus, manifestToRow, toAppResponse } from './registry.types.js';
+
+/** Injection token for the fetch used to read manifests (tests replace it). */
+export const MANIFEST_FETCH = Symbol('MANIFEST_FETCH');
+
+/**
+ * The App Registry: the list of Digital Service apps the shell shows, and
+ * "installing" an app from its manifest URL.
+ */
+@Injectable()
+export class RegistryService {
+  private readonly logger = new Logger(RegistryService.name);
+
+  constructor(
+    private readonly repository: RegistryRepository,
+    private readonly config: ConfigService<Env, true>,
+    @Inject(MANIFEST_FETCH) private readonly fetchFn: typeof fetch,
+  ) {}
+
+  async list(): Promise<AppResponse[]> {
+    return (await this.repository.list()).map(toAppResponse);
+  }
+
+  async get(id: string): Promise<AppResponse> {
+    const row = await this.repository.find(id);
+    if (!row) throw new NotFoundException(`No app with id "${id}".`);
+    return toAppResponse(row);
+  }
+
+  /**
+   * Installs an app: fetches /.well-known/ds-app.json from the URL, validates
+   * it against the v0 schema and stores it at the end of the launcher.
+   */
+  async install(manifestUrl: string, installedBy: string): Promise<AppResponse> {
+    let document: unknown;
+    try {
+      document = await fetchManifest(manifestUrl, {
+        allowedOrigins: this.config.get('APP_MANIFEST_ALLOWED_ORIGINS', { infer: true }),
+        fetch: this.fetchFn,
+      });
+    } catch (error) {
+      if (error instanceof ManifestFetchError) throw new BadRequestException(error.message);
+      throw error;
+    }
+
+    const result = validateManifest(document);
+    if (!result.ok) {
+      throw new UnprocessableEntityException({
+        message: 'The manifest does not match ds-app.json v0.',
+        errors: result.errors,
+      });
+    }
+
+    try {
+      const row = await this.repository.insertLast({
+        ...manifestToRow(result.manifest, manifestUrl, 'manifest'),
+        installedBy,
+      });
+      this.logger.log('App installed', { id: row.id, manifestUrl, installedBy });
+      return toAppResponse(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException(`An app with id "${result.manifest.id}" is already installed.`);
+      }
+      throw error;
+    }
+  }
+
+  async setStatus(id: string, status: AppStatus): Promise<AppResponse> {
+    if (status === 'live') {
+      const current = await this.repository.find(id);
+      if (!current) throw new NotFoundException(`No app with id "${id}".`);
+      if (!current.entryUrl) {
+        throw new UnprocessableEntityException(`"${current.name}" has no address to open yet, so it can't be live.`);
+      }
+    }
+    const row = await this.repository.updateStatus(id, status);
+    if (!row) throw new NotFoundException(`No app with id "${id}".`);
+    return toAppResponse(row);
+  }
+
+  async remove(id: string): Promise<void> {
+    if (!(await this.repository.delete(id))) {
+      throw new NotFoundException(`No app with id "${id}".`);
+    }
+  }
+}

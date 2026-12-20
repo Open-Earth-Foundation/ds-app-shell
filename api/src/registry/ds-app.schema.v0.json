@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Open-Earth-Foundation/ds-app-shell/schemas/app-manifest/v0/ds-app.schema.json",
+  "title": "ds-app.json (v0)",
+  "description": "What a Digital Service app tells the App Shell about itself. Each app serves it at /.well-known/ds-app.json. Installing an app means an OEF admin registers that URL in the App Registry, which fetches and validates it. v0 is a proposal for review (docs/adr/0001-how-apps-plug-into-the-shell.md): it can change without a deprecation window until v1.",
+  "type": "object",
+  "required": [
+    "manifestVersion",
+    "id",
+    "name",
+    "tagline",
+    "stage",
+    "workstream",
+    "ownerSquad",
+    "status",
+    "version",
+    "launch",
+    "auth"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional. The URL of this schema, for editors."
+    },
+    "manifestVersion": {
+      "const": "0",
+      "description": "Major version of this schema. A breaking change gets a new folder (v1/) and a new value."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,39}$",
+      "description": "Stable id of the app. Reuse the Application taxonomy of ds-data-architecture (taxonomies/system/application.csv: ghgi, crva, cap, report) where the app is listed there.",
+      "examples": ["ghgi", "crva"]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Name shown on the home, in the apps menu and in the top bar.",
+      "examples": ["Inventory"]
+    },
+    "tagline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "One line on what the app is for, written by its squad.",
+      "examples": ["Create your inventory to plan and track progress"]
+    },
+    "stage": {
+      "enum": ["Plan", "Implement", "Monitor", "Report", "Across the journey"],
+      "description": "Where the app sits in the city's journey. The home groups apps by it."
+    },
+    "workstream": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Programme workstream that owns the app, as the Prototype Lab names it.",
+      "examples": ["GHGI", "CRVA", "Report & Monitor"]
+    },
+    "ownerSquad": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Squad to contact about the app."
+    },
+    "status": {
+      "enum": ["live", "in-design"],
+      "description": "live: the app opens from the shell. in-design: listed, not clickable. An OEF admin can change it in the registry."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.-]+)?$",
+      "description": "The app's own release version (semver)."
+    },
+    "entryUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "Where the shell sends the user to open the app. Required when status is live."
+    },
+    "launch": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": ["link", "embedded"],
+          "description": "link: the shell links to entryUrl and the app wears the DS top bar (v0). embedded: reserved for later (iframe or micro-frontend), not served in v0."
+        }
+      },
+      "additionalProperties": false
+    },
+    "auth": {
+      "type": "object",
+      "required": ["oidcClientId"],
+      "properties": {
+        "oidcClientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The app's OAuth client id at the identity service. Every app is its own client."
+        },
+        "requiredPermission": {
+          "enum": ["view-app"],
+          "default": "view-app",
+          "description": "Permission action (ds-data-architecture taxonomies/system/permission-action.csv) a user needs to open the app. Not enforced in v0; roles and permissions arrive with CC-1428."
+        }
+      },
+      "additionalProperties": false
+    },
+    "icon": {
+      "type": "string",
+      "description": "An icon name from the shell's set (activity, shield, list, target, flag, coins, eye, clipboard, book, grid) or an https URL to an SVG.",
+      "pattern": "^([a-z][a-z0-9-]{1,30}|https://.+)$"
+    },
+    "healthUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "Liveness check. Answers 200 when the app is up. The admin page shows it."
+    },
+    "frontchannelLogoutUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "Optional. When the user signs out of the shell, the shell loads this URL in a hidden frame so the app ends its own session too (OIDC Front-Channel Logout, simplified)."
+    }
+  },
+  "patternProperties": {
+    "^x-": {
+      "description": "Extension fields, ignored by the shell."
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "const": "live" } }
+      },
+      "then": {
+        "required": ["entryUrl"]
+      }
+    }
+  ]
+}

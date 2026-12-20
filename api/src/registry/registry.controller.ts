@@ -1,0 +1,60 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { CurrentUser, Public } from '@nestjs/authentication';
+import { AdminGuard } from '../auth/admin.guard.js';
+import type { ShellUser } from '../auth/shell-user.js';
+import { RegistryService } from './registry.service.js';
+import {
+  type AppResponse,
+  appIdSchema,
+  type InstallApp,
+  installAppSchema,
+  type UpdateApp,
+  updateAppSchema,
+} from './registry.types.js';
+
+/**
+ * The App Registry. Reading is public: it is the catalogue the landing page
+ * and every app's menu show. Changing it is for OEF admins.
+ */
+@Controller('apps')
+export class RegistryController {
+  constructor(private readonly registry: RegistryService) {}
+
+  @Public()
+  @Get()
+  async list(): Promise<{ data: AppResponse[] }> {
+    return { data: await this.registry.list() };
+  }
+
+  @Public()
+  @Get(':id')
+  async get(@Param('id', { schema: appIdSchema }) id: string): Promise<{ data: AppResponse }> {
+    return { data: await this.registry.get(id) };
+  }
+
+  /** Installs an app from its manifest URL (…/.well-known/ds-app.json). */
+  @UseGuards(AdminGuard)
+  @Post()
+  async install(
+    @Body({ schema: installAppSchema }) body: InstallApp,
+    @CurrentUser() user: ShellUser,
+  ): Promise<{ data: AppResponse }> {
+    return { data: await this.registry.install(body.manifestUrl, user.sub) };
+  }
+
+  @UseGuards(AdminGuard)
+  @Patch(':id')
+  async update(
+    @Param('id', { schema: appIdSchema }) id: string,
+    @Body({ schema: updateAppSchema }) body: UpdateApp,
+  ): Promise<{ data: AppResponse }> {
+    return { data: await this.registry.setStatus(id, body.status) };
+  }
+
+  @UseGuards(AdminGuard)
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@Param('id', { schema: appIdSchema }) id: string): Promise<void> {
+    await this.registry.remove(id);
+  }
+}
