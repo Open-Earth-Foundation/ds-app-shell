@@ -23,6 +23,7 @@ const need = (key) => {
 const ISSUER = process.env.DS_OIDC_ISSUER ?? 'http://localhost:4000';
 const SHELL_URL = 'http://localhost:3000';
 const SHELL_API_URL = 'http://localhost:3001';
+const RECORDS_URL = 'http://localhost:3200';
 const fakeLogin = process.env.DS_DEV_FAKE_LOGIN === 'true';
 
 const files = {
@@ -35,8 +36,7 @@ const files = {
       .filter(Boolean)
       .join(','),
     APP_MANIFEST_ALLOWED_ORIGINS: 'http://localhost:3101,http://localhost:3102,http://localhost:3103,http://localhost:3104',
-    GHGI_DEMO_URL: 'http://localhost:3101',
-    CRVA_DEMO_URL: 'http://localhost:3102',
+    DUMMY_APP_URL: 'http://localhost:3101',
     DS_DEV_FAKE_LOGIN: String(fakeLogin),
   },
   'ui/.env.local': {
@@ -48,13 +48,20 @@ const files = {
     DS_SESSION_SECRET: need('DS_SHELL_SESSION_SECRET'),
     DS_DEV_FAKE_LOGIN: String(fakeLogin),
     SHELL_API_URL,
+    RECORDS_URL,
+  },
+  'services/records/.env.local': {
+    PORT: '3200',
+    DATABASE_URL: 'postgres://warehouse:warehouse@localhost:5438/warehouse',
+    SHELL_API_URL,
+    APP_RECORDS_KEYS: `dummy=${need('DUMMY_APP_RECORDS_KEY')}`,
+    POLL_SECONDS: '60',
   },
 };
 
 const apps = [
-  { dir: 'examples/ghgi-demo', client: 'ghgi-demo', key: 'GHGI_DEMO', port: 3101, db: 'ghgi_demo', dbPort: 5434 },
-  { dir: 'examples/crva-demo', client: 'crva-demo', key: 'CRVA_DEMO', port: 3102, db: 'crva_demo', dbPort: 5435 },
-  { dir: 'examples/dummy-app', client: 'dummy-app', key: 'DUMMY_APP', port: 3103, db: 'dummy_app', dbPort: 5436 },
+  { dir: 'examples/dummy-app', client: 'dummy-app', key: 'DUMMY_APP', port: 3101, db: 'dummy_app', dbPort: 5436, records: true },
+  { dir: 'examples/dummy-app-2', client: 'dummy-app-2', key: 'DUMMY_APP_2', port: 3102, db: 'dummy_app_2', dbPort: 5437 },
 ];
 for (const app of apps) {
   files[`${app.dir}/.env.local`] = {
@@ -69,6 +76,7 @@ for (const app of apps) {
     DS_SHELL_URL: SHELL_URL,
     DS_SHELL_API_URL: SHELL_API_URL,
     DATABASE_URL: `postgres://${app.db}:${app.db}@localhost:${app.dbPort}/${app.db}`,
+    ...(app.records ? { DS_RECORDS_URL: RECORDS_URL, DS_RECORDS_KEY: need(`${app.key}_RECORDS_KEY`) } : {}),
   };
 }
 

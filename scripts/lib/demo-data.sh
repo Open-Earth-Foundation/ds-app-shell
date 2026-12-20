@@ -6,8 +6,10 @@
 #    service gave them, so an OEF admin can view as the city user without that
 #    user signing in first. (In real use, people appear when they sign in.)
 #  - Every open "view as" ends. The view_as rows stay: they are the record.
-#  - The city user has a saved record in Inventory and Risk assessment, so
-#    "view as" shows their data. The OEF admin starts with nothing saved.
+#  - In the Dummy app, the city user has Riverton's 2025 and 2026 inventories,
+#    Ready to Report (the Prototype Lab's example figures). The data warehouse
+#    loads them the normal way: it reads the app's snapshots. The OEF admin
+#    starts with nothing, so the demo can start the example inventory.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -41,19 +43,39 @@ on conflict (sub) do update set email = excluded.email, name = excluded.name;
 update view_as set ended_at = now() where ended_at is null;
 SQL
 
-record() {
-  local service="$1" db="$2" value="$3"
-  sql "$service" "$db" -v value="$value" <<'SQL'
-delete from record where owner_sub = :'admin_sub';
-insert into record (owner_sub, owner_email, value, updated_at)
-values (:'user_sub', :'user_email', :'value', now())
-on conflict (owner_sub) do update set owner_email = excluded.owner_email, value = excluded.value, updated_at = now();
-SQL
-}
-record ghgi-db ghgi_demo "Riverton 2025 inventory"
-record crva-db crva_demo "Riverton heat and flood risk"
 sql dummy-db dummy_app <<'SQL'
+-- Example figures from the Prototype Lab (data/points.json, Riverton, a simulated city).
+delete from inventory where owner_sub in (:'admin_sub', :'user_sub');
+with made as (
+  insert into inventory (owner_sub, owner_email, city, year, status, updated_at, ready_at)
+  values (:'user_sub', :'user_email', 'Riverton', 2025, 'ready', '2026-06-28 10:00Z', '2026-06-28 10:00Z'),
+         (:'user_sub', :'user_email', 'Riverton', 2026, 'ready', now(), now())
+  returning id, year
+)
+insert into inventory_sector (inventory_id, code, label, position, emissions)
+select made.id, f.code, f.label, f.position, f.emissions
+  from made
+  join (values
+    (2025, 'sta', 'Stationary energy', 0, 836100), (2025, 'tra', 'Transportation', 1, 471000), (2025, 'was', 'Waste', 2, 207300),
+    (2026, 'sta', 'Stationary energy', 0, 811700), (2026, 'tra', 'Transportation', 1, 466300), (2026, 'was', 'Waste', 2, 199300)
+  ) as f(year, code, label, position, emissions) on f.year = made.year;
+SQL
+sql dummy2-db dummy_app_2 <<'SQL'
 delete from record where owner_sub in (:'admin_sub', :'user_sub');
 SQL
+# The warehouse forgets both users' rows, then reads the new snapshots from the Dummy app.
+sql warehouse-db warehouse <<'SQL'
+select to_regclass('staging.inventory') is not null as has_warehouse \gset
+\if :has_warehouse
+delete from staging.inventory where owner_sub in (:'admin_sub', :'user_sub');
+delete from raw.snapshot where owner_sub in (:'admin_sub', :'user_sub');
+\endif
+SQL
+loaded="$(curl -fsS -X POST http://localhost:3200/loads -H "authorization: Bearer ${DUMMY_APP_RECORDS_KEY}" \
+  -H 'content-type: application/json' -d '{"app":"dummy"}' 2>/dev/null || true)"
+case "$loaded" in
+  *'"loaded"'*) warehouse="the data warehouse has them" ;;
+  *) warehouse="the data warehouse picks them up within a minute of starting" ;;
+esac
 
-echo "Demo data: ${ADMIN_NAME} (OEF admin) and ${USER_NAME} (city user) are in the people list; ${USER_NAME} has records in Inventory and Risk assessment."
+echo "Demo data: ${ADMIN_NAME} (OEF admin) and ${USER_NAME} (city user) are in the people list; ${USER_NAME} has two Ready to Report inventories in the Dummy app, and ${warehouse}."

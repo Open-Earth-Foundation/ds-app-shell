@@ -7,19 +7,14 @@
       "appUrl": "http://localhost:3000"
     },
     {
-      "clientId": "ghgi-demo",
-      "name": "Inventory (demo)",
+      "clientId": "dummy-app",
+      "name": "Dummy app (example)",
       "appUrl": "http://localhost:3101"
     },
     {
-      "clientId": "crva-demo",
-      "name": "Risk assessment (demo)",
+      "clientId": "dummy-app-2",
+      "name": "Dummy app 2 (example)",
       "appUrl": "http://localhost:3102"
-    },
-    {
-      "clientId": "dummy-app",
-      "name": "Dummy app (demo)",
-      "appUrl": "http://localhost:3103"
     }
   ]
 }

@@ -3,14 +3,15 @@
 #
 #   ./scripts/dev.sh          start everything (Ctrl-C stops the apps; the containers keep running)
 #   ./scripts/dev.sh stop     stop the containers too
-#   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset seeded statuses,
+#   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset the seeded apps,
 #                                 end any "view as" and put back the test users' demo data
 #
-# It starts Postgres for the shell and for each demo app, the identity service
-# (core-identity-service, develop) with its own database, registers the OAuth
-# clients and two test users, installs dependencies, migrates and seeds the
-# App Registry, then runs the shell API (3001), the shell UI (3000) and the
-# Inventory (3101), Risk assessment (3102) and example (3103) apps.
+# It starts Postgres for the shell, each example app and the data warehouse,
+# the identity service (core-identity-service, develop) with its own database,
+# registers the OAuth clients and two test users, installs dependencies,
+# migrates and seeds the App Registry, then runs the shell API (3001), the
+# shell UI (3000), the Dummy app (3101), Dummy app 2 (3102) and the records
+# service that loads the warehouse (3200).
 #
 # Nothing here uses the DS AWS account. Secrets are generated into .env
 # (git-ignored) the first time.
@@ -30,17 +31,17 @@ FAKE="${DS_DEV_FAKE_LOGIN:-false}"
 say() { printf '\033[1m[dev]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[dev] %s\033[0m\n' "$*" >&2; exit 1; }
 
-DBS=(shell-db ghgi-db crva-db dummy-db)
+DBS=(shell-db dummy-db dummy2-db warehouse-db)
 IDENTITY=(identity-db identity-migrate identity-seed identity)
-APPS=(examples/ghgi-demo examples/crva-demo examples/dummy-app)
+APPS=(examples/dummy-app examples/dummy-app-2)
 
 if [ "${1:-}" = "stop" ]; then
   docker compose stop
   exit 0
 fi
 if [ "${1:-}" = "reset-demo" ]; then
-  docker compose exec -T shell-db psql -q -U ds_shell -d ds_shell -c "DELETE FROM app WHERE source = 'manifest'; UPDATE app SET status = CASE WHEN id IN ('ghgi', 'crva') THEN 'live' ELSE 'in-design' END, updated_at = now();"
-  say "App Registry reset: the nine seeded apps, Inventory and Risk assessment live."
+  docker compose exec -T shell-db psql -q -U ds_shell -d ds_shell -c "DELETE FROM app WHERE source = 'manifest'; UPDATE app SET status = CASE WHEN id = 'dummy' THEN 'live' ELSE 'in-design' END, stage = manifest->>'stage', updated_at = now() WHERE source = 'seed';"
+  say "App Registry reset: the nine Prototype Lab apps in design, the Dummy app live, nothing registered by address."
   if [ "${DS_DEV_FAKE_LOGIN:-false}" != "true" ]; then
     scripts/lib/demo-data.sh || die "Resetting the demo data failed (above)."
   fi
@@ -61,7 +62,7 @@ if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0
 fi
 docker info >/dev/null 2>&1 || die "Docker isn't running. Start Docker Desktop and try again."
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is needed (docker compose)."
-for port in 3000 3001 3101 3102 3103; do
+for port in 3000 3001 3101 3102 3200; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     die "Port $port is in use. Stop what runs there (lsof -iTCP:$port) and try again."
   fi
@@ -89,7 +90,8 @@ if [ "$FAKE" != "true" ] && ! docker image inspect ds-local/core-identity-servic
   say "Building the identity service from core-identity-service develop (first run only, a few minutes)."
 fi
 say "Starting containers: ${SERVICES[*]}"
-docker compose up -d "${BUILD_FLAG[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>&1 &
+# --remove-orphans: containers of databases this file no longer has (their volumes stay).
+docker compose up -d --remove-orphans "${BUILD_FLAG[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>&1 &
 COMPOSE_PID=$!
 
 # ---- 3. Dependencies: the SDK first (the others copy it), then the rest in parallel
@@ -120,7 +122,7 @@ say "Installing dependencies (logs in .dev/logs)"
 install packages/app-sdk || die "Installing packages/app-sdk failed."
 (cd packages/app-sdk && npm run build --silent) || die "Building the App SDK failed."
 PIDS=()
-for dir in api ui "${APPS[@]}"; do
+for dir in api ui services/records "${APPS[@]}"; do
   install "$dir" &
   PIDS+=($!)
 done
@@ -171,14 +173,14 @@ run() {
 }
 run api api npm run start:dev
 run shell ui npx next dev -p 3000
-run ghgi examples/ghgi-demo npm run dev
-run crva examples/crva-demo npm run dev
-run example examples/dummy-app npm run dev
+run dummy examples/dummy-app npm run dev
+run dummy-2 examples/dummy-app-2 npm run dev
+run records services/records npm run dev
 
 up() { curl -fsS -o /dev/null "$1" 2>/dev/null; }
 for _ in $(seq 1 180); do
   up http://localhost:3001/health && up http://localhost:3000/ && up http://localhost:3101/api/health &&
-    up http://localhost:3102/api/health && up http://localhost:3103/api/health && break
+    up http://localhost:3102/api/health && up http://localhost:3200/health && break
   sleep 1
 done
 
@@ -193,9 +195,9 @@ cat <<EOF
 
   Shell              http://localhost:3000
   Shell API          http://localhost:3001/apps
-  Inventory          http://localhost:3101
-  Risk assessment    http://localhost:3102
-  Example app        http://localhost:3103   (for the live install: register http://localhost:3103 on /admin/apps)
+  Dummy app          http://localhost:3101   (registered: example inventories, sends them to the data warehouse)
+  Dummy app 2        http://localhost:3102   (for the live install: register http://localhost:3102 on /admin/apps)
+  Data warehouse     http://localhost:3200   (records service; warehouse database on localhost:5438)
 EOF
 if [ "$FAKE" = "true" ]; then
   cat <<EOF

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Creates the root .env with local secrets the first time, and keeps it
-# afterwards. Never committed (.gitignore). Values are random per machine.
+# Creates the root .env with local secrets the first time, and adds any key a
+# newer version needs (a new app, say) to an existing one, keeping the rest.
+# Never committed (.gitignore). Values are random per machine.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENV_FILE="$ROOT/.env"
@@ -16,14 +17,6 @@ if [ ! -f "$ENV_FILE" ]; then
     echo "OAUTH_SIGNING_KEY=\"$KEY_PEM\""
     echo "IDENTITY_ENCRYPTION_KEY=$(openssl rand -base64 32)"
     echo "CSRF_SECRET=$(rand 48)"
-    echo "DS_SHELL_CLIENT_SECRET=$(rand 40)"
-    echo "GHGI_DEMO_CLIENT_SECRET=$(rand 40)"
-    echo "CRVA_DEMO_CLIENT_SECRET=$(rand 40)"
-    echo "DUMMY_APP_CLIENT_SECRET=$(rand 40)"
-    echo "DS_SHELL_SESSION_SECRET=$(rand 48)"
-    echo "GHGI_DEMO_SESSION_SECRET=$(rand 48)"
-    echo "CRVA_DEMO_SESSION_SECRET=$(rand 48)"
-    echo "DUMMY_APP_SESSION_SECRET=$(rand 48)"
     echo "DEMO_ADMIN_EMAIL=admin@example.org"
     echo "DEMO_ADMIN_PASSWORD=$(rand 16)"
     echo "DEMO_USER_EMAIL=elena.vidal@example.org"
@@ -31,3 +24,14 @@ if [ ! -f "$ENV_FILE" ]; then
   } > "$ENV_FILE"
   chmod 600 "$ENV_FILE"
 fi
+
+# One line per key: added only when missing.
+add() {
+  grep -q "^$1=" "$ENV_FILE" || { echo "$1=$2" >> "$ENV_FILE"; echo "Added $1 to .env"; }
+}
+for app in DS_SHELL DUMMY_APP DUMMY_APP_2; do
+  add "${app}_CLIENT_SECRET" "$(rand 40)"
+  add "${app}_SESSION_SECRET" "$(rand 48)"
+done
+# Shared by the Dummy app and the data warehouse (services/records).
+add DUMMY_APP_RECORDS_KEY "$(rand 48)"

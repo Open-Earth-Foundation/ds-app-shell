@@ -1,6 +1,6 @@
 # Local Digital Service: every database, and the identity service built from
-# core-identity-service (develop). The Node apps (shell ui, shell api, demo
-# apps) run on the host: scripts/dev.sh starts this file, then them.
+# core-identity-service (develop). The Node apps (shell ui, shell api, example
+# apps, the records service) run on the host: scripts/dev.sh starts this file, then them.
 #
 # Secrets come from the root .env, which scripts/dev.sh generates (never
 # committed). Everything here is for a laptop: nothing depends on the DS AWS
@@ -39,23 +39,25 @@ services:
     ports: ["5433:5432"]
     volumes: [shell-db-data:/var/lib/postgresql/data]
 
-  ghgi-db:
-    <<: *postgres
-    environment: { POSTGRES_USER: ghgi_demo, POSTGRES_PASSWORD: ghgi_demo, POSTGRES_DB: ghgi_demo }
-    ports: ["5434:5432"]
-    volumes: [ghgi-db-data:/var/lib/postgresql/data]
-
-  crva-db:
-    <<: *postgres
-    environment: { POSTGRES_USER: crva_demo, POSTGRES_PASSWORD: crva_demo, POSTGRES_DB: crva_demo }
-    ports: ["5435:5432"]
-    volumes: [crva-db-data:/var/lib/postgresql/data]
-
   dummy-db:
     <<: *postgres
     environment: { POSTGRES_USER: dummy_app, POSTGRES_PASSWORD: dummy_app, POSTGRES_DB: dummy_app }
     ports: ["5436:5432"]
     volumes: [dummy-db-data:/var/lib/postgresql/data]
+
+  dummy2-db:
+    <<: *postgres
+    environment: { POSTGRES_USER: dummy_app_2, POSTGRES_PASSWORD: dummy_app_2, POSTGRES_DB: dummy_app_2 }
+    ports: ["5437:5432"]
+    volumes: [dummy2-db-data:/var/lib/postgresql/data]
+
+  # ---- The data warehouse (LOCAL STAND-IN for Aurora): raw, staging and marts.
+  # Only services/records writes it, from the apps' snapshots; no app reads it directly.
+  warehouse-db:
+    <<: *postgres
+    environment: { POSTGRES_USER: warehouse, POSTGRES_PASSWORD: warehouse, POSTGRES_DB: warehouse }
+    ports: ["5438:5432"]
+    volumes: [warehouse-db-data:/var/lib/postgresql/data]
 
   # ---- The identity service (System), with its own database.
   identity-db:
@@ -82,9 +84,8 @@ services:
     environment:
       <<: *identity-db-env
       DS_SHELL_CLIENT_SECRET: ${DS_SHELL_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
-      GHGI_DEMO_CLIENT_SECRET: ${GHGI_DEMO_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
-      CRVA_DEMO_CLIENT_SECRET: ${CRVA_DEMO_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
       DUMMY_APP_CLIENT_SECRET: ${DUMMY_APP_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
+      DUMMY_APP_2_CLIENT_SECRET: ${DUMMY_APP_2_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
       DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@example.org}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-elena.vidal@example.org}
@@ -117,7 +118,7 @@ services:
 
 volumes:
   shell-db-data:
-  ghgi-db-data:
-  crva-db-data:
   dummy-db-data:
+  dummy2-db-data:
+  warehouse-db-data:
   identity-db-data:
