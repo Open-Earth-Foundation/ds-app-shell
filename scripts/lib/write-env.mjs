@@ -31,7 +31,9 @@ const files = {
     DATABASE_URL: 'postgres://ds_shell:ds_shell@localhost:5433/ds_shell',
     OIDC_ISSUER: ISSUER,
     OIDC_ALLOWED_CLIENTS: 'ds-shell',
-    SHELL_ADMIN_EMAILS: process.env.SHELL_ADMIN_EMAILS ?? need('DEMO_ADMIN_EMAIL'),
+    SHELL_ADMIN_EMAILS: [process.env.SHELL_ADMIN_EMAILS ?? need('DEMO_ADMIN_EMAIL'), fakeLogin ? 'dev.user@example.org' : '']
+      .filter(Boolean)
+      .join(','),
     APP_MANIFEST_ALLOWED_ORIGINS: 'http://localhost:3101,http://localhost:3102,http://localhost:3103,http://localhost:3104',
     GHGI_DEMO_URL: 'http://localhost:3101',
     CRVA_DEMO_URL: 'http://localhost:3102',

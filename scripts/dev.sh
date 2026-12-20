@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# One command for the local Digital Service demo:
+#
+#   ./scripts/dev.sh          start everything (Ctrl-C stops the apps; the containers keep running)
+#   ./scripts/dev.sh stop     stop the containers too
+#   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset seeded statuses
+#
+# It starts Postgres for the shell and for each demo app, the identity service
+# (core-identity-service, develop) with its own database, registers the OAuth
+# clients and two test users, installs dependencies, migrates and seeds the
+# App Registry, then runs the shell API (3001), the shell UI (3000) and the
+# Inventory (3101), Risk assessment (3102) and example (3103) apps.
+#
+# Nothing here uses the DS AWS account. Secrets are generated into .env
+# (git-ignored) the first time.
+#
+# Options (environment variables):
+#   DS_DEV_FAKE_LOGIN=true   DEV ONLY: no identity service; "Sign in" signs in a fixed test user.
+#   DS_REBUILD_IDENTITY=1    rebuild the identity image from develop (it is built once, then reused).
+#   IDENTITY_BUILD_CONTEXT   build identity from a local checkout instead, e.g. ../core-identity-service
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+LOGS="$ROOT/.dev/logs"
+mkdir -p "$LOGS"
+FAKE="${DS_DEV_FAKE_LOGIN:-false}"
+
+say() { printf '\033[1m[dev]\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31m[dev] %s\033[0m\n' "$*" >&2; exit 1; }
+
+DBS=(shell-db ghgi-db crva-db dummy-db)
+IDENTITY=(identity-db identity-migrate identity-seed identity)
+APPS=(examples/ghgi-demo examples/crva-demo examples/dummy-app)
+
+if [ "${1:-}" = "stop" ]; then
+  docker compose stop
+  exit 0
+fi
+if [ "${1:-}" = "reset-demo" ]; then
+  docker compose exec -T shell-db psql -q -U ds_shell -d ds_shell -c "DELETE FROM app WHERE source = 'manifest'; UPDATE app SET status = CASE WHEN id IN ('ghgi', 'crva') THEN 'live' ELSE 'in-design' END, updated_at = now();"
+  say "App Registry reset: the nine seeded apps, Inventory and Risk assessment live. Reload the home."
+  exit 0
+fi
+
+# ---- Checks
+if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null; then
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  if [ -s "$NVM_DIR/nvm.sh" ]; then
+    # shellcheck disable=SC1091
+    . "$NVM_DIR/nvm.sh"
+    nvm use 22 >/dev/null 2>&1 || nvm install 22 >/dev/null
+  fi
+  node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null ||
+    die "Node 22 or later is needed (you have $(node -v 2>/dev/null || echo none)). Install it, or install nvm."
+fi
+docker info >/dev/null 2>&1 || die "Docker isn't running. Start Docker Desktop and try again."
+docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is needed (docker compose)."
+for port in 3000 3001 3101 3102 3103; do
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+    die "Port $port is in use. Stop what runs there (lsof -iTCP:$port) and try again."
+  fi
+done
+
+# GDS packages come from GitHub Packages: use the gh token if none is set.
+if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
+  GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+  export GITHUB_TOKEN
+fi
+
+# ---- 1. Local secrets (.env, once)
+"$ROOT/scripts/lib/ensure-env.sh"
+
+# ---- 2. Containers, in the background while dependencies install
+SERVICES=("${DBS[@]}")
+if [ "$FAKE" = "true" ]; then
+  say "DS_DEV_FAKE_LOGIN=true: no identity service. DEV ONLY."
+else
+  SERVICES+=("${IDENTITY[@]}")
+fi
+BUILD_FLAG=()
+[ "${DS_REBUILD_IDENTITY:-}" = "1" ] && BUILD_FLAG=(--build)
+if [ "$FAKE" != "true" ] && ! docker image inspect ds-local/core-identity-service:release >/dev/null 2>&1; then
+  say "Building the identity service from core-identity-service develop (first run only, a few minutes)."
+fi
+say "Starting containers: ${SERVICES[*]}"
+docker compose up -d "${BUILD_FLAG[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>&1 &
+COMPOSE_PID=$!
+
+# ---- 3. Dependencies: the SDK first (the others copy it), then the rest in parallel
+stamp() {
+  local files=("$1/package.json")
+  [ -f "$1/package-lock.json" ] && files+=("$1/package-lock.json")
+  cat "${files[@]}" | shasum | cut -c1-40
+}
+install() {
+  local dir="$1"
+  local mark="$dir/node_modules/.ds-dev-stamp"
+  if [ -f "$mark" ] && [ "$(cat "$mark")" = "$(stamp "$dir")" ]; then
+    return 0
+  fi
+  node "$ROOT/scripts/lib/install-deps.mjs" "$dir" >"$LOGS/install-$(basename "$dir").log" 2>&1 ||
+    { cat "$LOGS/install-$(basename "$dir").log"; return 1; }
+  stamp "$dir" >"$mark"
+}
+say "Installing dependencies (logs in .dev/logs)"
+install packages/app-sdk || die "Installing packages/app-sdk failed."
+(cd packages/app-sdk && npm run build --silent) || die "Building the App SDK failed."
+PIDS=()
+for dir in api ui "${APPS[@]}"; do
+  install "$dir" &
+  PIDS+=($!)
+done
+for pid in "${PIDS[@]}"; do wait "$pid" || die "Installing dependencies failed (see above)."; done
+# Copy the freshly built SDK into each app (npm copies file: packages once, at install).
+for dir in ui "${APPS[@]}"; do
+  target="$dir/node_modules/@open-earth-foundation/ds-app-sdk"
+  rm -rf "$target" && mkdir -p "$target"
+  cp -R packages/app-sdk/package.json packages/app-sdk/README.md packages/app-sdk/dist packages/app-sdk/styles "$target/"
+done
+
+# ---- 4. Env files for each app, from .env
+DS_DEV_FAKE_LOGIN="$FAKE" node scripts/lib/write-env.mjs
+
+# ---- 5. Wait for the containers, then the App Registry's database
+wait "$COMPOSE_PID" || { cat "$LOGS/compose.log"; die "Starting the containers failed (above)."; }
+say "Waiting for the databases"
+for svc in "${DBS[@]}"; do
+  until [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$svc")" 2>/dev/null)" = "healthy" ]; do sleep 1; done
+done
+if [ "$FAKE" != "true" ]; then
+  say "Waiting for the identity service (migrations, clients and test users)"
+  seed_status="$(docker wait "$(docker compose ps -a -q identity-seed)")"
+  if [ "$seed_status" != "0" ]; then
+    docker compose logs identity-migrate identity-seed | tail -40
+    die "Registering the OAuth clients failed (above)."
+  fi
+  for _ in $(seq 1 120); do
+    curl -fsS http://localhost:4000/api/health/ >/dev/null 2>&1 && break
+    sleep 1
+  done
+  curl -fsS http://localhost:4000/api/health/ >/dev/null 2>&1 || { docker compose logs identity | tail -40; die "The identity service didn't start (above)."; }
+fi
+say "Migrating and seeding the App Registry"
+(
+  cd api
+  set -a && . ./.env && set +a
+  npx drizzle-kit migrate >"$LOGS/api-migrate.log" 2>&1 || { cat "$LOGS/api-migrate.log"; exit 1; }
+  npm run --silent db:seed >"$LOGS/api-seed.log" 2>&1 || { cat "$LOGS/api-seed.log"; exit 1; }
+) || die "Migrating the App Registry failed (above)."
+
+# ---- 6. Run everything; Ctrl-C stops it all
+trap 'trap - INT TERM EXIT; say "Stopping"; kill 0 2>/dev/null; exit 0' INT TERM EXIT
+run() {
+  local name="$1" dir="$2"
+  shift 2
+  ( cd "$dir" && exec "$@" ) 2>&1 | tee "$LOGS/$name.log" | awk -v p="$(printf '%-9s' "$name")" '{ print "\033[2m" p "\033[0m " $0; fflush() }' &
+}
+run api api npm run start:dev
+run shell ui npx next dev -p 3000
+run ghgi examples/ghgi-demo npm run dev
+run crva examples/crva-demo npm run dev
+run example examples/dummy-app npm run dev
+
+up() { curl -fsS -o /dev/null "$1" 2>/dev/null; }
+for _ in $(seq 1 180); do
+  up http://localhost:3001/health && up http://localhost:3000/ && up http://localhost:3101/api/health &&
+    up http://localhost:3102/api/health && up http://localhost:3103/api/health && break
+  sleep 1
+done
+
+set -a && . ./.env && set +a
+cat <<EOF
+
+  Digital Service is running.
+
+  Shell              http://localhost:3000
+  Shell API          http://localhost:3001/apps
+  Inventory          http://localhost:3101
+  Risk assessment    http://localhost:3102
+  Example app        http://localhost:3103   (for the live install: register http://localhost:3103 on /admin/apps)
+EOF
+if [ "$FAKE" = "true" ]; then
+  cat <<EOF
+  Sign in            DEV ONLY: "Sign in" signs in a fixed test user, dev.user@example.org (an admin).
+EOF
+else
+  cat <<EOF
+  Identity           http://localhost:4000
+
+  Test users (local only, from .env):
+    OEF admin        ${DEMO_ADMIN_EMAIL}   ${DEMO_ADMIN_PASSWORD}
+    City user        ${DEMO_USER_EMAIL}   ${DEMO_USER_PASSWORD}
+EOF
+fi
+cat <<EOF
+
+  Logs: .dev/logs.  Ctrl-C stops the apps; ./scripts/dev.sh stop stops the containers.
+
+EOF
+wait
