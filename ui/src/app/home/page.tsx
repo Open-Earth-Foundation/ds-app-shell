@@ -60,6 +60,8 @@ const percent = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maxim
 
 /** The person's Ready to Report inventories, as the data warehouse has them (its marts). */
 function FromTheWarehouse({ inventories, apps }: { inventories: WarehouseInventory[] | null; apps: ShellApp[] }) {
+  // Nothing Ready to Report yet: the home starts with the apps.
+  if (inventories !== null && inventories.length === 0) return null;
   return (
     <section className={styles.section} aria-labelledby="warehouse">
       <p className="kicker" id="warehouse">
@@ -67,8 +69,6 @@ function FromTheWarehouse({ inventories, apps }: { inventories: WarehouseInvento
       </p>
       {inventories === null ? (
         <p className="muted">The data warehouse can’t be reached right now.</p>
-      ) : inventories.length === 0 ? (
-        <p className="muted">Nothing yet. When an inventory is Ready to Report in an app, it shows here.</p>
       ) : (
         <ul className={styles.figures}>
           {inventories.map((inventory) => {

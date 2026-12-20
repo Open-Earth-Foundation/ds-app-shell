@@ -1,4 +1,4 @@
-import { DsIcon, DsThemeToggle } from "@open-earth-foundation/ds-app-sdk/react";
+import { DsIcon } from "@open-earth-foundation/ds-app-sdk/react";
 import Link from "next/link";
 import styles from "./page.module.css";
 
@@ -41,7 +41,6 @@ export function PublicHeader({ home = false }: { home?: boolean }) {
       )}
       <nav className={styles.nav} aria-label="Digital Service">
         <Soon>Contact</Soon>
-        <DsThemeToggle />
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load, never a prefetch */}
         <a className={styles.signIn} href={SIGN_IN}>
           Sign in

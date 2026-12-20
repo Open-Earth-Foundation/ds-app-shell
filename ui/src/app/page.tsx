@@ -60,8 +60,7 @@ function Hero({ count }: { count: number | null }) {
 
 function Field({ stage, apps }: { stage: Stage; apps: ShellApp[] }) {
   return (
-    // Other isn't a step of the journey: a band under the five steps, not a sixth column.
-    <div className={stage === "Other" ? `${styles.field} ${styles.fieldWide}` : styles.field}>
+    <div className={styles.field}>
       <h2>{stageHeading(stage)}</h2>
       <p>{FIELDS[stage]}</p>
       <ul className={styles.apps}>
@@ -94,16 +93,24 @@ function Field({ stage, apps }: { stage: Stage; apps: ShellApp[] }) {
   );
 }
 
+/** The copyright year, cached: reading the clock while prerendering is an error with cacheComponents. */
+async function thisYear() {
+  "use cache";
+  return new Date().getFullYear();
+}
+
 async function LandingContent() {
-  const apps = await listApps().catch(() => null);
+  // The landing shows the journey: five steps, in one row. Other (example apps) is only on the signed-in home.
+  const apps = await listApps()
+    .then((list) => list.filter((app) => app.stage !== "Other"))
+    .catch(() => null);
   const named = (id: string) => apps?.find((app) => app.id === id)?.name;
   const ownApps = [named("ghgi"), named("cap"), named("crva")].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1");
-  const year = new Date().getFullYear();
+  const year = await thisYear();
 
   return (
     <>
-      {/* The journey's apps; the Other step (example apps) isn't counted. */}
-      <Hero count={apps ? apps.filter((app) => app.stage !== "Other").length : null} />
+      <Hero count={apps ? apps.length : null} />
       {apps ? (
         <section className={styles.fields} aria-label="The apps, by step of the journey">
           {groupByStage(apps).map(({ stage, apps: list }) => (
@@ -143,7 +150,10 @@ async function LandingContent() {
         <div className={styles.howHead}>
           <p className="kicker">For app teams</p>
           <h2 id="join">Be part of Digital Service</h2>
-          <p>Each app in Digital Service is its own web app, built by its own team. These are the rules every app follows.</p>
+          <p>
+            Each app in Digital Service is its own web app, built by its own team. These are the rules every app
+            follows, and the Digital Service Tech Team registers each app and its sign-in.
+          </p>
         </div>
         <ul className={styles.rules}>
           {[

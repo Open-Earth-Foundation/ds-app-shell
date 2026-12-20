@@ -124,35 +124,6 @@
   background: var(--gds-color-surface-base);
 }
 
-.fieldWide {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
-  column-gap: var(--gds-space-gap-xl);
-  align-items: start;
-  border-top: 1px solid var(--gds-color-border-subtle);
-  border-right: 0;
-}
-
-.fieldWide .apps {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-  margin: 0;
-}
-
-@media (max-width: 699px) {
-  .fieldWide {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .fieldWide .apps {
-    grid-column: 1;
-    grid-row: auto;
-    margin-top: var(--gds-space-gap-sm);
-  }
-}
-
 .field h2 {
   margin: 0;
   font: var(--gds-type-display-md);
