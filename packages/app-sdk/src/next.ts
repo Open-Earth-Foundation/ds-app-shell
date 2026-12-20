@@ -187,8 +187,10 @@ export function createDsNext(options: DsNextOptions = {}) {
 
   /** The session for a server component, route handler or server action. Null when signed out. */
   async function getSession(): Promise<DsSession | null> {
-    const a = auth();
+    // Cookies first: while `next build` prerenders, this is where the page
+    // turns dynamic, before the DS_* variables (absent at build time) are read.
     const jar = await cookies();
+    const a = auth();
     const session = await a.readSession(jar.get(a.names.session)?.value);
     // The proxy refreshes before this runs; an expired token here means it couldn't.
     if (!session || a.needsRefresh(session, 0)) return null;
