@@ -1,0 +1,23 @@
+{
+    "$schema": "https://github.com/Open-Earth-Foundation/ds-app-shell/schemas/app-manifest/v0/ds-app.schema.json",
+    "manifestVersion": "0",
+    "id": "ghgi",
+    "name": "Inventory",
+    "tagline": "Create your inventory to plan and track progress",
+    "stage": "Plan",
+    "workstream": "GHGI",
+    "ownerSquad": "GHGI",
+    "icon": "activity",
+    "version": "0.1.0",
+    "status": "live",
+    "launch": {
+        "mode": "link"
+    },
+    "auth": {
+        "oidcClientId": "ghgi-demo",
+        "requiredPermission": "view-app"
+    },
+    "entryUrl": "http://localhost:3101/",
+    "healthUrl": "http://localhost:3101/api/health",
+    "frontchannelLogoutUrl": "http://localhost:3101/auth/frontchannel-logout"
+}

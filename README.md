@@ -2,28 +2,135 @@
 
 Main application shell connecting all of the apps for the GCoM Digital Service.
 
-## Quick start
+The shell is what makes the apps one product: one sign-in, one home that lists every app by step of the journey, one apps menu, and an App Registry that OEF admins add apps to. Each app stays its own project: its own repository, stack, database and deploy. How apps plug in, and why: [ADR 0001](docs/adr/0001-how-apps-plug-into-the-shell.md) (Proposed).
+
+> **Branch `pablo/app-shell-v0`** is a proposal for review. It keeps Milan's `ui/` and `api/` layout and adds folders next to them.
+
+## What's here
 
 ```
-git clone https://github.com/Open-Earth-Foundation/ds-app-shell.git
+ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page
+api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me
+packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar
+schemas/app-manifest/v0/  ds-app.json, the manifest every app serves (JSON Schema)
+examples/app-template/    the app a squad copies
+examples/ghgi-demo/       Inventory, from the template (port 3101)
+examples/crva-demo/       Risk assessment, from the template (port 3102)
+examples/dummy-app/       an app that isn't registered yet, for the live install (port 3103)
+docker-compose.yml        Postgres per app, and the identity service from core-identity-service develop
+scripts/dev.sh            one command for all of it
+docs/                     ADR, demo script, proposals for the identity service
 ```
+
+## Run the demo
+
+You need Docker (with Compose v2), Node 22 or later, and `git`. Then:
+
+```bash
+./scripts/dev.sh
+```
+
+The first run takes a few minutes: it builds the identity service from `core-identity-service` (develop) and installs everything. Later runs take under a minute. When it's ready it prints the addresses and two local test users (an OEF admin and a city user) with their passwords. Ctrl-C stops the apps; `./scripts/dev.sh stop` stops the containers.
+
+| | |
+| --- | --- |
+| Shell | http://localhost:3000 |
+| Shell API | http://localhost:3001/apps |
+| Identity service | http://localhost:4000 |
+| Inventory | http://localhost:3101 |
+| Risk assessment | http://localhost:3102 |
+| Example app (register it live) | http://localhost:3103 |
+
+What it does, in order: makes `.env` with local secrets (first run only; never committed), starts the databases and the identity service in Docker, registers the four OAuth clients and the two test users in it, installs dependencies, builds the App SDK, writes each app's env file, migrates and seeds the App Registry, then runs the shell and the three apps on your machine. Logs go to `.dev/logs/`.
+
+Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address and puts the seeded apps back as they were. The 5-minute walkthrough is in [docs/demo-script.md](docs/demo-script.md).
+
+### GDS packages and your GitHub token
+
+The GDS packages are private to the OEF organisation on GitHub Packages. `dev.sh` uses your `gh` token. If that token can't read packages:
+
+```bash
+gh auth refresh -h github.com -s read:packages
+```
+
+If you can't do that now, `dev.sh` still works: it builds the same GDS version from the `gds-ds` source and installs that instead, without changing `package.json` or lockfiles (`scripts/gds-from-source.sh`).
+
+### If the identity service won't build
+
+```bash
+DS_DEV_FAKE_LOGIN=true ./scripts/dev.sh
+```
+
+DEV ONLY: no identity service; "Sign in" signs in a fixed test user (`dev.user@example.org`, an admin) in the shell and every app. The shell API accepts that user only while the same flag is on, and refuses to start with it in production. The other way round is to point everything at a shared identity service (for example identity.openearth.dev) by setting `DS_OIDC_ISSUER`; its clients would have to be registered there first.
+
+## Plug in a new app
+
+What a squad does to add an app to Digital Service. The reasons are in the [ADR](docs/adr/0001-how-apps-plug-into-the-shell.md#what-an-app-team-does).
+
+1. **Make the app from the template.**
+
+   ```bash
+   node scripts/new-app.mjs examples/my-app --id my-app --name "My app" \
+     --tagline "What it helps a city do" --stage Implement --workstream "My workstream" \
+     --squad "My squad" --icon flag --port 3104 --client my-app
+   ```
+
+   Stages: Plan, Implement, Monitor, Report, Across the journey. Use the id from `ds-data-architecture` when the app has one (`ghgi`, `crva`, `cap`, `report`). A team with its own repository copies `examples/app-template` there instead.
+
+2. **Register its OAuth client** in the identity service: first-party, confidential, redirect URIs `http://localhost:3104/auth/callback` and `http://localhost:3104/`. Locally, add it to `scripts/identity/clients.local.json` and its secret to `.env` as `MY_APP_CLIENT_SECRET`, then run `docker compose up identity-seed`. In a shared environment, ask Cephas; the secret travels through 1Password.
+
+3. **Give it a database.** Locally, copy a `*-db` service in `docker-compose.yml`. The app owns it; no other app reads it.
+
+4. **Configure it.** Copy `env.example` to `.env.local` and fill in the client secret, a session secret (`openssl rand -base64 32`), the cookie prefix (unique per app) and `DATABASE_URL`.
+
+5. **Check what it serves.**
+
+   ```bash
+   cd examples/my-app && npm install && npm run dev
+   curl http://localhost:3104/.well-known/ds-app.json   # the manifest
+   curl http://localhost:3104/api/health                # {"status":"ok"}
+   ```
+
+6. **Register it in the shell.** Sign in as an OEF admin, open **Manage apps** on the home (`/admin/apps`), enter `http://localhost:3104` and choose **Register app**. The shell reads the manifest, checks it against the schema and adds the app to everyone's home and apps menu. Locally, the app's address must be in the API's `APP_MANIFEST_ALLOWED_ORIGINS` (`scripts/lib/write-env.mjs` allows ports 3101 to 3104).
+
+From then on the app is the squad's: change its manifest and version, and an admin can mark it live or in design, or remove it, on the same page.
+
+## Quick start, piece by piece
+
+`./scripts/dev.sh` does all of this. To run one part on its own:
 
 ### API
 
 ```
 cd ds-app-shell/api
 npm install
-# TODO uncomment once database is set up
-# bash scripts/start-db.sh   # starts a local Postgres via Docker
-# cp env.example .env        # configure environment
-# npm run db:migrate && npm run db:seed
+bash scripts/start-db.sh     # starts a local Postgres via Docker
+cp env.example .env          # configure environment
+npm run db:migrate && npm run db:seed
 npm run dev
 ```
+
+Endpoints: `GET /apps` and `GET /apps/:id` (public), `GET /me`, and for OEF admins `POST /apps` (`{ "manifestUrl": … }`), `PATCH /apps/:id` (`{ "status": "live" | "in-design" }`), `DELETE /apps/:id`. Admins are the emails in `SHELL_ADMIN_EMAILS` until the `oef-admin` role exists (CC-1428).
 
 ### UI
 
 ```
 cd ds-app-shell/ui
 npm install
+cp env.example .env.local    # the ds-shell client secret and a session secret
 npm run dev
 ```
+
+The UI needs the identity service (or `DS_DEV_FAKE_LOGIN=true`) and the API.
+
+## Tests
+
+```bash
+cd api && npm test              # manifest validation and fetching (unit)
+cd api && npm run test:e2e      # the registry API end to end, on a test database (needs shell-db running)
+cd packages/app-sdk && npm test # SDK: redirects, cookies, config
+```
+
+## Licence
+
+This repository has no licence file yet, and this branch doesn't add one. See the open questions in the ADR.

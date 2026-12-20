@@ -57,7 +57,7 @@ services:
     ports: ["5436:5432"]
     volumes: [dummy-db-data:/var/lib/postgresql/data]
 
-  # ---- The identity service (Ring 0), with its own database.
+  # ---- The identity service (System), with its own database.
   identity-db:
     <<: *postgres
     environment: { POSTGRES_USER: identity, POSTGRES_PASSWORD: identity, POSTGRES_DB: identity }
@@ -77,6 +77,8 @@ services:
     build: { <<: *identity-build, target: migrate }
     image: ds-local/core-identity-service:migrate
     command: ["node", "/app/ds-seed/seed-local.cjs"]
+    # A new app's <ID>_CLIENT_SECRET in .env reaches the seed without editing this file.
+    env_file: [.env]
     environment:
       <<: *identity-db-env
       DS_SHELL_CLIENT_SECRET: ${DS_SHELL_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}

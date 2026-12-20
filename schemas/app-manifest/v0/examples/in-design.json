@@ -1,0 +1,15 @@
+{
+  "$schema": "https://github.com/Open-Earth-Foundation/ds-app-shell/schemas/app-manifest/v0/ds-app.schema.json",
+  "manifestVersion": "0",
+  "id": "report",
+  "name": "Report",
+  "tagline": "Report your city’s progress to Global Covenant of Mayors",
+  "stage": "Report",
+  "workstream": "Report & Monitor",
+  "ownerSquad": "Report & Monitor",
+  "status": "in-design",
+  "version": "0.0.0",
+  "launch": { "mode": "link" },
+  "auth": { "oidcClientId": "report-tbd", "requiredPermission": "view-app" },
+  "icon": "clipboard"
+}
