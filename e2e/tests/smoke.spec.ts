@@ -12,7 +12,7 @@ function testUser(): { email: string; password: string } {
   return { email: process.env.DEMO_USER_EMAIL ?? env.DEMO_USER_EMAIL, password: process.env.DEMO_USER_PASSWORD ?? env.DEMO_USER_PASSWORD };
 }
 
-test('sign in once, see every app by journey, open Inventory signed in, sign out everywhere', async ({ page }) => {
+test('sign in once, see the warehouse figures and every app, open the Dummy app signed in, sign out everywhere', async ({ page }) => {
   const user = testUser();
 
   // Landing → identity sign-in → home
@@ -25,31 +25,32 @@ test('sign in once, see every app by journey, open Inventory signed in, sign out
 
   await expect(page).toHaveURL('http://localhost:3000/home');
   await expect(page.getByText('All of Digital Service')).toBeVisible();
-  for (const stage of ['Plan.', 'Implement.', 'Monitor.', 'Report.', 'Across the journey']) {
-    await expect(page.getByRole('heading', { level: 2, name: stage })).toBeVisible();
+  for (const stage of ['Plan.', 'Implement.', 'Monitor.', 'Report.', 'Across the journey', 'Other']) {
+    await expect(page.getByRole('heading', { level: 2, name: stage, exact: true })).toBeVisible();
   }
+  // The city user's Ready to Report inventories, read from the warehouse's marts (demo data).
+  const warehouse = page.getByRole('region', { name: 'From the data warehouse' });
+  await expect(warehouse.getByText('Riverton 2026 inventory')).toBeVisible();
+  await expect(warehouse.getByText('1,477,300')).toBeVisible();
 
-  // Open Inventory: signed in without a sign-in page
-  await page.getByRole('link', { name: /Inventory/ }).first().click();
+  // Open the Dummy app: signed in without a sign-in page, with the user's own data
+  await page.locator('#main').getByRole('link', { name: /Dummy app/ }).click();
   await expect(page).toHaveURL('http://localhost:3101/');
-  await expect(page.getByText('Signed in with Digital Service')).toBeVisible();
-  await expect(page.locator('#main').getByText(user.email)).toBeVisible();
+  await expect(page.locator('#main').getByText(/^With Digital Service, as /)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Riverton 2026 inventory' })).toBeVisible();
+  await expect(page.getByText(/Sent to the data warehouse/).first()).toBeVisible();
 
-  // Save a record in Inventory's own database and read it back
-  const value = `Smoke test ${Date.now()}`;
-  await page.getByLabel('Inventory name').fill(value);
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText(`Saved`).filter({ hasText: value })).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel('Inventory name')).toHaveValue(value);
-
-  // Home in one click, then sign out everywhere
-  await page.getByRole('link', { name: /Inventory, part of Digital Service/ }).click();
+  // The app's logo stays in the app; the apps menu goes home
+  await page.getByRole('link', { name: /Dummy app, part of Digital Service/ }).click();
+  await expect(page).toHaveURL('http://localhost:3101/');
+  await page.getByRole('button', { name: 'Digital Service apps' }).click();
+  await page.getByRole('link', { name: 'Back to your home' }).click();
   await expect(page).toHaveURL('http://localhost:3000/home');
+
+  // Sign out everywhere
   await page.getByRole('button', { name: /account/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('http://localhost:3000/', { timeout: 20_000 });
-
   await page.goto('http://localhost:3101/');
   await expect(page.getByRole('heading', { name: 'Sign in to continue' })).toBeVisible();
 });
