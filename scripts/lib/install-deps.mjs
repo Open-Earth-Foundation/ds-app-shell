@@ -26,10 +26,20 @@ function run(args) {
   return { ok: result.status === 0, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }
 
-let first = run(hasLock ? ['ci'] : ['install']);
+// Can this token read the GDS packages? npm reports a refusal in many ways
+// (E401, E403, or an ERESOLVE on "gds-react@undefined"), so ask first.
+const probe = run(['view', '@open-earth-foundation/gds-react', 'version']);
+const refused = !probe.ok && /E40[13]|401 Unauthorized|403 Forbidden|ENEEDAUTH/.test(probe.output);
+
+let first = refused ? { ok: false, output: '403 Forbidden (GitHub Packages)' } : run(hasLock ? ['ci'] : ['install']);
 if (!first.ok && first.output.includes("reading 'edgesOut'")) {
   // npm 10.9 peer-set bug: retry without automatic peer installs.
   first = run([hasLock ? 'ci' : 'install', '--legacy-peer-deps']);
+}
+if (!first.ok && hasLock && /in sync|EUSAGE/.test(first.output)) {
+  // The lockfile is older than package.json (a new local package, say): update it.
+  console.log(`[deps] ${name}: package-lock.json is out of date, running npm install.`);
+  first = run(['install']);
 }
 if (first.ok) {
   console.log(`[deps] ${name}: installed`);
