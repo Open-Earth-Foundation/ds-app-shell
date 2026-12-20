@@ -51,6 +51,9 @@ async function main() {
   await db.connect();
   try {
     await db.query("BEGIN");
+    const { rowCount: hasLogoColumn } = await db.query(
+      `SELECT 1 FROM information_schema.columns WHERE table_name = 'OAuthClient' AND column_name = 'logo_uri'`,
+    );
     for (const client of clients) {
       const secret = env[secretVar(client.clientId)];
       if (!secret || secret.length < 16) {
@@ -85,6 +88,14 @@ async function main() {
            SET name = EXCLUDED.name, description = EXCLUDED.description, last_updated = NOW()`,
         [client.clientId, client.name, "Local Digital Service demo client"],
       );
+      // The logo on the sign-in pages: only where the identity service has the
+      // column (core-identity-service branch pablo/ds-sign-in, not develop yet).
+      if (hasLogoColumn) {
+        await db.query(`UPDATE "OAuthClient" SET logo_uri = $2 WHERE client_id = $1`, [
+          client.clientId,
+          client.logoUri || null,
+        ]);
+      }
       console.log(`client ${client.clientId}: ${redirectUris.join(", ")}`);
     }
 

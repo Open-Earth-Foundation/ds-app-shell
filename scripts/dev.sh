@@ -18,8 +18,9 @@
 #
 # Options (environment variables):
 #   DS_DEV_FAKE_LOGIN=true   DEV ONLY: no identity service; "Sign in" signs in a fixed test user.
-#   DS_REBUILD_IDENTITY=1    rebuild the identity image from develop (it is built once, then reused).
-#   IDENTITY_BUILD_CONTEXT   build identity from a local checkout instead, e.g. ../core-identity-service
+#   DS_REBUILD_IDENTITY=1    rebuild the identity image (it is built once, then reused).
+#   IDENTITY_BUILD_CONTEXT   build identity from elsewhere than develop: a local checkout
+#                            (../core-identity-service) or a branch (<git URL>#pablo/ds-sign-in). Can go in .env.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -87,7 +88,7 @@ fi
 BUILD_FLAG=()
 [ "${DS_REBUILD_IDENTITY:-}" = "1" ] && BUILD_FLAG=(--build)
 if [ "$FAKE" != "true" ] && ! docker image inspect ds-local/core-identity-service:release >/dev/null 2>&1; then
-  say "Building the identity service from core-identity-service develop (first run only, a few minutes)."
+  say "Building the identity service from core-identity-service (first run only, a few minutes)."
 fi
 say "Starting containers: ${SERVICES[*]}"
 # --remove-orphans: containers of databases this file no longer has (their volumes stay).
