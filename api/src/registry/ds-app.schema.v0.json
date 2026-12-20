@@ -116,7 +116,7 @@
     },
     "icon": {
       "type": "string",
-      "description": "An icon name from the shell's set (activity, shield, list, target, flag, coins, eye, clipboard, book, grid) or an https URL to an SVG.",
+      "description": "An icon name from the shell's set (activity, shield, list, target, flag, coins, eye, clipboard, book, grid, file, database) or an https URL to an SVG.",
       "pattern": "^([a-z][a-z0-9-]{1,30}|https://.+)$"
     },
     "healthUrl": {

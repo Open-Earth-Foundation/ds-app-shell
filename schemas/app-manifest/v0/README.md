@@ -7,7 +7,7 @@ What a Digital Service app tells the App Shell about itself. Every app serves it
 | `manifestVersion` | yes | `"0"` |
 | `id` | yes | Stable app id. Reuse the `ds-data-architecture` Application id when there is one (`ghgi`, `crva`, `cap`, `report`). Lower case, digits, dashes. |
 | `name`, `tagline` | yes | As the person sees them on the home and in the apps menu. Programme words only. |
-| `stage` | yes | `Plan`, `Implement`, `Monitor`, `Report` or `Across the journey`: where it sits on the home. |
+| `stage` | yes | `Plan`, `Implement`, `Monitor`, `Report`, `Across the journey` or `Other`: where it sits on the home. The OEF admin can choose another step at registration. |
 | `workstream`, `ownerSquad` | yes | Who builds it. |
 | `status` | yes | `live` (opens) or `in-design` (shown, doesn't open). |
 | `version` | yes | Semantic version of the app. |
@@ -15,9 +15,10 @@ What a Digital Service app tells the App Shell about itself. Every app serves it
 | `launch.mode` | yes | `link` (opens on its own). `embedded` is reserved for later (ADR 0001). |
 | `auth.oidcClientId` | yes | The app's OAuth client in the identity service. |
 | `auth.requiredPermission` | no | `view-app` (default). Declared now, enforced when roles arrive (CC-1428). |
-| `icon` | no | A name from the shared icon set (`activity`, `shield`, `list`, `target`, `flag`, `coins`, `eye`, `clipboard`, `book`, `file`) or an `https://` address. |
+| `icon` | no | A name from the shared icon set (`activity`, `shield`, `list`, `target`, `flag`, `coins`, `eye`, `clipboard`, `book`, `grid`, `file`, `database`) or an `https://` address. |
 | `healthUrl` | no | Answers 200 when the app is up. |
 | `frontchannelLogoutUrl` | no | Loaded in a hidden frame when the person signs out of Digital Service. |
+| `records.snapshotsUrl`, `records.contract` | no | Where the data warehouse reads the app's snapshots, and the contract they follow (ADR 0002, proposed). |
 | `x-…` | no | Anything else a team wants to add. Other unknown fields are refused. |
 
 ## Versions
