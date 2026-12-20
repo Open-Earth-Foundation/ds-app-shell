@@ -12,8 +12,10 @@ A proposal for review. Nothing here is deployed.
 - **App SDK seed** (`packages/app-sdk`, for CC-1186): OIDC with PKCE, silent sign-in, refresh, sign-out through the shell, the DS top bar on GDS.
 - **Example apps**: a template, Inventory and Risk assessment (live), and an example app to register live. `scripts/new-app.mjs` makes a new one.
 - **Local setup**: `scripts/dev.sh` builds GDS from `gds-ds` main at a pinned commit (the apps menu needs `Drawer`, not in a published release yet), starts databases, the identity service from `core-identity-service` develop with its clients and test users, the shell and the apps.
-- **Docs**: ADR 0001 (Proposed), the demo script, proposals for the identity service.
-- **Tests**: manifest validation and fetching, the registry API end to end, the SDK, and a Playwright smoke test of the whole walkthrough (`e2e/`). Screenshots in `docs/screenshots/`.
+- **View as someone**: an OEF admin sees Digital Service as another person, read only, for 30 minutes, each view recorded. The People page (`/admin/people`), a banner with **Stop viewing** on every page, `POST`/`DELETE /me/view-as` and `GET /people` in the API, `getViewer()` in the SDK. Apps show that person's data and refuse to save; the API refuses App Registry changes while viewing.
+- **Demo data**: `scripts/lib/demo-data.sh` adds both test users to the people list and gives the city user saved records; `reset-demo` runs it.
+- **Docs**: ADR 0001 (Proposed), the demo script (as the OEF admin from start to finish), proposals for the identity service.
+- **Tests**: manifest validation and fetching, the registry and "view as" API end to end, the SDK, and in Playwright the demo script step by step plus a smoke test (`e2e/`). Screenshots in `docs/screenshots/`.
 
 ### Changed
 

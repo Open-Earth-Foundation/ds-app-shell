@@ -9,8 +9,8 @@ The shell is what makes the apps one product: one sign-in, one home that lists e
 ## What's here
 
 ```
-ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page
-api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me
+ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page, View as someone
+api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as"
 packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar
 schemas/app-manifest/v0/  ds-app.json, the manifest every app serves (JSON Schema)
 examples/app-template/    the app a squad copies
@@ -19,6 +19,7 @@ examples/crva-demo/       Risk assessment, from the template (port 3102)
 examples/dummy-app/       an app that isn't registered yet, for the live install (port 3103)
 docker-compose.yml        Postgres per app, and the identity service from core-identity-service develop
 scripts/dev.sh            one command for all of it
+e2e/                      Playwright: the demo script step by step, a smoke test, screenshots
 docs/                     ADR, demo script, proposals for the identity service
 ```
 
@@ -43,7 +44,9 @@ The first run takes a few minutes: it builds the identity service from `core-ide
 
 What it does, in order: makes `.env` with local secrets (first run only; never committed), starts the databases and the identity service in Docker, registers the four OAuth clients and the two test users in it, installs dependencies, builds the App SDK, writes each app's env file, migrates and seeds the App Registry, then runs the shell and the three apps on your machine. Logs go to `.dev/logs/`.
 
-Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address and puts the seeded apps back as they were. The 5-minute walkthrough is in [docs/demo-script.md](docs/demo-script.md).
+Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address, puts the seeded apps back as they were, ends any "view as", and puts back the test users' demo data (the city user's saved records in Inventory and Risk assessment). The walkthrough, as the OEF admin from start to finish, is in [docs/demo-script.md](docs/demo-script.md).
+
+**View as someone.** An OEF admin can see Digital Service as another person sees it, without their password: **View as someone** on the home, then **View as** on a person. Read only, for 30 minutes, and each view is recorded (`view_as` in the shell's database). Every page shows a banner with **Stop viewing**. Apps that use the SDK's `getViewer()` show that person's data and refuse to save; the shell API refuses App Registry changes until the admin stops viewing.
 
 ### GDS: built from gds-ds, pinned
 
@@ -125,11 +128,11 @@ The UI needs the identity service (or `DS_DEV_FAKE_LOGIN=true`) and the API.
 cd api && npm test              # manifest validation and fetching (unit)
 cd api && npm run test:e2e      # the registry API end to end, on a test database (needs shell-db running)
 cd packages/app-sdk && npm test # SDK: redirects, cookies, config
-cd e2e && npm install && npm test   # Playwright smoke test of the running demo: sign in, home, Inventory, sign out
+cd e2e && npm install && npm test   # Playwright, on the running demo: the demo script step by step, and a smoke test
 ```
 
-The smoke test drives the Google Chrome installed on your machine (`PW_CHANNEL=chromium` after `npx playwright install chromium` otherwise) and signs in as the local city user from `.env`. `SCREENSHOTS=1 npx playwright test screenshots` retakes `docs/screenshots/`; run `./scripts/dev.sh reset-demo` after it.
+The tests drive the Google Chrome installed on your machine (`PW_CHANNEL=chromium` after `npx playwright install chromium` otherwise). `demo-script.spec.ts` follows [docs/demo-script.md](docs/demo-script.md) as the OEF admin; run `./scripts/dev.sh reset-demo` before and after it. `smoke.spec.ts` signs in as the city user. `SCREENSHOTS=1 npx playwright test screenshots` retakes `docs/screenshots/`; run `./scripts/dev.sh reset-demo` after it.
 
 ## Licence
 
-This repository has no licence file yet, and this branch doesn't add one. See the open questions in the ADR.
+This repository is private and won't be open source (Pablo, 20 December 2026). It has no licence file, and this branch doesn't add one. One question is open: the App SDK and the manifest schema are what other teams' apps build on, and those apps may be open source. See the ADR's open questions.
