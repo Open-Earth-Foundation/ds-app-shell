@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds @open-earth-foundation/gds-tokens and gds-react from the public gds-ds
+# Builds @open-earth-foundation/gds-tokens, gds-react and gds-charts from the public gds-ds
 # repository, at the commit in scripts/lib/gds-ref, and packs them into
 # .cache/gds/<commit>/. scripts/lib/install-deps.mjs installs those tarballs;
 # package.json keeps pointing at the published packages.
@@ -25,8 +25,9 @@ git -C "$WORK" fetch --quiet --depth 1 origin "$REF"
 git -C "$WORK" checkout --quiet FETCH_HEAD
 cd "$WORK"
 "${PNPM[@]}" install --frozen-lockfile --silent
-"${PNPM[@]}" --filter @open-earth-foundation/gds-tokens --filter @open-earth-foundation/gds-react build
+"${PNPM[@]}" --filter @open-earth-foundation/gds-tokens --filter @open-earth-foundation/gds-react --filter @open-earth-foundation/gds-charts build
 (cd packages/tokens && "${PNPM[@]}" pack --pack-destination "$OUT" >/dev/null)
 (cd packages/react && "${PNPM[@]}" pack --pack-destination "$OUT" >/dev/null)
+(cd packages/charts && "${PNPM[@]}" pack --pack-destination "$OUT" >/dev/null)
 echo "GDS from gds-ds $(git rev-parse --short HEAD), tarballs in ${OUT#"$ROOT"/}:"
 ls "$OUT"

@@ -113,7 +113,7 @@ install() {
 }
 # GDS is built from gds-ds at a pinned commit (see scripts/gds-from-source.sh):
 # once, before the parallel installs, so they don't race to build it.
-if [ -z "${DS_GDS_FROM_REGISTRY:-}" ] && ! ls ".cache/gds/$GDS_PIN/"*.tgz >/dev/null 2>&1; then
+if [ -z "${DS_GDS_FROM_REGISTRY:-}" ] && ! ls ".cache/gds/$GDS_PIN/"*gds-charts*.tgz >/dev/null 2>&1; then
   say "Building GDS from gds-ds ${GDS_PIN:0:7} (first run only, logs in .dev/logs)"
   GDS_REF="$GDS_PIN" scripts/gds-from-source.sh >"$LOGS/gds-from-source.log" 2>&1 ||
     { cat "$LOGS/gds-from-source.log"; die "Building GDS from source failed."; }

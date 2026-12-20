@@ -27,7 +27,11 @@ const pkgPath = join(dir, 'package.json');
 const lockPath = join(dir, 'package-lock.json');
 const hasLock = existsSync(lockPath);
 const npmFlags = ['--no-audit', '--no-fund', '--loglevel=error'];
-const GDS_PACKAGES = ['@open-earth-foundation/gds-react', '@open-earth-foundation/gds-tokens'];
+const GDS_PACKAGES = [
+  '@open-earth-foundation/gds-react',
+  '@open-earth-foundation/gds-tokens',
+  '@open-earth-foundation/gds-charts',
+];
 
 function run(args) {
   const result = spawnSync('npm', [...args, ...npmFlags], { cwd: dir, encoding: 'utf8', env: process.env });
