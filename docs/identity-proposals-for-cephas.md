@@ -53,7 +53,15 @@ None of the points below blocks the demo: the shell works around each one today.
 
 **Proposal:** let a service call the client API with a service key, as `/api/internal/users` already allows. The shell's "Register an app" could then register the app's client in the same step. Nice to have: registering clients by hand is fine while there are few apps.
 
-## 6. Small things noticed
+## 6. Tokens for services (client credentials)
+
+**Today:** no grant for one service calling another as itself (`grant_types_supported` is `authorization_code` and `refresh_token`).
+
+**Workaround in this branch:** the Dummy app and the local data warehouse share a key, generated into `.env` (ADR 0002). Each app that hands data to the warehouse needs its own.
+
+**Proposal:** the client credentials grant for confidential clients, with an audience per API (proposal 3). The warehouse would then accept a short-lived token naming the app, instead of a shared key per app.
+
+## 7. Small things noticed
 
 - Endpoints answer at paths with a trailing slash (`/oauth/token/`). Discovery lists them correctly, so clients that read discovery are fine; clients that hard-code paths need the slash.
 - `token_endpoint_auth_methods_supported` is `none` and `client_secret_basic`. Several libraries default to `client_secret_post`; the SDK sets basic explicitly.

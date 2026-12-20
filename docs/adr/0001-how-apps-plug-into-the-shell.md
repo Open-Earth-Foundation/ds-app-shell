@@ -187,6 +187,6 @@ Harder:
 
 1. **Embedding or link-out, long term.** This ADR proposes link-out for V0.1. Is that enough for the "one product" goal, or does a specific app need embedding in V1?
 2. **Who owns the App SDK.** This branch seeds it; CC-1186 is Tati's. Where does it live: this repository, `platform-ui`, or its own? Every app depends on it and on the manifest schema, so they may belong with the System's shared code rather than in this private repository.
-3. **Domain naming.** One site for identity, shell and apps (subdomains of one domain) keeps embedding and front-channel logout open. Separate domains close them. The name isn't final.
-4. **How apps get data from the warehouse** (CC-1427): API per domain, or a shared records API? It decides what the SDK offers next.
+3. **Domain naming.** One site for identity, shell and apps (subdomains of one domain) keeps embedding and front-channel logout open. Separate domains close them. The name isn't final. A proposal: [ADR 0003](0003-an-address-for-each-app.md).
+4. **How apps get data from the warehouse** (CC-1427): API per domain, or a shared records API? It decides what the SDK offers next. A proposal, running locally: [ADR 0002](0002-data-from-apps-to-the-warehouse.md).
 5. **The licence.** Decided for this repository (Pablo, 20 December 2026): private, not open source. It has no licence file, `api/package.json` says `UNLICENSED`, and this branch changes no licence. Still open: the App SDK and the manifest schema are what other teams' apps build on. If an app is open source, it needs the SDK under a licence it can use. Which licence do the SDK and the schema get, wherever they live (question 2)?

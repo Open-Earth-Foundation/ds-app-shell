@@ -9,18 +9,18 @@ The shell is what makes the apps one product: one sign-in, one home that lists e
 ## What's here
 
 ```
-ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page, View as someone
+ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page, View as someone, For app teams
 api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as"
-packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar
+packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar, light or dark
 schemas/app-manifest/v0/  ds-app.json, the manifest every app serves (JSON Schema)
 examples/app-template/    the app a squad copies
-examples/ghgi-demo/       Inventory, from the template (port 3101)
-examples/crva-demo/       Risk assessment, from the template (port 3102)
-examples/dummy-app/       an app that isn't registered yet, for the live install (port 3103)
-docker-compose.yml        Postgres per app, and the identity service from core-identity-service develop
+examples/dummy-app/       Dummy app: example data, Ready to Report, data to the warehouse (registered, port 3101)
+examples/dummy-app-2/     Dummy app 2: from the template, not registered, for the live install (port 3102)
+services/records/         LOCAL STAND-IN for core-records: loads the local data warehouse, serves its marts (port 3200)
+docker-compose.yml        Postgres per app and for the warehouse, and the identity service from core-identity-service develop
 scripts/dev.sh            one command for all of it
 e2e/                      Playwright: the demo script step by step, a smoke test, screenshots
-docs/                     ADR, demo script, proposals for the identity service
+docs/                     ADRs, demo script, proposals for the identity service
 ```
 
 ## Run the demo
@@ -38,13 +38,19 @@ The first run takes a few minutes: it builds the identity service from `core-ide
 | Shell | http://localhost:3000 |
 | Shell API | http://localhost:3001/apps |
 | Identity service | http://localhost:4000 |
-| Inventory | http://localhost:3101 |
-| Risk assessment | http://localhost:3102 |
-| Example app (register it live) | http://localhost:3103 |
+| Dummy app | http://localhost:3101 |
+| Dummy app 2 (register it live) | http://localhost:3102 |
+| Records service (data warehouse) | http://localhost:3200 |
 
-What it does, in order: makes `.env` with local secrets (first run only; never committed), starts the databases and the identity service in Docker, registers the four OAuth clients and the two test users in it, installs dependencies, builds the App SDK, writes each app's env file, migrates and seeds the App Registry, then runs the shell and the three apps on your machine. Logs go to `.dev/logs/`.
+What it does, in order: makes `.env` with local secrets (the first run; later runs only add keys a newer version needs; never committed), starts the databases and the identity service in Docker, registers the three OAuth clients and the two test users in it, installs dependencies, builds the App SDK, writes each app's env file, migrates and seeds the App Registry, then runs the shell, the two apps and the records service on your machine. Logs go to `.dev/logs/`.
 
-Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address, puts the seeded apps back as they were, ends any "view as", and puts back the test users' demo data (the city user's saved records in Inventory and Risk assessment). The walkthrough, as the OEF admin from start to finish, is in [docs/demo-script.md](docs/demo-script.md).
+The App Registry starts with the nine Prototype Lab apps, all **in design** (none is built yet), and the **Dummy app**, live, under **Other**: an example app with example data from the Prototype Lab (Riverton is a simulated city).
+
+Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address, puts the seeded apps back as they were, ends any "view as", and puts back the test users' demo data (the city user's two Ready to Report inventories in the Dummy app, loaded into the warehouse; nothing for the admin). The walkthrough, as the OEF admin from start to finish, is in [docs/demo-script.md](docs/demo-script.md).
+
+**The data warehouse slice.** When an inventory is made Ready to Report in the Dummy app, the app writes a snapshot of the values its contract lists (`examples/dummy-app/contracts/dummy-to-warehouse.yaml`). The records service reads it through the app's API, loads it into the warehouse's raw, staging and marts (`warehouse-db`, port 5438), and the home shows it under **From the data warehouse**, read back with row-level security. All local: a stand-in for core-records and the warehouse. Why: [ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md).
+
+**Light or dark.** The moon or sun button in the top bar. The choice is a cookie, so it follows the person into every app.
 
 **View as someone.** An OEF admin can see Digital Service as another person sees it, without their password: **View as someone** on the home, then **View as** on a person. Read only, for 30 minutes, and each view is recorded (`view_as` in the shell's database). Every page shows a banner with **Stop viewing**. Apps that use the SDK's `getViewer()` show that person's data and refuse to save; the shell API refuses App Registry changes until the admin stops viewing.
 
@@ -74,7 +80,7 @@ What a squad does to add an app to Digital Service. The reasons are in the [ADR]
      --squad "My squad" --icon flag --port 3104 --client my-app
    ```
 
-   Stages: Plan, Implement, Monitor, Report, Across the journey. Use the id from `ds-data-architecture` when the app has one (`ghgi`, `crva`, `cap`, `report`). A team with its own repository copies `examples/app-template` there instead.
+   Stages: Plan, Implement, Monitor, Report, Across the journey, Other. The stage is the app's proposal; the OEF admin chooses when registering it. Use the id from `ds-data-architecture` when the app has one (`ghgi`, `crva`, `cap`, `report`). A team with its own repository copies `examples/app-template` there instead.
 
 2. **Register its OAuth client** in the identity service: first-party, confidential, redirect URIs `http://localhost:3104/auth/callback` and `http://localhost:3104/`. Locally, add it to `scripts/identity/clients.local.json` and its secret to `.env` as `MY_APP_CLIENT_SECRET`, then run `docker compose up identity-seed`. In a shared environment, ask Cephas; the secret travels through 1Password.
 
@@ -90,9 +96,11 @@ What a squad does to add an app to Digital Service. The reasons are in the [ADR]
    curl http://localhost:3104/api/health                # {"status":"ok"}
    ```
 
-6. **Register it in the shell.** Sign in as an OEF admin, open **Manage apps** on the home (`/admin/apps`), enter `http://localhost:3104` and choose **Register app**. The shell reads the manifest, checks it against the schema and adds the app to everyone's home and apps menu. Locally, the app's address must be in the API's `APP_MANIFEST_ALLOWED_ORIGINS` (`scripts/lib/write-env.mjs` allows ports 3101 to 3104).
+6. **Register it in the shell.** Sign in as an OEF admin, open **Manage apps** on the home (`/admin/apps`), enter `http://localhost:3104`, choose the **Step of the journey** and **Register app**. The shell reads the manifest, checks it against the schema and adds the app to everyone's home and apps menu, under that step. Locally, the app's address must be in the API's `APP_MANIFEST_ALLOWED_ORIGINS` (`scripts/lib/write-env.mjs` allows ports 3101 to 3104).
 
 From then on the app is the squad's: change its manifest and version, and an admin can mark it live or in design, or remove it, on the same page.
+
+To hand data to the data warehouse as well, copy what the Dummy app does: a contract, a snapshot table written when data is final, `/api/records/snapshots`, and `recordsPath` in the manifest ([ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md)). The rules every app follows are also on the shell's **For app teams** page (`/developers`).
 
 ## Quick start, piece by piece
 
@@ -109,7 +117,7 @@ npm run db:migrate && npm run db:seed
 npm run dev
 ```
 
-Endpoints: `GET /apps` and `GET /apps/:id` (public), `GET /me`, and for OEF admins `POST /apps` (`{ "manifestUrl": … }`), `PATCH /apps/:id` (`{ "status": "live" | "in-design" }`), `DELETE /apps/:id`. Admins are the emails in `SHELL_ADMIN_EMAILS` until the `oef-admin` role exists (CC-1428).
+Endpoints: `GET /apps` and `GET /apps/:id` (public), `GET /me`, and for OEF admins `POST /apps` (`{ "manifestUrl": …, "stage"?: … }`), `PATCH /apps/:id` (`{ "status"?: "live" | "in-design", "stage"?: … }`), `DELETE /apps/:id`. Admins are the emails in `SHELL_ADMIN_EMAILS` until the `oef-admin` role exists (CC-1428).
 
 ### UI
 
@@ -127,7 +135,8 @@ The UI needs the identity service (or `DS_DEV_FAKE_LOGIN=true`) and the API.
 ```bash
 cd api && npm test              # manifest validation and fetching (unit)
 cd api && npm run test:e2e      # the registry API end to end, on a test database (needs shell-db running)
-cd packages/app-sdk && npm test # SDK: redirects, cookies, config
+cd packages/app-sdk && npm test # SDK: redirects, cookies, config, the manifest, the theme script
+cd services/records && npm test # the warehouse's contract mapping and keys
 cd e2e && npm install && npm test   # Playwright, on the running demo: the demo script step by step, and a smoke test
 ```
 

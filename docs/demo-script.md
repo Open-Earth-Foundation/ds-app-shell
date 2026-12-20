@@ -1,4 +1,4 @@
-# Demo script: App Shell v0 (8 minutes)
+# Demo script: App Shell v0 (10 minutes)
 
 For the team review (Monday 21 December) and the C40 / GCoM demo (Tuesday 22 December).
 
@@ -6,63 +6,75 @@ You stay signed in as the **OEF admin** from start to finish. To show what a cit
 
 Every step below is checked by a test that clicks through it in a real browser: `e2e/tests/demo-script.spec.ts`.
 
+**What is real and what is an example.** The nine apps of the Prototype Lab are all **in design**: none is built yet, and the home says so. The **Dummy app** is an example app, with example data from the Prototype Lab (Riverton is a simulated city). It is there to show how any app works in Digital Service: signing in, its own data, and handing final data to the data warehouse. **Dummy app 2** is a second example app, which you register live.
+
 ## Before you start (10 minutes ahead)
 
 1. `./scripts/dev.sh` and wait for "Digital Service is running". Keep the terminal: it shows the OEF admin's email and password.
 2. Warm up and check everything in one go: in another terminal, `cd e2e && npx playwright test demo-script`. It runs this whole script in about 20 seconds, so every page is compiled before the audience sees it. It should say `1 passed`.
-3. `./scripts/dev.sh reset-demo`. This puts everything back: the example app isn't registered, no one is viewing as anyone, Elena has her saved records and the admin has none.
-4. Open a **private browser window** (no one signed in), Chrome, at http://localhost:3000. Zoom so the top bar is readable on the projector.
-5. Have the example app's address ready to type: `http://localhost:3103`.
+3. `./scripts/dev.sh reset-demo`. This puts everything back: Dummy app 2 isn't registered, no one is viewing as anyone, Elena has two Ready to Report inventories (2025 and 2026) and the data warehouse has them, and the admin has nothing yet.
+4. Open a **private browser window** (no one signed in), Chrome, at http://localhost:3000. Zoom so the top bar is readable on the projector. If you want the dark look, use the moon button at the top right; the choice follows you into every app.
+5. Have Dummy app 2's address ready to type: `http://localhost:3102`.
 
 ## 1. One sign-in (1 minute)
 
 **Click:** **Sign in** at the top right of the landing page. Enter the OEF admin's email and password.
 
 **Say:**
-- "This is the front door of Digital Service. Everything on it comes from the Prototype Lab: the words, the steps of the journey, the apps."
+- "This is the front door of Digital Service. The words, the steps of the journey and the apps come from the Prototype Lab."
 - "Signing in happens once, at the identity service: the same one CityCatalyst's sign-in grew into. Every app trusts it."
 
 ## 2. The home: all of Digital Service (1 minute)
 
-**Show:** the home, "Welcome, OEF". Point at the steps: Plan, Implement, Monitor, Report, Across the journey. Point at the two admin buttons, **Manage apps** and **View as someone**: "Only OEF admins see these." Then open the **nine-square menu** at the top right, and close it with Escape.
+**Show:** the home, "Welcome, OEF". Point at the steps: Plan, Implement, Monitor, Report, Across the journey, and **Other**. Point at **From the data warehouse**: "Nothing yet". Point at the two admin buttons, **Manage apps** and **View as someone**: "Only OEF admins see these." Open the **nine-square menu** at the top right, and close it with Escape.
 
 **Say:**
-- "Every app of Digital Service, by step of the journey. Two are live today, Inventory and Risk assessment; the others are in design, and they say so."
+- "Every app of Digital Service, by step of the journey. The nine apps from the Prototype Lab are in design, and they say so: none of them is built yet."
+- "Under Other is the Dummy app: an example app we use to show how any app works here."
 - "The list isn't written into the page. It comes from the App Registry, which is what lets us add apps without releasing the shell."
 
-## 3. Open an app, already signed in (1 minute)
+## 3. An app, from sign-in to the data warehouse (2½ minutes)
 
-**Click:** **Inventory**.
-
-**Say:**
-- "I didn't sign in again. Inventory is a separate application, with its own database and its own release, built by its own team. It picked up my session by itself."
-- "Same top bar, same design system: it says where I am, 'Inventory, part of Digital Service'."
-
-**Click:** type `Riverton 2026` in **Inventory name**, **Save**, then reload the page.
-
-**Say:** "Saved in Inventory's own database, and read back."
-
-**Click:** the lockup at the top left ("Inventory, part of Digital Service") to go home. Open **Risk assessment**, then the lockup again to go home.
-
-**Say:** "Back home in one click. Risk assessment: another team's app, same session, same frame."
-
-## 4. Admin: add an app, change it, remove it (2 minutes)
-
-**Click:** **Manage apps**. Type `http://localhost:3103` in **Address of the app**, then **Register app**. The page says "Example app is installed. It is on the home now."
+**Click:** **Dummy app** (under Other).
 
 **Say:**
-- "This is how an app joins Digital Service. The team publishes a short description of their app at a standard address. An OEF admin registers that address."
+- "I didn't sign in again. The Dummy app is a separate application, with its own database and its own release. It picked up my session by itself."
+- "Same top bar, same design system. The blue box says it plainly: example data, Riverton is a simulated city."
+
+**Click:** **Start with the example inventory**. Change **Waste** to `190000`, then **Save draft**.
+
+**Say:** "Riverton's 2026 inventory, as a draft, in the Dummy app's own database. I can change it as much as I like."
+
+**Click:** **Mark Ready to Report**. The page says "Riverton 2026 inventory is Ready to Report. It is locked now, and the data warehouse has it."
+
+**Say:**
+- "Ready to Report locks it. At that moment the app writes down exactly the values a contract lists: year, city, total, each sector. The contract is a file anyone can read."
+- "The data warehouse then reads those values through the app's API. It never reads the app's database."
+
+**Click:** the app's own logo at the top left ("Dummy app, part of Digital Service"): you stay in the Dummy app. Then the **nine-square menu**, then **Back to your home**.
+
+**Show:** **From the data warehouse** now shows "Riverton 2026 inventory, 1,468,000 t CO₂e, Ready to Report in Dummy app".
+
+**Say:** "This figure didn’t come from the app. It came back from the data warehouse: raw, then staging, then the part apps read. In the Prototype Lab’s design, Report and Monitor read from there too."
+
+## 4. Admin: register an app, choose its step, change it, remove it (2 minutes)
+
+**Click:** **Manage apps**. Type `http://localhost:3102` in **Address of the app**. In **Step of the journey**, choose **Monitor**. Then **Register app**. The page says "Dummy app 2 is installed. It is on the home now, under Monitor."
+
+**Say:**
+- "This is how an app joins Digital Service. The team publishes a short description of their app at a standard address. An OEF admin registers that address and decides where it shows in the journey."
 - "The shell reads the description, checks it, and the app is in. No release of the shell, no change to its code."
+- If asked what app teams must do: the landing page has **Be part of Digital Service**, and **For app teams** in its footer, with the rules every app follows.
 
-**Click:** **Home**. Scroll to **Across the journey**: the **Example app** is there. Open it, then the lockup to go home.
+**Click:** **Home**. Under **Monitor.**, **Dummy app 2** is there. Open it, then the **nine-square menu** and **Back to your home**.
 
 **Say:** "And it opens signed in, like the others."
 
-**Click:** **Manage apps**. On the Example app's row, **Mark as in design**. Then **Home**: the Example app is still listed, marked "In design", and can't be opened.
+**Click:** **Manage apps**. On Dummy app 2's row, **Mark as in design**. Then **Home**: Dummy app 2 is still listed, marked "In design", and can't be opened.
 
 **Say:** "An admin decides what cities can open. In design means listed, not open yet."
 
-**Click:** **Manage apps**. On the Example app's row, **Remove**, then **Remove app** in the dialog. The page says "Example app is removed." **Home**: it's gone.
+**Click:** **Manage apps**. On Dummy app 2's row, **Remove**, then **Remove app** in the dialog. The page says "Dummy app 2 is removed." **Home**: it's gone.
 
 ## 5. View as a city user (2 minutes)
 
@@ -70,15 +82,15 @@ Every step below is checked by a test that clicks through it in a real browser: 
 
 **Say:** "Support often needs to see what a city user sees. As an OEF admin I can view Digital Service as Elena, without her password. Read only, for 30 minutes, and every view is recorded."
 
-**Show:** the home, now "Welcome, Elena", with a yellow banner: "You are viewing Digital Service as Elena Vidal". The **Manage apps** and **View as someone** buttons are gone: Elena isn't an admin.
+**Show:** the home, now "Welcome, Elena", with a yellow banner: "You are viewing Digital Service as Elena Vidal". **From the data warehouse** shows her two inventories: 2026 at 1,477,300 t CO₂e, "−2.4 % vs 2025", and 2025. The **Manage apps** and **View as someone** buttons are gone: Elena isn't an admin.
 
-**Click:** **Inventory**.
+**Say:** "These are Elena's figures, not mine. The warehouse returns each person's own rows only."
+
+**Click:** **Dummy app**.
 
 **Say:**
-- "This is Elena's inventory, from Inventory's own database: 'Riverton 2025 inventory'. Mine was 'Riverton 2026'."
-- "Everything is greyed out. The app itself refuses to save while I'm viewing as someone, so I can't change her data by mistake."
-
-**Click:** the lockup to go home, then **Risk assessment**: Elena's "Riverton heat and flood risk".
+- "Elena's inventories, from the Dummy app's own database. Both are Ready to Report."
+- "There's nothing to click. The app itself refuses changes while I'm viewing as someone, so I can't change her data by mistake."
 
 **Click:** **Stop viewing** in the banner. You're back home as yourself, "Welcome, OEF", and the banner is gone.
 
@@ -86,21 +98,26 @@ Every step below is checked by a test that clicks through it in a real browser: 
 
 **Click:** the avatar, then **Sign out**.
 
-**Say:** "One sign-out ends the session in every app and at the identity service." Open http://localhost:3101 to show Inventory asks to sign in again.
+**Say:** "One sign-out ends the session in every app and at the identity service." Open http://localhost:3101 to show the Dummy app asks to sign in again.
 
 ## If someone asks
 
-- **"Why separate apps and not one big application?"** Each team keeps its pace and its tools, and a problem in one app stays in that app. The shell is what makes them feel like one product. The trade-offs are in the ADR (`docs/adr/0001-how-apps-plug-into-the-shell.md`).
+- **"Is the Dummy app a real app? Are Inventory and Risk assessment built?"** No. The Dummy app is an example with example data from the Prototype Lab; Riverton is a simulated city. Inventory, Risk assessment and the other seven are in design.
+- **"Why separate apps and not one big application?"** Each team keeps its pace and its tools, and a problem in one app stays in that app. The shell is what makes them feel like one product. The trade-offs are in ADR 0001 (`docs/adr/0001-how-apps-plug-into-the-shell.md`).
+- **"Where does the data go?"** Each app keeps its own data. When data is final (Ready to Report), the app hands a snapshot to the data warehouse, as a contract says, and other apps read it from there. Here it runs on this laptop: a stand-in for the records service and for the warehouse database. ADR 0002 (`docs/adr/0002-data-from-apps-to-the-warehouse.md`).
 - **"Can apps appear inside the shell instead of opening on their own?"** Yes, later, app by app: the description already has a place for it. For now, opening on their own is simpler and safer, and it works in every browser.
+- **"Will each app have a Digital Service address?"** That's the proposal in ADR 0003 (`docs/adr/0003-an-address-for-each-app.md`): each app gets one under the Digital Service domain, chosen when it is registered. The name and domain aren't chosen yet.
 - **"Can an admin change things while viewing as someone?"** No. Viewing as someone is read only, ends after 30 minutes, and each one is recorded with who, whom and when. Apps check it on their own server, not only in the page.
-- **"Who can see which app?"** Today, everyone signed in sees every live app. Roles and permissions per city and programme come next (CC-1428).
-- **"Where does the data go?"** Each app keeps its own data. Sharing it through the warehouse comes next (CC-1427).
+- **"Who can see which app?"** Today, everyone signed in sees every live app. Roles and permissions per city and programme are CC-1428.
+- **"Is this the final look?"** It uses GDS, the design system, as released today, in its neutral look. Which look Digital Service uses is the design team's call.
 - **"Is this the real name and address?"** No. The name isn't final, so it runs on this laptop only.
 
 ## If something goes wrong
 
 - **A page is slow the first time:** development mode compiles pages on first visit. Run the warm-up (step 2 of "Before you start").
 - **"Signing in didn't work":** the identity service restarted. Sign in again.
-- **The example app is already on the home, or the banner is still there:** `./scripts/dev.sh reset-demo`, then reload.
+- **Dummy app 2 is already on the home, the banner is still there, or the admin already has an inventory:** `./scripts/dev.sh reset-demo`, then reload.
 - **Elena isn't in the "View as someone" list:** `./scripts/dev.sh reset-demo` adds her.
+- **"The data warehouse picks it up within a minute" instead of "has it":** the records service was slow to answer. Reload the home after a minute.
+- **"The data warehouse can't be reached right now" on the home:** the records service stopped. Stop `dev.sh` with Ctrl-C and start it again.
 - **Nothing starts:** Docker isn't running, or a port is taken. `dev.sh` says which.
