@@ -21,6 +21,8 @@ A proposal for review. Nothing here is deployed.
 - **Demo data**: `scripts/lib/demo-data.sh` adds both test users to the people list and gives the city user two Ready to Report inventories, loaded into the warehouse; `reset-demo` runs it.
 - **Docs**: ADR 0001 (Proposed), the demo script (as the OEF admin from start to finish), proposals for the identity service, with a mockup of sign-in pages in the Digital Service look (`docs/mockups/`).
 - **Sign-in pages proposal as code**, on the `core-identity-service` branch `pablo/ds-sign-in`: the asking app's logo and name, light only, the code only for accounts with an authenticator. `IDENTITY_BUILD_CONTEXT` in `.env` runs it locally. The Digital Service logo is at `/brand/digital-service.svg`, and each local client has a `logoUri`, set by the seed when the identity service has the column.
+- **App admin in OpenEarth Identity**, on the same branch: `/admin/apps/` to register an app, change its name, logo and redirect URIs, make a new secret (shown once) and delete it, with a preview of its sign-in page. Proposal 5 in `docs/identity-proposals-for-cephas.md`.
+- **Docker**: `scripts/docker-build.sh` builds the UI and API images with Milan's Dockerfiles. The UI image takes the App SDK and GDS from source as named build contexts, with `output: "standalone"`.
 - **Tests**: manifest validation and fetching, the registry and "view as" API end to end, the SDK, and in Playwright the demo script step by step plus a smoke test (`e2e/`). Screenshots in `docs/screenshots/`.
 
 ### Changed
@@ -33,3 +35,4 @@ A proposal for review. Nothing here is deployed.
 
 - `api/`: added `dev`, `db:migrate`, `db:seed` and `schema:sync` scripts (the README's `npm run dev` had no script), `@Public()` on `GET /` so the existing e2e test still passes, and env for the e2e tests.
 - `ui/`: replaced the create-next-app page with the shell; `.npmrc` copies the local SDK package (`install-links`).
+- `ui/package-lock.json` is in step with `package.json` again (it lacked the App SDK, so `npm ci` stopped). The API image installs with `npm ci` and leaves `.env` out. The SDK's `getSession` reads cookies before its settings, so `next build` needs no `DS_*` variables.

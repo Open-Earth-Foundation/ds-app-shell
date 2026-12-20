@@ -53,6 +53,18 @@ None of the points below blocks the demo: the shell works around each one today.
 
 **Proposal:** let a service call the client API with a service key, as `/api/internal/users` already allows. The shell's "Register an app" could then register the app's client in the same step. Nice to have: registering clients by hand is fine while there are few apps.
 
+**Admin pages, proposed as code** on the same branch as proposal 7 (`pablo/ds-sign-in`, two more commits). Registering by hand had no pages, and a client could not be changed without deleting it, which changes its id. Modelled on CityCatalyst's OAuth client admin, in the GDS app shell:
+
+- `feat(clients)`: `PATCH /api/admin/clients/{clientId}/` changes name, description, logo, redirect URIs and the trusted setting, keeping the id and the secret. `POST /api/admin/clients/{clientId}/secret/` makes a new secret, returns it once and keeps only the hash; registration can make one too (`generateSecret`). Changes from a browser must come from the identity service's own pages (an `Origin` from another site gets 403); scripts send no `Origin` and still need an admin's session.
+- `feat(admin)`: `/admin/apps/` for the addresses in `IDENTITY_ADMIN_EMAILS`. The list (logo, client ID, server or browser app, trusted, where it returns to, registered); register an app, with its secret shown once and a Copy button; an app's page with the same fields, a preview of its sign-in page, what its developers need (client ID, issuer, discovery), a new secret and delete, each behind a dialog. A signed-in person without admin rights is told so.
+- Tests: 33 pass (four new: editing, a new secret replacing the old one, and the `Origin` check).
+
+Locally: http://localhost:4000/admin/apps/, signed in as the demo admin.
+
+![The apps in OpenEarth Identity's admin](mockups/identity-admin-apps.png)
+
+![One app: its sign-in page and how it connects](mockups/identity-admin-app.png)
+
 ## 6. Tokens for services (client credentials)
 
 **Today:** no grant for one service calling another as itself (`grant_types_supported` is `authorization_code` and `refresh_token`).
@@ -72,7 +84,7 @@ A mockup, in the shell's look (GDS 0.1.2): [docs/mockups/sign-in.html](mockups/s
 3. **One layout for every page of the flow**, the same as the service's own pages: its header, a short explanation beside the form on wide screens, and the provider line.
 4. **The password rule.** Sign-up accepts 4 characters today (`src/lib/validation.ts`). NIST SP 800-63B-4 asks for at least 15 characters when the password is the only factor, and 8 when it's one of two. [confirm the rule]
 
-**Proposed as code** on the branch `pablo/ds-sign-in` of `core-identity-service` (three commits on `develop`, no pull request). Nothing changes for a client without a logo, and existing clients keep working.
+**Proposed as code** on the branch `pablo/ds-sign-in` of `core-identity-service` (three commits on `develop`, no pull request; the branch's next two commits are the admin pages in proposal 5). Nothing changes for a client without a logo, and existing clients keep working.
 
 - `feat(clients)`: `OAuthClient.logo_uri` (a migration; RFC 7591 `logo_uri`), returned by the client service and accepted by the admin API as `logoUri` (https, or http on localhost).
 - `feat(login)`, the look: when `/oauth/authorize` sends someone to sign in, it remembers the client in a short-lived cookie (`op_client`, one hour; it gives a name and a logo, never a right). Sign in, create an account, forgot and reset password then show that app's logo and name at the top, "Sign in to Digital Service" as the heading and tab title, and "Secured by OpenEarth Identity" at the foot. Account security always shows OpenEarth Identity. Also: light only (GDS followed the device's dark setting), no white frame around the page, an `h1`, GDS 0.1.2's text-field radius (the service vendors GDS 0.1.0), and `?returnTo=` kept between sign in, create an account and forgot password.
