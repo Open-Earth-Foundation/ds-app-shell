@@ -44,7 +44,7 @@ test('screenshots of the walkthrough', async ({ page }) => {
 
   await page.locator('#main').getByRole('link', { name: /Dummy app/ }).click();
   await page.getByRole('button', { name: 'Start with the example inventory' }).click();
-  await expect(page.getByLabel('Waste')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Waste' })).toBeVisible();
   await page.screenshot({ path: out('5-dummy-app-draft'), fullPage: true });
 
   await page.getByRole('button', { name: 'Mark Ready to Report' }).click();

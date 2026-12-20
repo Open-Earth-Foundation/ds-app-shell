@@ -74,18 +74,18 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
 
     await page.getByRole('button', { name: 'Start with the example inventory' }).click();
     await expect(page.getByText('The example inventory is ready to work on')).toBeVisible();
-    await expect(page.getByLabel('Waste')).toHaveValue('199300');
-    await page.getByLabel('Waste').fill('190000');
+    await expect(page.getByRole('textbox', { name: 'Waste' })).toHaveValue('199300');
+    await page.getByRole('textbox', { name: 'Waste' }).fill('190000');
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Draft saved')).toBeVisible();
-    await expect(page.getByLabel('Waste')).toHaveValue('190000');
+    await expect(page.getByRole('textbox', { name: 'Waste' })).toHaveValue('190000');
 
     await page.getByRole('button', { name: 'Mark Ready to Report' }).click();
     // The app asks first: Ready to Report locks the inventory.
     await page.getByRole('dialog', { name: 'Mark Riverton 2026 inventory Ready to Report?' }).getByRole('button', { name: 'Mark Ready to Report' }).click();
     await expect(page.getByText('Riverton 2026 inventory is Ready to Report')).toBeVisible();
     await expect(page.getByText('the data warehouse has it')).toBeVisible();
-    await expect(page.getByLabel('Waste')).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Waste' })).toHaveCount(0);
     await expect(main(page).getByRole('cell', { name: '190,000' })).toBeVisible();
 
     // The app's own logo is the app's start page, not the Digital Service home.
