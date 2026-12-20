@@ -1,4 +1,4 @@
-# Demo script: App Shell v0 (10 to 11 minutes)
+# Demo script: App Shell v0 (about 11 minutes)
 
 For the team review (Monday 21 December) and the C40 / GCoM demo (Tuesday 22 December).
 
@@ -13,7 +13,7 @@ Every step below is checked by a test that clicks through it in a real browser: 
 1. `./scripts/dev.sh` and wait for "Digital Service is running". Keep the terminal: it shows the OEF admin's email and password.
 2. Warm up and check everything in one go: in another terminal, `cd e2e && npx playwright test demo-script`. It runs this whole script in about 20 seconds, so every page is compiled before the audience sees it. It should say `1 passed`.
 3. `./scripts/dev.sh reset-demo`. This puts everything back: Dummy app 2 isn't registered, no one is viewing as anyone, Elena has two Ready to Report inventories (2025 and 2026) and the data warehouse has them, and the admin has nothing yet.
-4. Open a **private browser window** (no one signed in), Chrome, at http://localhost:3000. Zoom so the top bar is readable on the projector. If you want the dark look, use the moon button at the top right; the choice follows you into every app.
+4. Open a **private browser window** (no one signed in), Chrome, at http://localhost:3000. Zoom so the top bar is readable on the projector. Digital Service is always light, even on a Mac set to dark.
 5. Have Dummy app 2's address ready to type: `http://localhost:3102`.
 
 ## 1. One sign-in (1 minute)
@@ -33,19 +33,21 @@ Every step below is checked by a test that clicks through it in a real browser: 
 - "Under Other is the Dummy app: an example app we use to show how any app works here."
 - "The list isn't written into the page. It comes from the App Registry, which is what lets us add apps without releasing the shell."
 
-## 3. An app, from sign-in to the data warehouse (2½ minutes)
+## 3. An app, from sign-in to the data warehouse (3 minutes)
 
 **Click:** **Dummy app** (under Other).
 
 **Say:**
 - "I didn't sign in again. The Dummy app is a separate application, with its own database and its own release. It picked up my session by itself."
-- "Same top bar, same design system. The blue box says it plainly: example data, Riverton is a simulated city."
+- "Same top bar, same design system: its components, its charts, its tokens. The badge says it plainly: example data, Riverton is a simulated city."
 
-**Click:** **Start with the example inventory**. Change **Waste** to `190000`, then **Save draft**.
+**Click:** **Start with the example inventory**. You land on the **Inventory** tab. Change **Waste** to `190000` (the total adds up as you type), then **Save draft**.
 
 **Say:** "Riverton's 2026 inventory, as a draft, in the Dummy app's own database. I can change it as much as I like."
 
-**Click:** **Mark Ready to Report**. The page says "Riverton 2026 inventory is Ready to Report. It is locked now, and the data warehouse has it."
+**Click:** **Mark Ready to Report**. A dialog lists the figures about to be locked: **Mark Ready to Report** again. The page says "Riverton 2026 inventory is Ready to Report. It is locked now, and the data warehouse has it."
+
+**If there's time, show:** **Overview** (key figures, emissions by sector, Riverton's trend against its 2030 target), a sector's details on **Inventory**, **Sources** (where each figure comes from, and what isn't estimated), **Settings** (tonnes or kilotonnes, which sectors the charts show).
 
 **Say:**
 - "Ready to Report locks it. At that moment the app writes down exactly the values a contract lists: year, city, total, each sector. The contract is a file anyone can read."
@@ -94,7 +96,7 @@ Every step below is checked by a test that clicks through it in a real browser: 
 
 **Say:**
 - "Elena's inventories, from the Dummy app's own database. Both are Ready to Report."
-- "There's nothing to click. The app itself refuses changes while I'm viewing as someone, so I can't change her data by mistake."
+- "Read only: nothing to save or submit. The app itself refuses changes while I'm viewing as someone, so I can't change her data by mistake. The charts and tabs still work, because they only show things."
 
 **Click:** **Stop viewing** in the banner. You're back home as yourself, "Welcome, OEF", and the banner is gone.
 
@@ -112,8 +114,9 @@ Every step below is checked by a test that clicks through it in a real browser: 
 - **"Can apps appear inside the shell instead of opening on their own?"** Yes, later, app by app: the description already has a place for it. For now, opening on their own is simpler and safer, and it works in every browser.
 - **"Will each app have a Digital Service address?"** That's the proposal in ADR 0003 (`docs/adr/0003-an-address-for-each-app.md`): each app gets one under the Digital Service domain, chosen when it is registered. The name and domain aren't chosen yet.
 - **"Can an admin change things while viewing as someone?"** No. Viewing as someone is read only, ends after 30 minutes, and each one is recorded with who, whom and when. Apps check it on their own server, not only in the page.
-- **"Who can see which app?"** Today, everyone signed in sees every live app. Roles and permissions per city and programme are CC-1428.
-- **"Is this the final look?"** It uses GDS, the design system, as released today, in its neutral look. Which look Digital Service uses is the design team's call.
+- **"Who can see which app?"** Today, everyone signed in sees every live app, and the only role is the OEF admin. The MVP roles are agreed: City Manager, City User, Support Group Manager, Organisation Admin and OEF Admin (the system model in `ds-data-architecture`, `taxonomies/system/role.csv`). Building them in the App Shell is CC-1428 (roles) and CC-1429 (invitations).
+- **"Who keeps the accounts?"** OpenEarth Identity, the sign-in service: one account for every Digital Service app. It knows who you are; what you can do is decided in Digital Service, by your role.
+- **"Is this the final look?"** No. It uses GDS 0.1.2, the design system as released today, in its neutral look, as the team agreed on 18 December. The look Carlos showed on the 17th is GDS 1.0, which isn't released yet.
 - **"Is this the real name and address?"** No. The name isn't final, so it runs on this laptop only.
 
 ## If something goes wrong

@@ -13,7 +13,7 @@ What `ds-infra` plans today (read only, `modules/dns` and `envs/ds-dev`): a base
 Two things depend on the choice:
 
 - **Sign-in.** Each address is its own origin, with its own cookies. Two live addresses for one app mean two sessions and two OAuth redirect URIs.
-- **Same site.** Apps under one domain are "same site": front-channel sign-out, a shared light or dark choice, and embedding later keep working. Apps on other domains are third-party to the shell, and browsers block their cookies in frames.
+- **Same site.** Apps under one domain are "same site": front-channel sign-out, shared cookies and embedding later keep working. Apps on other domains are third-party to the shell, and browsers block their cookies in frames.
 
 ## Options
 

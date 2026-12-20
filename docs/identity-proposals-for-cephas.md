@@ -61,7 +61,18 @@ None of the points below blocks the demo: the shell works around each one today.
 
 **Proposal:** the client credentials grant for confidential clients, with an audience per API (proposal 3). The warehouse would then accept a short-lived token naming the app, instead of a shared key per app.
 
-## 7. Small things noticed
+## 7. Sign-in pages that look like the service you sign in to
+
+Today the sign-in page says "OpenEarth Identity" and "Sign in", shows the "Authenticator or recovery code" field to everyone, and has nothing of the service that sent the person there. Someone coming from Digital Service can't tell they're in the right place.
+
+A mockup, in the shell's look (GDS 0.1.2): [docs/mockups/sign-in.html](mockups/sign-in.html), with screenshots of [sign in](mockups/sign-in-password.png), [the code step](mockups/sign-in-code.png) and [create an account](mockups/sign-in-signup.png). It is a picture of the idea, not code to copy: the pages would keep the identity service's own GDS components.
+
+1. **The client's brand on every page of the flow.** Sign in, create an account, forgot and reset password and verify email all know which client sent the person (`client_id` in the authorize request, kept in `returnTo`). They show that client's name and mark: "Sign in to Digital Service". Clients of one service share one brand, so the shell and every DS app show Digital Service. OIDC Dynamic Client Registration already names the fields a client record would need: `client_name`, `logo_uri`, `client_uri`, `policy_uri`, `tos_uri`. OpenEarth Identity stays visible as the provider: "Accounts are kept by OpenEarth Identity", and "Secured by OpenEarth Identity" at the foot. [confirm with the brand: whether Digital Service pages name OpenEarth Identity at all]
+2. **Password first, the code only when it's needed.** Today the page asks `/api/auth/2fa/status?email=` before signing in and shows the code field to everyone. Instead: email and password; when the account uses an authenticator, the server answers that a code is needed and the page shows a code step. This also lets the status endpoint go: it answers for any email without a password, so it tells anyone which addresses have an account with two-factor authentication on.
+3. **One layout for every page of the flow**, the same as the service's own pages: its header, a short explanation beside the form on wide screens, and the provider line.
+4. **The password rule.** Sign-up accepts 4 characters today (`src/lib/validation.ts`). NIST SP 800-63B-4 asks for at least 15 characters when the password is the only factor, and 8 when it's one of two. [confirm the rule]
+
+## 8. Small things noticed
 
 - Endpoints answer at paths with a trailing slash (`/oauth/token/`). Discovery lists them correctly, so clients that read discovery are fine; clients that hard-code paths need the slash.
 - `token_endpoint_auth_methods_supported` is `none` and `client_secret_basic`. Several libraries default to `client_secret_post`; the SDK sets basic explicitly.

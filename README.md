@@ -11,7 +11,7 @@ The shell is what makes the apps one product: one sign-in, one home that lists e
 ```
 ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page, View as someone, For app teams
 api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as"
-packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar, light or dark
+packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar
 schemas/app-manifest/v0/  ds-app.json, the manifest every app serves (JSON Schema)
 examples/app-template/    the app a squad copies
 examples/dummy-app/       Dummy app: example data, Ready to Report, data to the warehouse (registered, port 3101)
@@ -50,7 +50,7 @@ Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address,
 
 **The data warehouse slice.** When an inventory is made Ready to Report in the Dummy app, the app writes a snapshot of the values its contract lists (`examples/dummy-app/contracts/dummy-to-warehouse.yaml`). The records service reads it through the app's API, loads it into the warehouse's raw, staging and marts (`warehouse-db`, port 5438), and the home shows it under **From the data warehouse**, read back with row-level security. All local: a stand-in for core-records and the warehouse. Why: [ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md).
 
-**Light or dark.** The moon or sun button in the top bar. The choice is a cookie, so it follows the person into every app.
+**Light only.** Like GDS 1.0, which has no dark mode: `data-theme="light"` on every page keeps GDS light on a device set to dark.
 
 **View as someone.** An OEF admin can see Digital Service as another person sees it, without their password: **View as someone** on the home, then **View as** on a person. Read only, for 30 minutes, and each view is recorded (`view_as` in the shell's database). Every page shows a banner with **Stop viewing**. Apps that use the SDK's `getViewer()` show that person's data and refuse to save; the shell API refuses App Registry changes until the admin stops viewing.
 

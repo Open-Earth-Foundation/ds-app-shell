@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: sign in to Digital Service</title>
+<!--
+  A mockup for the identity service's pages (proposal 7 in docs/identity-proposals-for-cephas.md).
+  Not code to copy: the identity service would build these with its own GDS components.
+  Colours and type repeat GDS 0.1.2's light tokens, the look the shell uses today.
+  Open it in a browser; ?step=password | code | forgot | signup shows each screen.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --surface-base: #fcfcfc;
+    --surface-subtle: #f9f9f9;
+    --surface-muted: #f0f0f0;
+    --border-subtle: #d9d9d9;
+    --border-default: #cecece;
+    --text-primary: #202020;
+    --text-secondary: #646464;
+    --text-tertiary: #8d8d8d;
+    --link: #0d74ce;
+    --focus: #0090ff;
+    --font: ui-sans-serif, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--surface-base); color: var(--text-primary); font: 400 1rem/1.5 var(--font); }
+  a { color: var(--link); }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 24px; border-bottom: 1px solid var(--border-subtle); }
+  .lockup { display: flex; align-items: center; gap: 12px; }
+  .mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--text-primary); color: var(--surface-base); }
+  .mark svg { width: 18px; height: 18px; }
+  .lockup b { display: block; font: 600 1rem/1.25 var(--font); }
+  .lockup span { font: 400 .75rem/1.5 var(--font); color: var(--text-secondary); }
+  header nav a { color: var(--text-secondary); text-decoration: none; font-size: .9375rem; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); }
+  .story { display: grid; align-content: center; gap: 24px; padding: 64px; background: var(--surface-subtle); border-right: 1px solid var(--border-subtle); }
+  .story h2 { margin: 0; font: 600 clamp(2rem, 4vw, 3rem)/1.1 var(--font); letter-spacing: -0.02em; }
+  .story p { margin: 0; max-width: 34rem; color: var(--text-secondary); font-size: 1.125rem; }
+  .steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .steps li { padding: 4px 12px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-base); font-size: .875rem; }
+
+  .panel { display: grid; align-content: center; padding: 48px 40px; }
+  .card { display: grid; gap: 20px; }
+  .card h1 { margin: 0; font: 600 1.75rem/1.2 var(--font); letter-spacing: -0.01em; }
+  .lead { margin: -8px 0 0; color: var(--text-secondary); }
+  form { display: grid; gap: 16px; }
+  .field { display: grid; gap: 6px; }
+  .field-top { display: flex; justify-content: space-between; align-items: baseline; }
+  label { font-weight: 500; font-size: .9375rem; }
+  .field-top a { font-size: .875rem; }
+  input { height: 44px; padding: 0 14px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--surface-base); color: var(--text-primary); font: inherit; }
+  input.code { font: 600 1.5rem/1 var(--font); letter-spacing: .5em; text-align: center; }
+  .hint { margin: 0; font-size: .8125rem; color: var(--text-secondary); }
+  button { height: 44px; border: 0; border-radius: 8px; background: var(--text-primary); color: var(--surface-base); font: 600 1rem/1 var(--font); cursor: pointer; }
+  .alt { margin: 0; text-align: center; color: var(--text-secondary); font-size: .9375rem; }
+  .divider { height: 1px; background: var(--border-subtle); }
+  .provider { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-subtle); font-size: .8125rem; color: var(--text-secondary); }
+  .provider svg { flex: none; width: 18px; height: 18px; color: var(--text-primary); }
+  .provider b { color: var(--text-primary); font-weight: 600; }
+  .steps-done { display: flex; gap: 6px; }
+  .steps-done span { width: 24px; height: 4px; border-radius: 2px; background: var(--border-default); }
+  .steps-done span.on { background: var(--text-primary); }
+
+  footer { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 16px 24px; border-top: 1px solid var(--border-subtle); color: var(--text-tertiary); font-size: .8125rem; }
+  footer nav { display: flex; gap: 16px; }
+  footer a { color: var(--text-secondary); text-decoration: none; }
+
+  .screen { display: none; }
+  .screen.on { display: grid; }
+
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .story { padding: 32px 24px; border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+    .story p, .steps { display: none; }
+    .panel { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="lockup">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/></svg></span>
+    <span><b>Digital Service</b><span>for city climate teams</span></span>
+  </span>
+  <nav aria-label="Help"><a href="#">Help</a></nav>
+</header>
+
+<main>
+  <section class="story" aria-label="About Digital Service">
+    <h2>Easy to use.<br>Easy to trust.</h2>
+    <p>One account for every Digital Service app: your inventory, your plan, your report.</p>
+    <ul class="steps" aria-label="The steps of the journey">
+      <li>Plan</li><li>Implement</li><li>Monitor</li><li>Report</li><li>Across the journey</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <!-- 1. Email and password. The code comes after, and only for accounts that use an authenticator. -->
+    <div class="card screen" id="password">
+      <h1>Sign in to Digital Service</h1>
+      <p class="lead">Use the email and password of your Digital Service account.</p>
+      <form onsubmit="return false">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="username" value="elena.vidal@example.org">
+        </div>
+        <div class="field">
+          <div class="field-top"><label for="password-input">Password</label><a href="?step=forgot">Forgot password?</a></div>
+          <input id="password-input" type="password" autocomplete="current-password" value="example-password">
+        </div>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="alt">New to Digital Service? <a href="?step=signup">Create an account</a></p>
+      <div class="divider"></div>
+      <p class="provider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Accounts are kept by <b>OpenEarth Identity</b>, the sign-in service of the Digital Service apps.</span></p>
+    </div>
+
+    <!-- 2. Only when the account has two-factor authentication. -->
+    <div class="card screen" id="code">
+      <div class="steps-done" aria-hidden="true"><span class="on"></span><span class="on"></span></div>
+      <h1>Enter your code</h1>
+      <p class="lead">Open your authenticator app and enter the 6-digit code for Digital Service.</p>
+      <form onsubmit="return false">
+        <div class="field">
+          <label for="code-input">Code</label>
+          <input id="code-input" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="482 913">
+        </div>
+        <button type="submit">Continue</button>
+      </form>
+      <p class="alt"><a href="#">Use a recovery code instead</a> · <a href="?step=password">Use another account</a></p>
+    </div>
+
+    <!-- Forgot password -->
+    <div class="card screen" id="forgot">
+      <h1>Reset your password</h1>
+      <p class="lead">Enter your email. If it has a Digital Service account, we send a link to set a new password.</p>
+      <form onsubmit="return false">
+        <div class="field">
+          <label for="forgot-email">Email</label>
+          <input id="forgot-email" type="email" autocomplete="username">
+        </div>
+        <button type="submit">Send the link</button>
+      </form>
+      <p class="alt"><a href="?step=password">Back to sign in</a></p>
+    </div>
+
+    <!-- Create an account -->
+    <div class="card screen" id="signup">
+      <h1>Create your account</h1>
+      <p class="lead">One account for every Digital Service app. We email you a link to confirm your address.</p>
+      <form onsubmit="return false">
+        <div class="field"><label for="name">Name</label><input id="name" autocomplete="name"></div>
+        <div class="field"><label for="signup-email">Email</label><input id="signup-email" type="email" autocomplete="email"></div>
+        <div class="field">
+          <label for="new-password">Password</label>
+          <input id="new-password" type="password" autocomplete="new-password" aria-describedby="password-hint">
+          <p class="hint" id="password-hint">At least 15 characters, or 8 if you add an authenticator. [confirm the rule with Cephas]</p>
+        </div>
+        <button type="submit">Create account</button>
+      </form>
+      <p class="alt">Already have an account? <a href="?step=password">Sign in</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Secured by OpenEarth Identity</span>
+  <nav aria-label="Legal"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Accessibility</a></nav>
+</footer>
+
+<script>
+  const step = new URLSearchParams(location.search).get('step') || 'password';
+  (document.getElementById(step) || document.getElementById('password')).classList.add('on');
+</script>
+</body>
+</html>
