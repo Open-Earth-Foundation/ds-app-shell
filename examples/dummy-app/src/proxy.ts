@@ -5,10 +5,10 @@ import { ds } from "@/lib/ds";
 export default function proxy(request: NextRequest) {
   // /api/records/* is for the data warehouse, which sends a key, not a person's session.
   return ds.proxy(request, {
-    isProtected: (path) => !/^\/(auth|\.well-known|api|_next|favicon)/.test(path),
+    isProtected: (path) => !/^\/(auth|\.well-known|api|_next|favicon|icon)/.test(path),
   });
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"],
 };

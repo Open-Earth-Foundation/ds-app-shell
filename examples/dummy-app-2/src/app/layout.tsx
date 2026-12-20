@@ -1,4 +1,4 @@
-import { dsThemeScript, fetchDsCatalogue } from "@open-earth-foundation/ds-app-sdk";
+import { fetchDsCatalogue } from "@open-earth-foundation/ds-app-sdk";
 import { DsTopBar } from "@open-earth-foundation/ds-app-sdk/react";
 import type { Metadata } from "next";
 import "@open-earth-foundation/gds-tokens/css";
@@ -17,11 +17,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The viewer is the signed-in person, or the person an OEF admin is viewing as.
   const [viewer, apps] = await Promise.all([ds.getViewer(), fetchDsCatalogue(process.env.DS_SHELL_API_URL)]);
   return (
-    // The theme script applies the light or dark choice before the page paints.
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: dsThemeScript }} />
-      </head>
+    // Light only, like GDS 1.0: GDS follows the device's dark setting unless data-theme says light.
+    <html lang="en" data-theme="light">
       <body>
         <a className="skip-link" href="#main">
           Skip to content

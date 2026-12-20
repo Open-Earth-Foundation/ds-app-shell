@@ -152,6 +152,10 @@ a.button-link {
   gap: var(--gds-space-gap-md);
 }
 
+.stack > p {
+  margin: 0;
+}
+
 /* The sector figures of a draft inventory */
 .figures {
   display: grid;
@@ -168,4 +172,195 @@ a.button-link {
 /* A live region that takes no room in the page's grid while it is empty */
 .live {
   display: contents;
+}
+
+/* ---- The Dummy app's showcase layout. Tokens only: GDS 1.0 is a token change. ---- */
+
+.page-top {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+}
+
+/* "Example data" as one discreet line, not an alert */
+.example-note {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.tab-panel {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+  padding-top: var(--gds-space-gap-sm);
+}
+
+.section-title {
+  margin: 0;
+  font: var(--gds-type-display-sm);
+}
+
+.panel-intro {
+  max-width: var(--gds-size-reading-width);
+}
+
+.stack-lg {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+}
+
+.card-note {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.key-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--gds-space-gap-lg);
+}
+
+/* Two cards side by side when there is room (charts, sources), one under the other below that */
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr));
+  gap: var(--gds-space-gap-lg);
+  align-items: start;
+}
+
+.chart-grid > * {
+  min-width: 0;
+}
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: var(--gds-space-gap-lg);
+  align-items: start;
+}
+
+.figure-line {
+  margin: 0;
+  font: var(--gds-type-text-lg);
+}
+
+.figure-line strong {
+  font: var(--gds-type-display-sm);
+}
+
+/* A <div> around a dt and its dd keeps the two-column grid of .facts */
+.facts__row {
+  display: contents;
+}
+
+/* The buttons that open each sector's details, under the figures */
+.sector-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm) var(--gds-space-gap-md);
+}
+
+.sector-links__label {
+  font: var(--gds-type-label-md);
+}
+
+.actions--form {
+  align-items: center;
+}
+
+/* The figures a Dialog is about to lock */
+.summary {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  margin: 0;
+}
+
+.summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-md);
+}
+
+.summary dt {
+  color: var(--gds-color-text-secondary);
+}
+
+.summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary__total {
+  padding-top: var(--gds-space-gap-xs);
+  border-top: var(--gds-border-default) solid var(--gds-color-border-subtle);
+  font: var(--gds-type-label-md);
+}
+
+.total-row td {
+  font-weight: var(--gds-type-label-md-font-weight);
+}
+
+/* A row with a button lines its text up with the button */
+tr:has(> .cell-action) > td {
+  vertical-align: middle;
+}
+
+.cell-action {
+  width: 1%;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.cell-note {
+  color: var(--gds-color-text-secondary);
+}
+
+.drawer-heading {
+  margin: 0;
+  font: var(--gds-type-label-md);
+}
+
+.source-row {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.source-row__label {
+  margin: 0;
+  font: var(--gds-type-label-md);
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: var(--gds-space-gap-lg);
+  align-items: start;
+}
+
+.settings__summary {
+  margin: 0;
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border-radius: var(--gds-radius-control);
+  background: var(--gds-color-surface-subtle);
+  font: var(--gds-type-text-sm);
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: var(--gds-space-gap-xs);
+  font: var(--gds-type-label-md);
 }

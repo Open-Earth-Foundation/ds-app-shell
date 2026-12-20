@@ -6,6 +6,8 @@ import { ds } from "@/lib/ds";
 import { EXAMPLE_CITY, EXAMPLE_FIGURES, EXAMPLE_YEAR, SECTORS } from "@/lib/example";
 import { notifyWarehouse } from "@/lib/records";
 
+// Every outcome opens the Inventory tab (?tab=inventory), where the person was working.
+
 /** The signed-in person, or nothing: signed out, or an OEF admin viewing as someone (read only). */
 async function writer() {
   const viewer = await ds.getViewer();
@@ -22,7 +24,7 @@ export async function startExample(): Promise<void> {
     EXAMPLE_YEAR,
     SECTORS.map((sector) => ({ ...sector, emissions: figures[sector.code] })),
   );
-  redirect("/?done=started");
+  redirect("/?tab=inventory&done=started");
 }
 
 /** The figures from the form: whole tonnes, 0 or more. Null if one isn't. */
@@ -40,18 +42,18 @@ export async function saveInventory(formData: FormData): Promise<void> {
   const user = await writer();
   if (!user) redirect("/");
   const figures = figuresFrom(formData);
-  if (!figures) redirect("/?error=figures");
+  if (!figures) redirect("/?tab=inventory&error=figures");
   const saved = await saveDraft(user.sub, String(formData.get("id") ?? ""), figures);
-  redirect(saved ? "/?done=saved" : "/?error=locked");
+  redirect(saved ? "/?tab=inventory&done=saved" : "/?tab=inventory&error=locked");
 }
 
 export async function makeReady(formData: FormData): Promise<void> {
   const user = await writer();
   if (!user) redirect("/");
   const figures = figuresFrom(formData);
-  if (!figures) redirect("/?error=figures");
+  if (!figures) redirect("/?tab=inventory&error=figures");
   const ready = await markReady(user.sub, String(formData.get("id") ?? ""), figures);
-  if (!ready) redirect("/?error=locked");
+  if (!ready) redirect("/?tab=inventory&error=locked");
   await notifyWarehouse();
-  redirect("/?done=ready");
+  redirect("/?tab=inventory&done=ready");
 }
