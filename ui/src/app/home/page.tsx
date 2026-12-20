@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Alert, Badge, Button } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
-import { getMe, groupByStage, listApps, type ShellApp, type Stage, stageHeading } from "@/lib/api";
+import { getMe, groupByStage, listApps, pageViewer, type ShellApp, type Stage, stageHeading } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import styles from "./home.module.css";
 
@@ -57,18 +57,24 @@ async function Home() {
   const session = await ds.getSession();
   if (!session) redirect("/");
   const [apps, me] = await Promise.all([listApps().catch(() => null), getMe(session.accessToken).catch(() => null)]);
-  const firstName = (session.user.name ?? "").split(" ")[0];
+  const viewer = pageViewer(me, session.user);
+  const firstName = (viewer.user.name ?? "").split(" ")[0];
 
   return (
     <>
-      <ShellTopBar session={session} apps={apps ?? []} />
+      <ShellTopBar viewer={viewer} apps={apps ?? []} />
       <main id="main" className="page">
         <div className="page-head page-head__row">
           <h1>{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
-          {me?.isAdmin ? (
-            <Button variant="secondary" nativeButton={false} render={<a href="/admin/apps" className="button-link" />}>
-              Manage apps
-            </Button>
+          {viewer.isAdmin ? (
+            <div className={styles.adminActions}>
+              <Button variant="secondary" nativeButton={false} render={<a href="/admin/apps" className="button-link" role="link" />}>
+                Manage apps
+              </Button>
+              <Button variant="secondary" nativeButton={false} render={<a href="/admin/people" className="button-link" role="link" />}>
+                View as someone
+              </Button>
+            </div>
           ) : null}
         </div>
         <section className={styles.section} aria-labelledby="all-apps">

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { ApiError, installApp, removeApp, setAppStatus } from "@/lib/api";
 import { ds } from "@/lib/ds";
 
@@ -59,20 +60,27 @@ export async function updateApp(_previous: ActionState, formData: FormData): Pro
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? id);
   const intent = String(formData.get("intent") ?? "");
-  try {
-    const token = await accessToken();
-    if (intent === "remove") {
-      await removeApp(token, id);
-      refreshPages();
-      return { ok: true, message: `${name} is removed.` };
+
+  if (intent === "remove") {
+    try {
+      await removeApp(await accessToken(), id);
+    } catch (error) {
+      return failed(error);
     }
-    if (intent === "live" || intent === "in-design") {
-      await setAppStatus(token, id, intent);
-      refreshPages();
-      return { ok: true, message: intent === "live" ? `${name} is live.` : `${name} is in design.` };
-    }
-    return { ok: false, message: "Unknown action." };
-  } catch (error) {
-    return failed(error);
+    refreshPages();
+    // The removed app's row is gone, and its message with it: say it at the top of the page.
+    redirect(`/admin/apps?removed=${encodeURIComponent(name)}`);
   }
+
+  if (intent === "live" || intent === "in-design") {
+    try {
+      await setAppStatus(await accessToken(), id, intent);
+    } catch (error) {
+      return failed(error);
+    }
+    refreshPages();
+    return { ok: true, message: intent === "live" ? `${name} is live.` : `${name} is in design.` };
+  }
+
+  return { ok: false, message: "Unknown action." };
 }

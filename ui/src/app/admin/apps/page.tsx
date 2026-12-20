@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
-import { getMe, listApps } from "@/lib/api";
+import { getMe, listApps, pageViewer } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import styles from "./admin.module.css";
 import { AppActions } from "./AppActions";
@@ -21,22 +21,28 @@ import { RegisterForm } from "./RegisterForm";
 
 export const metadata: Metadata = { title: "Apps" };
 
-export default function AdminAppsPage() {
+export default function AdminAppsPage({ searchParams }: PageProps<"/admin/apps">) {
   return (
     <Suspense fallback={<p className="loading">Loading the apps…</p>}>
-      <AdminApps />
+      <AdminApps searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function AdminApps() {
+async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/apps">["searchParams"] }) {
   const session = await ds.getSession();
   if (!session) redirect("/");
-  const [apps, me] = await Promise.all([listApps().catch(() => null), getMe(session.accessToken).catch(() => null)]);
+  const [apps, me, query] = await Promise.all([
+    listApps().catch(() => null),
+    getMe(session.accessToken).catch(() => null),
+    searchParams,
+  ]);
+  const removed = typeof query.removed === "string" ? query.removed : null;
+  const viewer = pageViewer(me, session.user);
 
   return (
     <>
-      <ShellTopBar session={session} apps={apps ?? []} />
+      <ShellTopBar viewer={viewer} apps={apps ?? []} />
       <main id="main" className="page">
         <div className="page-head">
           <a className={styles.back} href="/home">
@@ -45,12 +51,21 @@ async function AdminApps() {
           <h1>Apps</h1>
           <p>The apps of Digital Service, as everyone sees them on their home and in the apps menu.</p>
         </div>
-        {!me?.isAdmin ? (
-          <Alert kind="info" title="Only OEF admins can manage apps">
-            Ask an OEF admin to add or change an app.
-          </Alert>
+        {!viewer.isAdmin ? (
+          viewer.actor ? (
+            <Alert kind="info" title="You are viewing as someone, which is read only">
+              Stop viewing to manage apps.
+            </Alert>
+          ) : (
+            <Alert kind="info" title="Only OEF admins can manage apps">
+              Ask an OEF admin to add or change an app.
+            </Alert>
+          )
         ) : (
           <>
+            {removed ? (
+              <Alert kind="good" title={`${removed} is removed. It is no longer on the home.`} />
+            ) : null}
             <RegisterForm />
             {apps ? (
               <section className={styles.list} aria-labelledby="installed-heading">

@@ -95,3 +95,9 @@ a.app:hover .go {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.adminActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-sm);
+}

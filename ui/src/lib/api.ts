@@ -27,12 +27,54 @@ export interface ShellApp {
   updatedAt: string;
 }
 
+export interface ViewingAs {
+  sub: string;
+  email: string | null;
+  name: string | null;
+  isAdmin: boolean;
+  startedAt: string;
+  endsAt: string;
+}
+
 export interface Me {
   sub: string;
   email: string | null;
   name: string | null;
   isAdmin: boolean;
   devFake: boolean;
+  /** Set while this OEF admin views Digital Service as someone, read only. */
+  viewingAs: ViewingAs | null;
+}
+
+/** Someone who has used Digital Service (GET /people, OEF admins only). */
+export interface Person {
+  sub: string;
+  email: string | null;
+  name: string | null;
+  isAdmin: boolean;
+  lastSeenAt: string;
+}
+
+/**
+ * Who a shell page is for: the signed-in person, or, while an OEF admin views
+ * as someone, that someone (and the admin as `actor`).
+ */
+export interface PageViewer {
+  user: { name: string | null; email: string | null };
+  actor: { name: string | null; email: string | null } | null;
+  isAdmin: boolean;
+}
+
+export function pageViewer(me: Me | null, signedIn: { name: string | null; email: string | null }): PageViewer {
+  if (me?.viewingAs) {
+    return {
+      user: { name: me.viewingAs.name, email: me.viewingAs.email },
+      actor: { name: me.name, email: me.email },
+      // Viewing is read only, so no admin powers, even when viewing as an admin.
+      isAdmin: false,
+    };
+  }
+  return { user: { name: me?.name ?? signedIn.name, email: me?.email ?? signedIn.email }, actor: null, isAdmin: Boolean(me?.isAdmin) };
 }
 
 export const STAGES: Stage[] = ['Plan', 'Implement', 'Monitor', 'Report', 'Across the journey'];
@@ -81,6 +123,18 @@ export function listApps(): Promise<ShellApp[]> {
 
 export function getMe(token: string): Promise<Me> {
   return call<Me>('/me', { token });
+}
+
+export function listPeople(token: string): Promise<Person[]> {
+  return call<Person[]>('/people', { token });
+}
+
+export function startViewAs(token: string, sub: string): Promise<ViewingAs> {
+  return call<ViewingAs>('/me/view-as', { method: 'POST', token, body: JSON.stringify({ sub }) });
+}
+
+export function stopViewAs(token: string): Promise<void> {
+  return call<void>('/me/view-as', { method: 'DELETE', token });
 }
 
 export function installApp(token: string, manifestUrl: string): Promise<ShellApp> {

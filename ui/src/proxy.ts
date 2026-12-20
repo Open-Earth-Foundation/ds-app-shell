@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ds } from '@/lib/ds';
 
 const isProtected = (pathname: string) =>
-  pathname === '/home' || pathname.startsWith('/home/') || pathname === '/admin' || pathname.startsWith('/admin/');
+  ['/home', '/admin', '/view-as'].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
 /** Keeps the access token fresh; signed-out visits to the home go to the landing page. */
 export default function proxy(request: NextRequest) {
