@@ -49,7 +49,7 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     }
     await expect(main(page).getByText('Inventory', { exact: true })).toBeVisible();
     await expect(main(page).getByRole('link', { name: /Inventory/ })).toHaveCount(0);
-    await expect(warehouse(page).getByText('Nothing yet.')).toBeVisible();
+    await expect(warehouse(page)).toHaveCount(0); // nothing Ready to Report yet: no warehouse block
     await expect(page.getByRole('link', { name: 'Manage apps' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'View as someone' })).toBeVisible();
     await page.getByRole('button', { name: 'Digital Service apps' }).click();
@@ -57,12 +57,13 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.getByRole('button', { name: 'Switch to light mode' }).click();
+    // Light only, like GDS 1.0, even on a device set to dark.
+    await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const surface = () =>
+      page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gds-color-surface-base').trim());
+    expect(await surface()).not.toBe('#111111');
+    await page.emulateMedia({ colorScheme: 'light' });
   });
 
   await test.step('3. Dummy app: signed in already, an inventory made Ready to Report', async () => {
@@ -80,6 +81,8 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await expect(page.getByLabel('Waste')).toHaveValue('190000');
 
     await page.getByRole('button', { name: 'Mark Ready to Report' }).click();
+    // The app asks first: Ready to Report locks the inventory.
+    await page.getByRole('dialog', { name: 'Mark Riverton 2026 inventory Ready to Report?' }).getByRole('button', { name: 'Mark Ready to Report' }).click();
     await expect(page.getByText('Riverton 2026 inventory is Ready to Report')).toBeVisible();
     await expect(page.getByText('the data warehouse has it')).toBeVisible();
     await expect(page.getByLabel('Waste')).toHaveCount(0);
@@ -153,7 +156,8 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await expect(page.getByRole('status').filter({ hasText: 'Elena Vidal' })).toBeVisible();
     await expect(main(page).getByText('is viewing as Elena Vidal, read only')).toBeVisible();
     await expect(main(page).getByRole('heading', { name: 'Riverton 2025 inventory' })).toBeVisible();
-    await expect(main(page).getByRole('button')).toHaveCount(0);
+    // Read only: nothing that changes data (buttons that only show things, like Chart or Table, stay).
+    await expect(main(page).getByRole('button', { name: /Start with the example inventory|Save draft|Mark Ready to Report/ })).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Stop viewing' }).click();
     await expect(page).toHaveURL(`${SHELL}/home`);

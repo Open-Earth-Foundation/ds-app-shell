@@ -48,6 +48,7 @@ test('screenshots of the walkthrough', async ({ page }) => {
   await page.screenshot({ path: out('5-dummy-app-draft'), fullPage: true });
 
   await page.getByRole('button', { name: 'Mark Ready to Report' }).click();
+  await page.getByRole('dialog', { name: 'Mark Riverton 2026 inventory Ready to Report?' }).getByRole('button', { name: 'Mark Ready to Report' }).click();
   await expect(page.getByText('Riverton 2026 inventory is Ready to Report')).toBeVisible();
   await page.screenshot({ path: out('6-dummy-app-ready-to-report'), fullPage: true });
 
@@ -81,15 +82,14 @@ test('screenshots of the walkthrough', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Stop viewing' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, OEF');
-  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-  await page.screenshot({ path: out('13-home-dark') });
-  await page.getByRole('button', { name: 'Switch to light mode' }).click();
 
   await page.goto('/developers');
-  await page.screenshot({ path: out('14-for-app-teams') });
+  await page.screenshot({ path: out('13-for-app-teams') });
 
   await page.goto('/home');
   await page.getByRole('button', { name: /account/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Signing you out of Digital Service' })).toBeVisible();
+  await page.screenshot({ path: out('14-signing-out') });
   await expect(page).toHaveURL('http://localhost:3000/', { timeout: 20_000 });
 });
