@@ -1,8 +1,10 @@
-import { DsAppTile, DsIcon } from "@open-earth-foundation/ds-app-sdk/react";
+import { DsAppTile } from "@open-earth-foundation/ds-app-sdk/react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Alert, Badge } from "@/components/gds";
 import { groupByStage, listApps, type ShellApp, type Stage, stageHeading } from "@/lib/api";
 import styles from "./page.module.css";
+import { Lockup, PublicHeader, SIGN_IN, Soon } from "./PublicHeader";
 
 // The landing page: Prototype Lab landing v1 (Michael Reuss's v3.3 landing,
 // rebuilt on GDS). The words are the lab's.
@@ -13,47 +15,15 @@ const FIELDS: Record<Stage, string> = {
   Monitor: "Track your progress and show to the world.",
   Report: "Report on your climate action progress.",
   "Across the journey": "Guidance for every step.",
+  Other: "Apps that don’t belong to one step of the journey.",
 };
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
-const SIGN_IN = "/auth/login?returnTo=%2Fhome";
-
-function Lockup({ sub = true }: { sub?: boolean }) {
-  return (
-    <span className={styles.lockup}>
-      <span className="ds-tile ds-tile--mark" aria-hidden="true">
-        <DsIcon name="leaf" />
-      </span>
-      <span className={styles.lockupText}>
-        <b>Digital Service</b>
-        {sub ? <span>for city climate teams</span> : null}
-      </span>
-    </span>
-  );
-}
-
-function Soon({ children }: { children: string }) {
-  return (
-    <span className={styles.soon} aria-disabled="true" title="Coming soon">
-      {children}
-    </span>
-  );
-}
-
 export default function Landing() {
   return (
     <div className={styles.landing}>
-      <header className={styles.top}>
-        <Lockup />
-        <nav className={styles.nav} aria-label="Digital Service">
-          <Soon>Contact</Soon>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load, never a prefetch */}
-          <a className={styles.signIn} href={SIGN_IN}>
-            Sign in
-          </a>
-        </nav>
-      </header>
+      <PublicHeader home />
       <main id="main">
         <Suspense fallback={<Hero count={null} />}>
           <LandingContent />
@@ -79,7 +49,7 @@ function Hero({ count }: { count: number | null }) {
         on your city’s climate action is easy to do and easy to trust.
       </p>
       <div>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load, never a prefetch */}
+        {/* A route handler: a plain link, so a full page load and never a prefetch. */}
         <a className={styles.cta} href={SIGN_IN}>
           Sign in
         </a>
@@ -90,7 +60,8 @@ function Hero({ count }: { count: number | null }) {
 
 function Field({ stage, apps }: { stage: Stage; apps: ShellApp[] }) {
   return (
-    <div className={styles.field}>
+    // Other isn't a step of the journey: a band under the five steps, not a sixth column.
+    <div className={stage === "Other" ? `${styles.field} ${styles.fieldWide}` : styles.field}>
       <h2>{stageHeading(stage)}</h2>
       <p>{FIELDS[stage]}</p>
       <ul className={styles.apps}>
@@ -131,7 +102,8 @@ async function LandingContent() {
 
   return (
     <>
-      <Hero count={apps ? apps.length : null} />
+      {/* The journey's apps; the Other step (example apps) isn't counted. */}
+      <Hero count={apps ? apps.filter((app) => app.stage !== "Other").length : null} />
       {apps ? (
         <section className={styles.fields} aria-label="The apps, by step of the journey">
           {groupByStage(apps).map(({ stage, apps: list }) => (
@@ -167,6 +139,29 @@ async function LandingContent() {
           ))}
         </ol>
       </section>
+      <section className={styles.join} aria-labelledby="join">
+        <div className={styles.howHead}>
+          <p className="kicker">For app teams</p>
+          <h2 id="join">Be part of Digital Service</h2>
+          <p>Each app in Digital Service is its own web app, built by its own team. These are the rules every app follows.</p>
+        </div>
+        <ul className={styles.rules}>
+          {[
+            ["Sign in with Digital Service", "People use one Digital Service account in every app. No app asks for a password of its own."],
+            ["Say who the app is", "A manifest at /.well-known/ds-app.json gives its name, its step of the journey and its address."],
+            ["Look like Digital Service", "The Digital Service top bar and GDS, the design system, so every app feels like one service."],
+            ["Keep its own data", "Each app has its own database. What other apps need goes to the data warehouse, as a contract says."],
+          ].map(([title, text]) => (
+            <li key={title} className={styles.rule}>
+              <b>{title}</b>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.joinMore}>
+          <Link href="/developers">How to build an app for Digital Service</Link>
+        </p>
+      </section>
       <footer className={styles.foot}>
         <div className={styles.footRow}>
           <Lockup sub={false} />
@@ -174,6 +169,9 @@ async function LandingContent() {
             <Soon>Contact</Soon>
             <Soon>Methodology</Soon>
             <Soon>About</Soon>
+            <Link className={styles.signIn} href="/developers">
+              For app teams
+            </Link>
           </nav>
         </div>
         <p>

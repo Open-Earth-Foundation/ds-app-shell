@@ -1,0 +1,66 @@
+/* For app teams (/developers). GDS tokens only. */
+.page {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--gds-space-16) var(--gds-space-inset-lg);
+  display: grid;
+  gap: var(--gds-space-gap-xl);
+  align-content: start;
+}
+
+.head {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+.head h1 {
+  margin: 0;
+  font: var(--gds-type-display-lg);
+}
+
+.head > p:not(:global(.kicker)) {
+  margin: 0;
+  color: var(--gds-color-text-secondary);
+}
+
+.steps {
+  display: grid;
+  gap: var(--gds-space-gap-xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  padding-top: var(--gds-space-gap-lg);
+  border-top: 1px solid var(--gds-color-border-subtle);
+}
+
+.step h2 {
+  margin: 0;
+  font: var(--gds-type-display-sm);
+}
+
+.step p {
+  margin: 0;
+  color: var(--gds-color-text-secondary);
+}
+
+.number {
+  color: var(--gds-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  margin: 0;
+  padding: var(--gds-space-inset-md);
+  overflow-x: auto;
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-muted);
+  font: var(--gds-type-text-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
