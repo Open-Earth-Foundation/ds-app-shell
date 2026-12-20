@@ -1,0 +1,276 @@
+/*
+ * The DS top bar and apps menu. Layout only, every value from GDS tokens
+ * (@open-earth-foundation/gds-tokens/css must be loaded first).
+ * Follows the Prototype Lab's frame v2.
+ */
+.ds-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--gds-z-sticky);
+  height: var(--gds-size-layout-topbar);
+  min-height: var(--gds-size-layout-topbar);
+}
+
+.ds-lockup {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+  min-width: 0;
+  color: var(--gds-color-text-primary);
+  text-decoration: none;
+  border-radius: var(--gds-radius-control);
+}
+
+.ds-lockup__text {
+  display: grid;
+  min-width: 0;
+}
+
+.ds-lockup__text b {
+  font: var(--gds-type-display-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-lockup__text span {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-secondary);
+  white-space: nowrap;
+}
+
+.ds-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--gds-size-control-lg);
+  height: var(--gds-size-control-lg);
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-control);
+  background: var(--gds-color-surface-base);
+  color: var(--gds-color-text-primary);
+  font: var(--gds-type-label-sm);
+  font-weight: var(--gds-font-weight-bold);
+}
+
+.ds-tile svg {
+  width: var(--gds-size-icon-md);
+  height: var(--gds-size-icon-md);
+}
+
+.ds-tile--mark {
+  width: var(--gds-size-control-sm);
+  height: var(--gds-size-control-sm);
+  border-color: var(--gds-color-surface-inverse);
+  background: var(--gds-color-surface-inverse);
+  color: var(--gds-color-text-inverse);
+}
+
+.ds-tile--mark svg {
+  width: var(--gds-size-icon-sm);
+  height: var(--gds-size-icon-sm);
+}
+
+/* Account */
+.ds-account {
+  position: relative;
+}
+
+.ds-avatar {
+  display: grid;
+  place-items: center;
+  width: var(--gds-size-touch-target);
+  height: var(--gds-size-touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-surface-muted);
+  color: var(--gds-color-text-primary);
+  font: var(--gds-type-label-sm);
+  cursor: pointer;
+}
+
+.ds-avatar:hover {
+  background: var(--gds-color-surface-emphasized);
+}
+
+.ds-account__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--gds-space-2));
+  z-index: var(--gds-z-popover);
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  min-width: calc(var(--gds-size-layout-topbar) * 4.5);
+  max-width: min(90vw, calc(var(--gds-size-layout-topbar) * 6));
+  padding: var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+  box-shadow: var(--gds-elevation-overlay);
+}
+
+.ds-account__panel[hidden] {
+  display: none;
+}
+
+.ds-account__name,
+.ds-account__email {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-account__name {
+  font: var(--gds-type-label-md);
+}
+
+.ds-account__email {
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.ds-account form {
+  margin-top: var(--gds-space-gap-sm);
+}
+
+/* The nine-square button */
+.ds-waffle {
+  display: grid;
+  grid-template-columns: repeat(3, var(--gds-space-2));
+  place-content: center;
+  gap: var(--gds-space-1);
+  width: var(--gds-size-touch-target);
+  height: var(--gds-size-touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--gds-radius-control);
+  background: none;
+  cursor: pointer;
+}
+
+.ds-waffle i {
+  width: var(--gds-space-2);
+  height: var(--gds-space-2);
+  border-radius: var(--gds-radius-1);
+  background: var(--gds-color-text-primary);
+}
+
+.ds-waffle:hover {
+  background: var(--gds-color-surface-muted);
+}
+
+.ds-lockup:focus-visible,
+.ds-avatar:focus-visible,
+.ds-waffle:focus-visible,
+.ds-menu__card:focus-visible,
+.ds-menu__home:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+}
+
+/* The apps menu, in the GDS drawer */
+.ds-menu {
+  width: min(calc(100% - var(--gds-space-inset-xl)), calc(var(--gds-size-layout-topbar) * 10));
+}
+
+.ds-menu__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gds-space-gap-md);
+  margin: 0 0 var(--gds-space-gap-lg);
+  padding: 0;
+  list-style: none;
+}
+
+.ds-menu__card {
+  display: grid;
+  gap: var(--gds-space-1);
+  align-content: start;
+  height: 100%;
+  padding: var(--gds-space-inset-sm);
+  border: 1px solid transparent;
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-subtle);
+  color: var(--gds-color-text-primary);
+  text-decoration: none;
+}
+
+a.ds-menu__card:hover,
+.ds-menu__card.is-current {
+  border-color: var(--gds-color-border-strong);
+}
+
+.ds-menu__card.is-current {
+  background: var(--gds-color-surface-base);
+}
+
+.ds-menu__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--gds-space-2);
+}
+
+.ds-menu__card b {
+  font: var(--gds-type-label-md);
+}
+
+.ds-menu__card > span:last-child {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-secondary);
+}
+
+.ds-menu__card.is-soon b {
+  color: var(--gds-color-text-secondary);
+}
+
+.ds-menu__empty {
+  margin: 0 0 var(--gds-space-gap-lg);
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.ds-menu__home {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+  padding-top: var(--gds-space-inset-sm);
+  border-top: 1px solid var(--gds-color-border-subtle);
+  color: var(--gds-color-text-primary);
+  text-decoration: none;
+}
+
+.ds-menu__home svg {
+  flex: none;
+  width: var(--gds-size-icon-md);
+  height: var(--gds-size-icon-md);
+}
+
+.ds-menu__home > span {
+  display: grid;
+  gap: var(--gds-space-1);
+  flex: 1;
+}
+
+.ds-menu__home b {
+  font: var(--gds-type-label-md);
+}
+
+.ds-menu__home > span > span {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-secondary);
+}
+
+a.ds-menu__home:hover b {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .ds-lockup__text span {
+    display: none;
+  }
+
+  .ds-menu__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

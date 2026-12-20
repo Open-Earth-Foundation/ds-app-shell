@@ -1,0 +1,236 @@
+/**
+ * Sign in with DS for Next.js (App Router, 16+). Four route handlers, a
+ * session reader for server components, and a proxy step that refreshes the
+ * access token and starts silent sign-in.
+ *
+ *   // lib/ds.ts
+ *   export const ds = createDsNext();            // reads the DS_* variables
+ *   // app/auth/[action]/route.ts
+ *   export const GET = ds.routeHandler; export const POST = ds.routeHandler;
+ *   // proxy.ts
+ *   export default (request: NextRequest) => ds.proxy(request);
+ *   // any server component
+ *   const session = await ds.getSession();
+ */
+import { cookies } from 'next/headers';
+import { type NextRequest, NextResponse } from 'next/server';
+import { createDsAuth, type DsAuth, type DsCookie, type DsSession, safeReturnTo } from './auth.js';
+import { type DsAuthConfig, dsAuthConfigFromEnv } from './config.js';
+import type { DsAppManifest } from './manifest.js';
+
+export interface DsNextOptions {
+  /** Defaults to the DS_* environment variables (see dsAuthConfigFromEnv). */
+  auth?: DsAuthConfig;
+  /**
+   * Where "Sign out" goes. For an app: the shell's address (DS_SHELL_URL),
+   * whose /auth/logout signs the person out of every app and of DS. Without
+   * it, the app ends the DS session itself.
+   */
+  shellUrl?: string;
+  /**
+   * For the shell only: the front-channel logout addresses of the apps, which
+   * the sign-out page loads so each app forgets its session too.
+   */
+  frontchannelLogoutUrls?: () => Promise<string[]>;
+  /** Where to go after signing out. Default "/". */
+  afterSignOutPath?: string;
+  /** Text on the sign-out page. Default "Signing you out of Digital Service". */
+  signingOutText?: string;
+}
+
+export interface DsProxyOptions {
+  /**
+   * Paths that need a session. Default: every path except /auth/*,
+   * /.well-known/*, /api/health and Next's own files.
+   */
+  isProtected?: (pathname: string) => boolean;
+  /**
+   * What to do on a protected path without a session.
+   * - "silent" (default, for apps): try silent sign-in once (prompt=none);
+   *   if the person has no DS session, let the page render, so it can offer
+   *   "Sign in".
+   * - a path (for the shell): redirect there, e.g. "/" for the landing page.
+   */
+  whenSignedOut?: 'silent' | string;
+}
+
+const PUBLIC_PREFIXES = ['/auth/', '/.well-known/', '/api/health', '/_next/', '/favicon'];
+
+const defaultIsProtected = (pathname: string) => !PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+function applyCookies(response: NextResponse, list: DsCookie[]): NextResponse {
+  for (const { name, value, options } of list) response.cookies.set(name, value, options);
+  return response;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+function htmlResponse(body: string, status = 200): NextResponse {
+  return new NextResponse(body, {
+    status,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+export function createDsNext(options: DsNextOptions = {}) {
+  let instance: DsAuth | null = null;
+  // Created on first use, so `next build` doesn't need the variables.
+  const auth = (): DsAuth => (instance ??= createDsAuth(options.auth ?? dsAuthConfigFromEnv()));
+  const shellUrl = options.shellUrl?.replace(/\/+$/, '');
+  const afterSignOutPath = options.afterSignOutPath ?? '/';
+
+  async function login(request: NextRequest): Promise<NextResponse> {
+    const params = request.nextUrl.searchParams;
+    const { url, cookies: set } = await auth().startSignIn({
+      returnTo: safeReturnTo(params.get('returnTo')),
+      silent: params.get('silent') === '1',
+    });
+    return applyCookies(NextResponse.redirect(url, 303), set);
+  }
+
+  async function callback(request: NextRequest): Promise<NextResponse> {
+    const a = auth();
+    const result = await a.finishSignIn(request.nextUrl.searchParams, request.cookies.get(a.names.flow)?.value);
+    const appUrl = a.config.appUrl;
+    if (result.ok) return applyCookies(NextResponse.redirect(new URL(result.returnTo, appUrl), 303), result.cookies);
+    if (result.silent) {
+      // No DS session: back to the page, which offers "Sign in".
+      return applyCookies(NextResponse.redirect(new URL(result.returnTo, appUrl), 303), result.cookies);
+    }
+    const target = new URL('/', appUrl);
+    target.searchParams.set('signin', result.error === 'access_denied' ? 'cancelled' : 'failed');
+    return applyCookies(NextResponse.redirect(target, 303), result.cookies);
+  }
+
+  async function logout(): Promise<NextResponse> {
+    const a = auth();
+    const cleared = a.signOutCookies();
+    if (shellUrl && !options.frontchannelLogoutUrls) {
+      // An app: the shell signs the person out of everything.
+      return applyCookies(NextResponse.redirect(`${shellUrl}/auth/logout`, 303), cleared);
+    }
+    const endSession = await a.endSessionUrl(afterSignOutPath);
+    const frames = options.frontchannelLogoutUrls ? await options.frontchannelLogoutUrls().catch(() => []) : [];
+    if (frames.length === 0) return applyCookies(NextResponse.redirect(endSession, 303), cleared);
+    // The shell: load each app's front-channel logout in a hidden frame, then
+    // end the DS session. No script needed: the page moves on by itself.
+    const text = escapeHtml(options.signingOutText ?? 'Signing you out of Digital Service');
+    const next = escapeHtml(endSession);
+    const page = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="2;url=${next}"><title>${text}</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}iframe{display:none}</style>
+</head><body><main><p role="status">${text}…</p><p><a href="${next}">Continue</a></p></main>
+${frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria-hidden="true" tabindex="-1"></iframe>`).join('\n')}
+</body></html>`;
+    return applyCookies(htmlResponse(page), cleared);
+  }
+
+  /** Loaded in a hidden frame by the shell's sign-out page: forget this app's session. */
+  function frontchannelLogout(): NextResponse {
+    return applyCookies(htmlResponse('<!doctype html><title>Signed out</title>'), auth().signOutCookies());
+  }
+
+  /**
+   * One handler for app/auth/[action]/route.ts: login, callback, logout,
+   * frontchannel-logout. Export it as GET and POST.
+   */
+  async function routeHandler(request: NextRequest, context: { params: Promise<{ action: string }> }): Promise<Response> {
+    const { action } = await context.params;
+    switch (action) {
+      case 'login':
+        return login(request);
+      case 'callback':
+        return callback(request);
+      case 'logout':
+        return logout();
+      case 'frontchannel-logout':
+        return frontchannelLogout();
+      default:
+        return new NextResponse('Not found', { status: 404 });
+    }
+  }
+
+  /** The session for a server component, route handler or server action. Null when signed out. */
+  async function getSession(): Promise<DsSession | null> {
+    const a = auth();
+    const jar = await cookies();
+    const session = await a.readSession(jar.get(a.names.session)?.value);
+    // The proxy refreshes before this runs; an expired token here means it couldn't.
+    if (!session || a.needsRefresh(session, 0)) return null;
+    return session;
+  }
+
+  /** True when a silent sign-in failed in the last minute: show "Sign in" instead of trying again. */
+  async function silentSignInFailed(): Promise<boolean> {
+    const jar = await cookies();
+    return jar.has(auth().names.ssoNone);
+  }
+
+  /**
+   * Call from proxy.ts. Refreshes an access token that is about to expire,
+   * and on protected paths without a session, starts silent sign-in or
+   * redirects (see DsProxyOptions).
+   */
+  async function proxy(request: NextRequest, proxyOptions: DsProxyOptions = {}): Promise<NextResponse> {
+    const a = auth();
+    const { pathname, search } = request.nextUrl;
+    const isProtected = (proxyOptions.isProtected ?? defaultIsProtected)(pathname);
+    let session = await a.readSession(request.cookies.get(a.names.session)?.value);
+    const set: DsCookie[] = [];
+
+    if (session && a.needsRefresh(session)) {
+      const refreshed = await a.refresh(session);
+      if (refreshed) {
+        session = refreshed.session;
+        set.push(...refreshed.cookies);
+      } else {
+        session = null;
+        set.push(...a.signOutCookies());
+      }
+    }
+
+    if (!session && isProtected && request.method === 'GET') {
+      const whenSignedOut = proxyOptions.whenSignedOut ?? 'silent';
+      if (whenSignedOut !== 'silent') {
+        if (pathname !== whenSignedOut) {
+          return applyCookies(NextResponse.redirect(new URL(whenSignedOut, request.url)), set);
+        }
+      } else if (!request.cookies.has(a.names.ssoNone) && !request.nextUrl.searchParams.has('signin')) {
+        const login = new URL('/auth/login', request.url);
+        login.searchParams.set('silent', '1');
+        login.searchParams.set('returnTo', `${pathname}${search}`);
+        return applyCookies(NextResponse.redirect(login), set);
+      }
+    }
+
+    // Pass new cookies to this render as well as to the browser.
+    for (const { name, value } of set) request.cookies.set(name, value);
+    return applyCookies(NextResponse.next({ request: { headers: request.headers } }), set);
+  }
+
+  return { auth, routeHandler, getSession, silentSignInFailed, proxy };
+}
+
+export type DsNext = ReturnType<typeof createDsNext>;
+
+/** GET handler for app/.well-known/ds-app.json/route.ts. */
+export function manifestRoute(manifest: () => DsAppManifest) {
+  return function GET(): Response {
+    return Response.json(manifest(), { headers: { 'cache-control': 'no-store' } });
+  };
+}
+
+/** GET handler for app/api/health/route.ts. `check` throws when something the app needs is down. */
+export function healthRoute(check?: () => Promise<void>) {
+  return async function GET(): Promise<Response> {
+    try {
+      await check?.();
+      return Response.json({ status: 'ok' }, { headers: { 'cache-control': 'no-store' } });
+    } catch {
+      return Response.json({ status: 'down' }, { status: 503, headers: { 'cache-control': 'no-store' } });
+    }
+  };
+}

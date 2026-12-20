@@ -1,0 +1,60 @@
+{
+  "name": "@open-earth-foundation/ds-app-sdk",
+  "version": "0.1.0",
+  "description": "Seed of the Digital Service App SDK: Sign in with DS (OIDC + PKCE, silent SSO, refresh, logout), the app manifest, and the DS top bar. A proposal for CC-1186.",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "styles",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "import": "./dist/next.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./top-bar.css": "./styles/top-bar.css"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@open-earth-foundation/gds-react": "^0.1.2",
+    "next": ">=16",
+    "react": "^19"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "jose": "^6.3.1",
+    "openid-client": "^6.9.1"
+  },
+  "devDependencies": {
+    "@open-earth-foundation/gds-react": "^0.1.2",
+    "@open-earth-foundation/gds-tokens": "^0.1.2",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.2"
+  }
+}

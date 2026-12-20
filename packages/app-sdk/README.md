@@ -1,0 +1,74 @@
+# @open-earth-foundation/ds-app-sdk (seed)
+
+**A seed, written for Tati to take over or replace.** The App SDK is CC-1186. This package is the smallest version the App Shell v0 demo needed. It is here to show the shape and to be taken apart: keep what helps, change the rest. Nothing outside this repository depends on it yet.
+
+It gives a Digital Service app four things:
+
+1. **Sign in with DS**: OpenID Connect authorization code flow with PKCE (S256), state and nonce, against the identity service (core-identity-service). Each app is its own OAuth client.
+2. **Silent single sign-on**: an app first asks with `prompt=none`. If the person already signed in on the shell, they land in the app signed in, without seeing a page. If not, the app shows "Sign in".
+3. **Session, refresh and sign-out**: the tokens sit in an encrypted, HttpOnly cookie on the app's server (never in the browser's JavaScript). The access token is refreshed before it expires (refresh tokens rotate). "Sign out" goes through the shell, which signs the person out of every app, then ends the DS session.
+4. **The DS top bar**: the same bar in every app (lockup, avatar with "Sign out", the apps menu), built on `@open-earth-foundation/gds-react` and GDS tokens.
+
+## Entry points
+
+| Import | What | Runs |
+| --- | --- | --- |
+| `@open-earth-foundation/ds-app-sdk` | `createDsAuth` (framework-agnostic core on [openid-client](https://github.com/panva/openid-client) v6), `defineDsApp` (the `ds-app.json` manifest), `fetchDsCatalogue` | server |
+| `@open-earth-foundation/ds-app-sdk/next` | `createDsNext`: one route handler for `/auth/*`, `getSession()`, `proxy()`; `manifestRoute`, `healthRoute` | Next.js 16 server |
+| `@open-earth-foundation/ds-app-sdk/react` | `DsTopBar`, `DsAppTile`, `DsIcon` | client component |
+| `@open-earth-foundation/ds-app-sdk/top-bar.css` | top bar and apps menu layout, GDS tokens only | CSS |
+
+## Use it in a Next.js app
+
+```ts
+// src/lib/ds.ts
+import { createDsNext } from '@open-earth-foundation/ds-app-sdk/next';
+export const ds = createDsNext({ shellUrl: process.env.DS_SHELL_URL });
+
+// src/app/auth/[action]/route.ts      (login, callback, logout, frontchannel-logout)
+import { ds } from '@/lib/ds';
+export const GET = ds.routeHandler;
+export const POST = ds.routeHandler;
+
+// src/proxy.ts                         (refresh, and silent sign-in on every page)
+import type { NextRequest } from 'next/server';
+import { ds } from '@/lib/ds';
+export default function proxy(request: NextRequest) {
+  return ds.proxy(request);
+}
+
+// any server component
+const session = await ds.getSession(); // { user: { sub, email, name }, accessToken, ... } or null
+```
+
+`examples/app-template` is a complete app built this way.
+
+### Variables
+
+| Variable | Example | |
+| --- | --- | --- |
+| `DS_OIDC_ISSUER` | `http://localhost:4000` | identity service, public address |
+| `DS_OIDC_INTERNAL_URL` | `http://identity:3000` | optional: where the server reaches it, if different |
+| `DS_OIDC_CLIENT_ID` | `ghgi-demo` | this app's client |
+| `DS_OIDC_CLIENT_SECRET` | | from 1Password; leave empty for a public client |
+| `DS_APP_URL` | `http://localhost:3101` | this app's public address |
+| `DS_COOKIE_PREFIX` | `ghgi_demo` | unique per app: on localhost all apps share one cookie jar |
+| `DS_SESSION_SECRET` | | 32+ random characters, encrypts the cookies |
+| `DS_SHELL_URL` | `http://localhost:3000` | for "Sign out" and the way home |
+| `DS_SHELL_API_URL` | `http://localhost:3001` | for the apps menu (public `GET /apps`) |
+
+The client must be registered in the identity service with redirect URIs `${DS_APP_URL}/auth/callback` and `${DS_APP_URL}/` (the second is where sign-out lands).
+
+## Decisions worth questioning
+
+- **Confidential clients, tokens on the server.** Each app is a backend-for-frontend: the browser holds an encrypted cookie, not tokens. It works for Next.js apps; a static single-page app would need a public client (supported: leave the secret out) and its own token storage.
+- **Cookie, not a session store.** The session is a JWE (`dir`, `A256GCM`) in a cookie, so apps need no Redis. It holds the access and refresh tokens, not the ID token, to stay small.
+- **Sign-out goes through the shell.** The identity service has end-session but no front-channel or back-channel logout yet. The shell's sign-out page loads each app's `/auth/frontchannel-logout` in a hidden frame, then ends the DS session. A proposal for the identity service is in `docs/identity-proposals-for-cephas.md`.
+- **Next.js first.** The core has no framework code. Adapters for other stacks can sit next to `next.ts`.
+- **Icons** are the Prototype Lab's, until GDS ships icons.
+
+## Scripts
+
+`npm run build` (tsc to `dist/`), `npm run typecheck`, `npm test` (Vitest).
+
+The licence of this package is not set: it is marked `private`. See the open questions in the top-level README.
