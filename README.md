@@ -76,6 +76,17 @@ Remove the line and rebuild the same way to go back to `develop`. See [proposal 
 
 The same branch has OpenEarth Identity's admin pages for apps: http://localhost:4000/admin/apps/, signed in as the demo admin (`dev.sh` prints the email and password). There the Tech Team registers an app, sets its name, logo and redirect URIs, and makes a new secret. The shell's own app (`ds-shell`) is protected, through `IDENTITY_PROTECTED_CLIENTS` in `docker-compose.yml`: it can't be deleted or given a new secret, so its sign-in can't be broken from there. See [proposal 5](docs/identity-proposals-for-cephas.md#5-registering-a-client-from-a-service).
 
+### Developers register their own apps
+
+With the same branch, a developer registers their app themselves, at http://localhost:3000/developers/apps (**Your apps**, linked from `/developers`), signed in with their OpenEarth account:
+
+1. **Register**: the app's name and address. They get its client ID and secret at once, shown once. The app is **in testing**: only they can sign in to it; anyone else is sent back with "This app is in testing".
+2. **Ask to put it on the home**: its address and step of the journey, and the first time, who is behind it and what it does for cities. The shell reads the app's manifest, which must name the developer's own client ID.
+3. **The Tech Team reviews** it at the top of **Manage apps**: **Approve** (with the step) puts the app on the home, lets everyone sign in to it, and approves the developer; **Decline** sends a reason the developer sees.
+4. **An approved developer's** next apps go on the home as soon as they publish them. The Tech Team sees them under **Put on the home by developers** and can **Take down** one: it leaves the home and goes back to testing, and comes back to them to be published again.
+
+Every call to the identity service carries the person's own token from the shell (`IDENTITY_DEVELOPER_PORTALS: ds-shell` in `docker-compose.yml`), so the shell holds no key for it. The shell keeps the requests (`publish_request`); the identity service keeps each app's developer, its test mode and who is approved. Locally, the example partner app (`examples/partner-app`, http://localhost:3103) belongs to the demo developer, in testing; `dev.sh` prints their email and password, and `reset-demo` puts everything back.
+
 ### Docker images
 
 ```bash
