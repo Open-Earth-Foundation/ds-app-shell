@@ -4,22 +4,15 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Alert, Badge, Button, KeyFigure } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
-import { getMe, groupByStage, listApps, pageViewer, type ShellApp, type Stage, stageHeading } from "@/lib/api";
+import { getMe, groupByStage, listApps, pageViewer, type ShellApp, STAGE_TEXT, type Stage, stageHeading } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import { myWarehouseInventories, type WarehouseInventory } from "@/lib/records";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = { title: "Home" };
 
-// The fields of the journey, as in the Prototype Lab's frame v2.
-const FIELDS: Record<Stage, string> = {
-  Plan: "Dedicated tools to design your city’s climate action.",
-  Implement: "Bring your city’s plan into action.",
-  Monitor: "Track your progress and show it to the world.",
-  Report: "Report on your climate action progress.",
-  "Across the journey": "Guidance for every step.",
-  Other: "Apps that don’t belong to one step of the journey.",
-};
+/** An id for a step's heading: "Across the journey" has spaces, which an id can't. */
+const stageId = (stage: Stage) => `stage-${stage.toLowerCase().replaceAll(" ", "-")}`;
 
 export default function HomePage() {
   return (
@@ -136,9 +129,9 @@ async function Home() {
           {apps ? (
             <div className={styles.fields}>
               {groupByStage(apps).map(({ stage, apps: list }) => (
-                <section key={stage} className={styles.field} aria-labelledby={`stage-${stage}`}>
-                  <h2 id={`stage-${stage}`}>{stageHeading(stage)}</h2>
-                  <p>{FIELDS[stage]}</p>
+                <section key={stage} className={styles.field} aria-labelledby={stageId(stage)}>
+                  <h2 id={stageId(stage)}>{stageHeading(stage)}</h2>
+                  <p>{STAGE_TEXT[stage]}</p>
                   <ul className={styles.apps}>
                     {list.map((app) => (
                       <li key={app.id}>

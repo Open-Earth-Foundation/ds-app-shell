@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Alert, Badge } from "@/components/gds";
+import { Alert, Badge, Button } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
-import { type DeveloperApp, getDeveloperApps, getMe, listApps, pageViewer } from "@/lib/api";
+import { type DeveloperApp, getDeveloperApps, getMe, listApps, pageViewer, STAGES } from "@/lib/api";
 import { ds } from "@/lib/ds";
+import { formatDate } from "@/lib/format";
 import landing from "../../page.module.css";
 import { PublicHeader } from "../../PublicHeader";
 import { DeleteApp, NewSecret, PublishForm } from "./AppControls";
@@ -34,7 +35,10 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
   ]);
   const viewer = pageViewer(me, session.user);
   const viewing = Boolean(viewer.actor);
-  const deleted = typeof query.deleted === "string" ? query.deleted : null;
+  // What an action that redirects here says it did.
+  const one = (key: string) => (typeof query[key] === "string" ? query[key] : null);
+  const [deleted, published, sent] = [one("deleted"), one("published"), one("sent")];
+  const stage = STAGES.find((each) => each === one("stage"));
   const issuer = (process.env.DS_OIDC_ISSUER ?? "").replace(/\/+$/, "");
 
   return (
@@ -70,6 +74,16 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
           </Alert>
         ) : null}
         {deleted ? <Alert kind="good" title={`${deleted} is deleted. Nobody can sign in to it any more.`} /> : null}
+        {published ? (
+          <Alert kind="good" title={`${published} is on the home now${stage ? `, under ${stage}` : ""}.`}>
+            Everyone can sign in to it. The Digital Service Tech Team sees it and can take it down.
+          </Alert>
+        ) : null}
+        {sent ? (
+          <Alert kind="good" title={`${sent} is waiting for the Digital Service Tech Team.`}>
+            Their answer appears on its card below. Meanwhile, only you can sign in to it.
+          </Alert>
+        ) : null}
 
         {overview instanceof Error ? (
           <Alert kind="warning" title="Your apps can’t be shown right now">
@@ -122,10 +136,15 @@ function SignedOut() {
           <p>Sign in with your OpenEarth account to register an app and put it on the home.</p>
         </div>
         <p>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load */}
-          <a className="button-link gds-button" href={`/auth/login?returnTo=${encodeURIComponent(RETURN_TO)}`}>
+          <Button
+            nativeButton={false}
+            render={
+              // eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load
+              <a href={`/auth/login?returnTo=${encodeURIComponent(RETURN_TO)}`} className="button-link" role="link" />
+            }
+          >
             Sign in
-          </a>
+          </Button>
         </p>
       </main>
     </div>
@@ -134,10 +153,6 @@ function SignedOut() {
 
 function appName(app: DeveloperApp): string {
   return app.client.name.en ?? Object.values(app.client.name)[0] ?? app.client.clientId;
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function AppMark({ name, logoUri }: { name: string; logoUri: string | null }) {

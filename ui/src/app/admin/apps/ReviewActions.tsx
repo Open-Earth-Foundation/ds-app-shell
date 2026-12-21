@@ -1,20 +1,16 @@
 "use client";
 
-import { Alert, Button, Dialog } from "@open-earth-foundation/gds-react";
+import { Button, Dialog } from "@open-earth-foundation/gds-react";
 import { useActionState, useId, useState } from "react";
+import { FormProblem } from "@/components/FormProblem";
+import type { ActionState } from "@/lib/actions";
 import { STAGES, type Stage } from "@/lib/api";
-import { type ActionState, approveAppRequest, declineAppRequest, takeDownApp } from "./actions";
+import { approveAppRequest, declineAppRequest, takeDownApp } from "./actions";
 import styles from "./admin.module.css";
 
 const initial: ActionState = { ok: null, message: "" };
 
-function Result({ state }: { state: ActionState }) {
-  return (
-    <div aria-live="polite">
-      {state.ok === null ? null : <Alert kind={state.ok ? "good" : "critical"} title={state.message} />}
-    </div>
-  );
-}
+// Each action redirects when it succeeds, and the page says so at the top: only a failure shows here.
 
 /** Approve, with the step of the journey, or decline with a reason. */
 export function ReviewActions({ id, name, stage }: { id: string; name: string; stage: Stage }) {
@@ -24,8 +20,6 @@ export function ReviewActions({ id, name, stage }: { id: string; name: string; s
   const stageId = useId();
   const reasonId = useId();
   const busy = approving || declining;
-
-  if (approved.ok || declined.ok) return <Result state={approved.ok ? approved : declined} />;
 
   return (
     <div className={styles.review}>
@@ -70,7 +64,9 @@ export function ReviewActions({ id, name, stage }: { id: string; name: string; s
           </Dialog.Popup>
         </Dialog.Root>
       </div>
-      <Result state={approved.ok === false ? approved : declined} />
+      <div aria-live="polite">
+        <FormProblem state={approved.ok === false ? approved : declined} />
+      </div>
     </div>
   );
 }
@@ -80,7 +76,6 @@ export function TakeDown({ id, name }: { id: string; name: string }) {
   const [state, action, pending] = useActionState(takeDownApp, initial);
   const [open, setOpen] = useState(false);
   const reasonId = useId();
-  if (state.ok) return <Result state={state} />;
   return (
     <div className={styles.actions}>
       <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -105,7 +100,9 @@ export function TakeDown({ id, name }: { id: string; name: string }) {
           </form>
         </Dialog.Popup>
       </Dialog.Root>
-      <Result state={state} />
+      <div aria-live="polite">
+        <FormProblem state={state} />
+      </div>
     </div>
   );
 }

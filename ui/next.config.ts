@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   // The Dockerfile runs the standalone server (.next/standalone/server.js).
   output: "standalone",
   cacheComponents: true,

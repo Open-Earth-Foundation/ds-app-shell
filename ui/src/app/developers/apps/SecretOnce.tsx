@@ -1,27 +1,14 @@
 "use client";
 
 import { Alert } from "@open-earth-foundation/gds-react";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
+import { useCopy } from "../useCopy";
 import styles from "./apps.module.css";
 
 /** A value to copy, read only. Says "Copied" for two seconds, also to screen readers. */
 export function CopyField({ label, value, secret = false }: { label: string; value: string; secret?: boolean }) {
   const id = useId();
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  useEffect(() => {
-    if (state === "idle") return;
-    const timer = setTimeout(() => setState("idle"), 2000);
-    return () => clearTimeout(timer);
-  }, [state]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-  }
+  const { copied, status, copy } = useCopy(value, label);
 
   return (
     <div className={styles.copyField}>
@@ -36,12 +23,12 @@ export function CopyField({ label, value, secret = false }: { label: string; val
           spellCheck={false}
         />
         <button type="button" className={styles.copyButton} onClick={copy}>
-          {state === "copied" ? "Copied" : "Copy"}
+          {copied ? "Copied" : "Copy"}
           <span className="visually-hidden"> {label}</span>
         </button>
       </div>
       <span className="visually-hidden" role="status">
-        {state === "copied" ? `${label} copied` : state === "failed" ? "Couldn’t copy. Select the text instead." : ""}
+        {status}
       </span>
     </div>
   );

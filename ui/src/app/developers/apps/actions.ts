@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { accessToken, type ActionState, failed, httpUrl } from "@/lib/actions";
 import {
-  ApiError,
   deleteDeveloperApp,
   newDeveloperAppSecret,
   publishDeveloperApp,
@@ -11,39 +11,15 @@ import {
   STAGES,
   type Stage,
 } from "@/lib/api";
-import { ds } from "@/lib/ds";
 
-export interface FormState {
-  ok: boolean | null;
-  message: string;
-  details?: string[];
+export interface FormState extends ActionState {
   /** Shown once, after registering or making a new secret. */
   secret?: { clientId: string; secret: string; name: string };
 }
 
-async function accessToken(): Promise<string> {
-  const session = await ds.getSession();
-  if (!session) throw new ApiError(401, "Your session has ended. Sign in again.");
-  return session.accessToken;
-}
-
-function failed(error: unknown): FormState {
-  if (error instanceof ApiError) {
-    const message = error.status === 401 ? "Your session has ended. Sign in again." : error.message;
-    return { ok: false, message, details: error.details };
-  }
-  return { ok: false, message: "Something went wrong. Try again." };
-}
-
 /** An address the person typed, as an origin: http://localhost:3103. */
 function origin(input: string): string | null {
-  try {
-    const url = new URL(input);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
+  return httpUrl(input)?.origin ?? null;
 }
 
 /**
@@ -116,23 +92,22 @@ export async function publishApp(_previous: FormState, formData: FormData): Prom
   const purpose = String(formData.get("purpose") ?? "").trim();
   if (!origin(appUrl)) return { ok: false, message: "Enter the app’s address, starting with http:// or https://." };
   if (!STAGES.includes(stage)) return { ok: false, message: "Choose the step of the journey the app belongs to." };
+  // Once sent, the card has no form, and so no place for a message: say it at the top of the page.
+  let outcome: string;
   try {
-    const result = await publishDeveloperApp(await accessToken(), clientId, {
+    const { published, request } = await publishDeveloperApp(await accessToken(), clientId, {
       appUrl,
       stage,
       ...(organization ? { organization } : {}),
       ...(purpose ? { purpose } : {}),
     });
-    revalidatePath("/developers/apps");
-    revalidatePath("/admin/apps");
-    revalidatePath("/home");
-    return result.published
-      ? { ok: true, message: `${result.request.appName} is on the home now, under ${result.request.stage}.` }
-      : {
-          ok: true,
-          message: `${result.request.appName} is waiting for the Digital Service Tech Team. Their answer appears here.`,
-        };
+    const name = encodeURIComponent(request.appName);
+    outcome = published ? `published=${name}&stage=${encodeURIComponent(request.stage)}` : `sent=${name}`;
   } catch (error) {
     return failed(error);
   }
+  revalidatePath("/developers/apps");
+  revalidatePath("/admin/apps");
+  revalidatePath("/home");
+  redirect(`/developers/apps?${outcome}`);
 }

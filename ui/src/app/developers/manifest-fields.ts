@@ -65,7 +65,7 @@ export const FIELDS: ManifestField[] = [
     writer: "you",
     allowed: "Plan, Implement, Monitor, Report, Across the journey or Other.",
     meaning:
-      "Where the home lists the app, by step of the city’s journey. It is your proposal: the Digital Service Tech Team chooses the step when it registers the app.",
+      "Where the home lists the app, by step of the city’s journey. It is your proposal: the step is chosen when the app goes on the home, by the Digital Service Tech Team, or by you once you are an approved developer.",
   },
   {
     path: "workstream",

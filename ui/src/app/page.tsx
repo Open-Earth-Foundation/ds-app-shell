@@ -2,21 +2,12 @@ import { DsAppTile } from "@open-earth-foundation/ds-app-sdk/react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Alert, Badge } from "@/components/gds";
-import { groupByStage, listApps, type ShellApp, type Stage, stageHeading } from "@/lib/api";
+import { groupByStage, listApps, type ShellApp, STAGE_TEXT, type Stage, stageHeading } from "@/lib/api";
 import styles from "./page.module.css";
 import { Lockup, PublicHeader, SIGN_IN, Soon } from "./PublicHeader";
 
 // The landing page: Prototype Lab landing v1 (Michael Reuss's v3.3 landing,
 // rebuilt on GDS). The words are the lab's.
-
-const FIELDS: Record<Stage, string> = {
-  Plan: "Dedicated tools to design your city’s climate action.",
-  Implement: "Bring your city’s plan into action.",
-  Monitor: "Track your progress and show to the world.",
-  Report: "Report on your climate action progress.",
-  "Across the journey": "Guidance for every step.",
-  Other: "Apps that don’t belong to one step of the journey.",
-};
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
@@ -62,7 +53,7 @@ function Field({ stage, apps }: { stage: Stage; apps: ShellApp[] }) {
   return (
     <div className={styles.field}>
       <h2>{stageHeading(stage)}</h2>
-      <p>{FIELDS[stage]}</p>
+      <p>{STAGE_TEXT[stage]}</p>
       <ul className={styles.apps}>
         {apps.map((app) => (
           <li key={app.id}>
@@ -152,7 +143,8 @@ async function LandingContent() {
           <h2 id="join">Be part of Digital Service</h2>
           <p>
             Each app in Digital Service is its own web app, built by its own team. These are the rules every app
-            follows, and the Digital Service Tech Team registers each app and its sign-in.
+            follows. Teams register their own apps, and the Digital Service Tech Team checks a developer’s first app
+            before it goes on everyone’s home.
           </p>
         </div>
         <ul className={styles.rules}>

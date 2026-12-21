@@ -391,11 +391,17 @@ function SignIn() {
       <dl className={styles.facts}>
         <div>
           <dt>Your client</dt>
-          <dd>One per app. Confidential and first-party, so people see no consent screen.</dd>
+          <dd>
+            One per app, confidential. An app you register asks people for permission to sign them in; an app the
+            Digital Service Tech Team registers is first-party, with no consent screen.
+          </dd>
         </div>
         <div>
           <dt>Registered by</dt>
-          <dd>The Digital Service Tech Team. The secret comes to you through 1Password, never by email or chat.</dd>
+          <dd>
+            You, in <a href="/developers/apps">Your apps</a>: the secret is shown once. Or the Digital Service Tech Team,
+            whose secrets travel through 1Password, never by email or chat.
+          </dd>
         </div>
         <div>
           <dt>Redirect URIs</dt>
@@ -668,7 +674,7 @@ function Manifest() {
         <li>It reads the manifest once, when the app is registered, and doesn’t read it again.</li>
       </ul>
       <p className={styles.note}>
-        Schema v0 is a proposal for review, and it can still change. A change that existing manifests still pass, such as a
+        Schema v0 can still change. A change that existing manifests still pass, such as a
         new optional field, stays in v0. A change that would refuse an existing manifest becomes v1, in a new folder, and
         the shell then accepts both while apps move over. The schema is{" "}
         <code>schemas/app-manifest/v0/ds-app.schema.json</code>.
@@ -1310,7 +1316,7 @@ function GetRegistered() {
 
 const CHECKLIST: ReactNode[] = [
   "Made from the template, or the template copied into your repository.",
-  "An OAuth client from the Digital Service Tech Team. The secret is in .env.local, never in git.",
+  "An OAuth client, registered in Your apps. The secret is in .env.local, never in git.",
   "A unique DS_COOKIE_PREFIX, and a DS_SESSION_SECRET of 32 or more characters.",
   "Silent sign-in works: sign in on the shell, open your app, and you are signed in.",
   "Signing out in your app signs you out of every app.",
@@ -1332,7 +1338,7 @@ function Checklist() {
   return (
     <Section id="checklist" title="Checklist">
       <div className={styles.prose}>
-        <p>Before you ask the Digital Service Tech Team to register your app:</p>
+        <p>Before you ask to put your app on the home:</p>
       </div>
       <ul className={styles.checklist}>
         {CHECKLIST.map((item, index) => (

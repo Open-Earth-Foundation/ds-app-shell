@@ -91,7 +91,6 @@ export function DocsNav({ items }: { items: NavItem[] }) {
           <li key={item.id} className={styles.navItem}>
             <a
               href={`#${item.id}`}
-              data-target={item.id}
               data-in={isIn(item) ? "" : undefined}
               aria-current={item.id === current ? "location" : undefined}
               onClick={(event) => go(event, item.id)}
@@ -105,7 +104,6 @@ export function DocsNav({ items }: { items: NavItem[] }) {
                   <li key={child.id}>
                     <a
                       href={`#${child.id}`}
-                      data-target={child.id}
                       aria-current={child.id === current ? "location" : undefined}
                       onClick={(event) => go(event, child.id)}
                     >

@@ -7,7 +7,7 @@
 
 html {
   height: 100%;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 body {
@@ -113,4 +113,10 @@ a.button-link {
 .muted {
   margin: 0;
   color: var(--gds-color-text-secondary);
+}
+
+/* The problems listed in a form's alert (FormProblem) */
+.alert-details {
+  margin: var(--gds-space-gap-xs) 0 0;
+  padding-left: var(--gds-space-inset-md);
 }

@@ -1,15 +1,18 @@
 "use client";
 
-import { Alert, Button, Dialog } from "@open-earth-foundation/gds-react";
-import { useActionState } from "react";
+import { Button, Dialog } from "@open-earth-foundation/gds-react";
+import { useActionState, useState } from "react";
+import { FormProblem } from "@/components/FormProblem";
+import type { ActionState } from "@/lib/actions";
 import type { ShellApp } from "@/lib/api";
-import { type ActionState, updateApp } from "./actions";
+import { updateApp } from "./actions";
 import styles from "./admin.module.css";
 
 const initial: ActionState = { ok: null, message: "" };
 
 export function AppActions({ app }: { app: Pick<ShellApp, "id" | "name" | "status" | "entryUrl"> }) {
   const [state, action, pending] = useActionState(updateApp, initial);
+  const [open, setOpen] = useState(false);
   const hidden = (
     <>
       <input type="hidden" name="id" value={app.id} />
@@ -34,7 +37,7 @@ export function AppActions({ app }: { app: Pick<ShellApp, "id" | "name" | "statu
             </Button>
           </form>
         ) : null}
-        <Dialog.Root>
+        <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger render={<Button variant="ghost" size="sm" disabled={pending} />}>Remove</Dialog.Trigger>
           <Dialog.Popup
             title={`Remove ${app.name}?`}
@@ -42,7 +45,8 @@ export function AppActions({ app }: { app: Pick<ShellApp, "id" | "name" | "statu
             footer={
               <>
                 <Dialog.Close render={<Button variant="secondary" />}>Cancel</Dialog.Close>
-                <form action={action}>
+                {/* The dialog closes as it sends, so a failure shows in the row, not behind the dialog. */}
+                <form action={action} onSubmit={() => setOpen(false)}>
                   {hidden}
                   <Button type="submit" name="intent" value="remove" variant="destructive">
                     Remove app
@@ -54,11 +58,7 @@ export function AppActions({ app }: { app: Pick<ShellApp, "id" | "name" | "statu
         </Dialog.Root>
       </div>
       <div aria-live="polite">
-        {state.ok === false ? (
-          <Alert kind="critical" title={state.message} />
-        ) : state.ok ? (
-          <span className="visually-hidden">{state.message}</span>
-        ) : null}
+        {state.ok ? <span className="visually-hidden">{state.message}</span> : <FormProblem state={state} />}
       </div>
     </div>
   );

@@ -2,27 +2,13 @@
 
 import { Alert, Button, Dialog, TextField } from "@open-earth-foundation/gds-react";
 import { useActionState, useId, useState } from "react";
-import { STAGES, type Stage } from "@/lib/api";
+import { FormProblem } from "@/components/FormProblem";
+import { STAGES } from "@/lib/api";
 import { deleteApp, type FormState, makeNewSecret, publishApp } from "./actions";
 import styles from "./apps.module.css";
 import { SecretOnce } from "./SecretOnce";
 
 const initial: FormState = { ok: null, message: "" };
-
-function Problem({ state }: { state: FormState }) {
-  if (state.ok !== false) return null;
-  return (
-    <Alert kind="critical" title={state.message}>
-      {state.details?.length ? (
-        <ul className={styles.details}>
-          {state.details.map((detail) => (
-            <li key={detail}>{detail}</li>
-          ))}
-        </ul>
-      ) : null}
-    </Alert>
-  );
-}
 
 /**
  * Puts the app on the home. An approved developer's app goes there at once;
@@ -39,16 +25,10 @@ export function PublishForm({
   defaultUrl: string;
   disabled: boolean;
 }) {
+  // On success it redirects, and the page says so at the top: only a failure shows here.
   const [state, action, pending] = useActionState(publishApp, initial);
   const stageId = useId();
   const purposeId = useId();
-  if (state.ok) {
-    return (
-      <div aria-live="polite">
-        <Alert kind="good" title={state.message} />
-      </div>
-    );
-  }
   return (
     <form action={action} className={styles.publish}>
       <input type="hidden" name="clientId" value={clientId} />
@@ -77,7 +57,7 @@ export function PublishForm({
             <option value="" disabled>
               Choose a step
             </option>
-            {STAGES.map((stage: Stage) => (
+            {STAGES.map((stage) => (
               <option key={stage} value={stage}>
                 {stage}
               </option>
@@ -111,7 +91,7 @@ export function PublishForm({
         </Button>
       </div>
       <div aria-live="polite">
-        <Problem state={state} />
+        <FormProblem state={state} />
       </div>
     </form>
   );
@@ -149,7 +129,7 @@ export function NewSecret({ clientId, name, issuer, disabled }: { clientId: stri
             <SecretOnce clientId={state.secret.clientId} secret={state.secret.secret} issuer={issuer} />
           </>
         ) : (
-          <Problem state={state} />
+          <FormProblem state={state} />
         )}
       </div>
     </div>
@@ -159,9 +139,10 @@ export function NewSecret({ clientId, name, issuer, disabled }: { clientId: stri
 /** Deletes the app's sign-in, after asking, and takes it off the home. */
 export function DeleteApp({ clientId, name, onHome, disabled }: { clientId: string; name: string; onHome: boolean; disabled: boolean }) {
   const [state, action, pending] = useActionState(deleteApp, initial);
+  const [open, setOpen] = useState(false);
   return (
     <div className={styles.control}>
-      <Dialog.Root>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger render={<Button variant="ghost" size="sm" disabled={pending || disabled} />}>Delete the app</Dialog.Trigger>
         <Dialog.Popup
           title={`Delete ${name}?`}
@@ -173,7 +154,8 @@ export function DeleteApp({ clientId, name, onHome, disabled }: { clientId: stri
           footer={
             <>
               <Dialog.Close render={<Button variant="secondary" />}>Cancel</Dialog.Close>
-              <form action={action}>
+              {/* The dialog closes as it sends, so a failure shows on the card, not behind the dialog. */}
+              <form action={action} onSubmit={() => setOpen(false)}>
                 <input type="hidden" name="clientId" value={clientId} />
                 <input type="hidden" name="name" value={name} />
                 <Button type="submit" variant="destructive">
@@ -185,7 +167,7 @@ export function DeleteApp({ clientId, name, onHome, disabled }: { clientId: stri
         />
       </Dialog.Root>
       <div aria-live="polite" className={styles.controlResult}>
-        <Problem state={state} />
+        <FormProblem state={state} />
       </div>
     </div>
   );

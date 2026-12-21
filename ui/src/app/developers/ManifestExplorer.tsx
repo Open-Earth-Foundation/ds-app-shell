@@ -184,12 +184,10 @@ export function ManifestExplorer() {
     const value = valueOf(leaf);
     const typing = currentLeaf?.path === leaf.path && phase === "playing";
     return (
-      <>
-        <span className={s.str}>
-          &quot;{value === null ? <span className={s.blank} /> : value}
-          {typing ? <span className={s.caret} aria-hidden="true" /> : null}&quot;
-        </span>
-      </>
+      <span className={s.str}>
+        &quot;{value === null ? <span className={s.blank} /> : value}
+        {typing ? <span className={s.caret} aria-hidden="true" /> : null}&quot;
+      </span>
     );
   }
 
@@ -257,72 +255,72 @@ export function ManifestExplorer() {
             ))}
           </div>
           <div className={s.live}>
-          <div className={s.line} aria-hidden="true">
-            {"{"}
-          </div>
-          <div
-            role="listbox"
-            aria-label="Fields of ds-app.json. Choose one to see what it means."
-            aria-describedby={cardId}
-            className={s.lines}
-          >
-            {MANIFEST_LINES.map((line, index) => {
-              if (line.kind === "brace") return null;
-              if (line.kind === "close") {
+            <div className={s.line} aria-hidden="true">
+              {"{"}
+            </div>
+            <div
+              role="listbox"
+              aria-label="Fields of ds-app.json. Choose one to see what it means."
+              aria-describedby={cardId}
+              className={s.lines}
+            >
+              {MANIFEST_LINES.map((line, index) => {
+                if (line.kind === "brace") return null;
+                if (line.kind === "close") {
+                  return (
+                    <div
+                      key={`${line.path}-close`}
+                      className={s.line}
+                      style={depth(line.depth)}
+                      data-selected={shownPath === line.path ? "" : undefined}
+                      aria-hidden="true"
+                    >
+                      {"}"}
+                      {line.comma ? "," : ""}
+                    </div>
+                  );
+                }
+                if (line.kind === "open") {
+                  return (
+                    <div
+                      key={line.path}
+                      className={`${s.line} ${s.option}`}
+                      style={depth(line.depth)}
+                      {...optionProps(line.path, `${line.path}: an object`)}
+                    >
+                      <span className={s.key}>&quot;{line.key}&quot;</span>: {"{"}
+                    </div>
+                  );
+                }
+                const value = valueOf(line);
+                const label = `${line.path}: ${value ? value : "not filled in yet"}`;
                 return (
                   <div
-                    key={`${line.path}-close`}
-                    className={s.line}
+                    key={`${line.path}-${index}`}
+                    className={`${s.line} ${s.option}`}
                     style={depth(line.depth)}
-                    data-selected={shownPath === line.path ? "" : undefined}
-                    aria-hidden="true"
+                    data-filled={value === line.value ? "" : undefined}
+                    {...optionProps(line.path, label)}
                   >
-                    {"}"}
+                    {line.inline ? (
+                      <>
+                        <span className={s.key}>&quot;{line.inline}&quot;</span>: {"{ "}
+                        <span className={s.key}>&quot;{line.key}&quot;</span>: {stringValue(line)}
+                        {" }"}
+                      </>
+                    ) : (
+                      <>
+                        <span className={s.key}>&quot;{line.key}&quot;</span>: {stringValue(line)}
+                      </>
+                    )}
                     {line.comma ? "," : ""}
                   </div>
                 );
-              }
-              if (line.kind === "open") {
-                return (
-                  <div
-                    key={line.path}
-                    className={`${s.line} ${s.option}`}
-                    style={depth(line.depth)}
-                    {...optionProps(line.path, `${line.path}: an object`)}
-                  >
-                    <span className={s.key}>&quot;{line.key}&quot;</span>: {"{"}
-                  </div>
-                );
-              }
-              const value = valueOf(line);
-              const label = `${line.path}: ${value ? value : "not filled in yet"}`;
-              return (
-                <div
-                  key={`${line.path}-${index}`}
-                  className={`${s.line} ${s.option}`}
-                  style={depth(line.depth)}
-                  data-filled={value === line.value ? "" : undefined}
-                  {...optionProps(line.path, label)}
-                >
-                  {line.inline ? (
-                    <>
-                      <span className={s.key}>&quot;{line.inline}&quot;</span>: {"{ "}
-                      <span className={s.key}>&quot;{line.key}&quot;</span>: {stringValue(line)}
-                      {" }"}
-                    </>
-                  ) : (
-                    <>
-                      <span className={s.key}>&quot;{line.key}&quot;</span>: {stringValue(line)}
-                    </>
-                  )}
-                  {line.comma ? "," : ""}
-                </div>
-              );
-            })}
-          </div>
-          <div className={s.line} aria-hidden="true">
-            {"}"}
-          </div>
+              })}
+            </div>
+            <div className={s.line} aria-hidden="true">
+              {"}"}
+            </div>
           </div>
         </div>
         <p className={s.hint}>Use the arrow keys to move between fields.</p>

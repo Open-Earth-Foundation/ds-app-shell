@@ -189,11 +189,6 @@
   outline-offset: var(--gds-focus-ring-offset);
 }
 
-.details {
-  margin: var(--gds-space-gap-xs) 0 0;
-  padding-left: var(--gds-space-inset-md);
-}
-
 .created,
 .secretOnce {
   display: grid;

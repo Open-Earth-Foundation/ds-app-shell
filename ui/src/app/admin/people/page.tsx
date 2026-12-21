@@ -62,8 +62,8 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin/people
               Stop viewing first.
             </Alert>
           ) : (
-            <Alert kind="info" title="Only OEF admins can view as someone">
-              Ask an OEF admin if you need this.
+            <Alert kind="info" title="Only the Digital Service Tech Team can view as someone">
+              Ask the Tech Team if you need this.
             </Alert>
           )
         ) : people === null ? (
@@ -114,7 +114,7 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin/people
                         )}
                         {person.isAdmin && !you ? (
                           <span className={styles.adminTag}>
-                            <Badge kind="info">OEF admin</Badge>
+                            <Badge kind="info">Tech Team admin</Badge>
                           </span>
                         ) : null}
                       </TableCell>

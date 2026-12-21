@@ -1,12 +1,9 @@
 import { DsAppTile } from "@open-earth-foundation/ds-app-sdk/react";
 import { Badge } from "@/components/gds";
 import type { PublishRequest, ReviewQueue as Queue } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 import styles from "./admin.module.css";
 import { ReviewActions, TakeDown } from "./ReviewActions";
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
 
 function who(request: PublishRequest): string {
   const { name, email } = request.developer;

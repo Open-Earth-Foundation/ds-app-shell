@@ -114,11 +114,12 @@ a.app:hover .go {
 
 .figure {
   padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+
   /* The figure and its unit stay on one line: "1,477,300 t CO₂e". */
   & :global(.gds-key-figure__unit) {
     white-space: nowrap;
   }
-  border: 1px solid var(--gds-color-border-subtle);
-  border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
 }

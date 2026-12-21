@@ -2,8 +2,10 @@
 
 import { Alert, Button, TextField } from "@open-earth-foundation/gds-react";
 import { useActionState, useId } from "react";
+import { FormProblem } from "@/components/FormProblem";
+import type { ActionState } from "@/lib/actions";
 import { STAGES } from "@/lib/api";
-import { type ActionState, registerApp } from "./actions";
+import { registerApp } from "./actions";
 import styles from "./admin.module.css";
 
 const initial: ActionState = { ok: null, message: "" };
@@ -46,17 +48,7 @@ export function RegisterForm() {
         </Button>
       </div>
       <div aria-live="polite">
-        {state.ok === null ? null : (
-          <Alert kind={state.ok ? "good" : "critical"} title={state.message}>
-            {state.details?.length ? (
-              <ul className={styles.details}>
-                {state.details.map((detail) => (
-                  <li key={detail}>{detail}</li>
-                ))}
-              </ul>
-            ) : null}
-          </Alert>
-        )}
+        {state.ok ? <Alert kind="good" title={state.message} /> : <FormProblem state={state} />}
       </div>
     </form>
   );

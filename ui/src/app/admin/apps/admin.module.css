@@ -114,11 +114,6 @@
   margin-top: calc(var(--gds-type-label-md-font-size) * 1.5 + var(--gds-space-gap-xs));
 }
 
-.details {
-  margin: var(--gds-space-gap-xs) 0 0;
-  padding-left: var(--gds-space-inset-md);
-}
-
 .appCell {
   display: flex;
   align-items: center;
@@ -266,7 +261,7 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto;
   align-items: center;
   gap: var(--gds-space-gap-md);
-  padding: var(--gds-space-inset-sm, var(--gds-space-inset-xs)) 0;
+  padding: var(--gds-space-inset-sm) 0;
   border-bottom: var(--gds-border-default) solid var(--gds-color-border-default);
 }
 

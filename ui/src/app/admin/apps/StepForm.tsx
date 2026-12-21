@@ -1,14 +1,16 @@
 "use client";
 
-import { Alert, Button } from "@open-earth-foundation/gds-react";
+import { Button } from "@open-earth-foundation/gds-react";
 import { useActionState, useId, useState } from "react";
+import { FormProblem } from "@/components/FormProblem";
+import type { ActionState } from "@/lib/actions";
 import { type ShellApp, STAGES, type Stage } from "@/lib/api";
-import { type ActionState, updateApp } from "./actions";
+import { updateApp } from "./actions";
 import styles from "./admin.module.css";
 
 const initial: ActionState = { ok: null, message: "" };
 
-/** The step of the journey an app shows under on the home. The OEF admin can move it. */
+/** The step of the journey an app shows under on the home. The Tech Team can move it. */
 export function StepForm({ app }: { app: Pick<ShellApp, "id" | "name" | "stage"> }) {
   const [state, action, pending] = useActionState(updateApp, initial);
   const [chosen, setChosen] = useState<Stage>(app.stage);
@@ -41,11 +43,7 @@ export function StepForm({ app }: { app: Pick<ShellApp, "id" | "name" | "stage">
         </Button>
       </form>
       <div aria-live="polite">
-        {state.ok === false ? (
-          <Alert kind="critical" title={state.message} />
-        ) : state.ok ? (
-          <span className={styles.muted}>{state.message}</span>
-        ) : null}
+        {state.ok ? <span className={styles.muted}>{state.message}</span> : <FormProblem state={state} />}
       </div>
     </div>
   );

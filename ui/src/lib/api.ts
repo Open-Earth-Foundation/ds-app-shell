@@ -162,6 +162,16 @@ export function stageHeading(stage: Stage): string {
   return stage.includes(' ') || stage === 'Other' ? stage : `${stage}.`;
 }
 
+/** What each step is for, under its heading on the landing and the home (the Prototype Lab's words; "Other" is ours). */
+export const STAGE_TEXT: Record<Stage, string> = {
+  Plan: 'Dedicated tools to design your city’s climate action.',
+  Implement: 'Bring your city’s plan into action.',
+  Monitor: 'Track your progress and show it to the world.',
+  Report: 'Report on your climate action progress.',
+  'Across the journey': 'Guidance for every step.',
+  Other: 'Apps that don’t belong to one step of the journey.',
+};
+
 // ---- Self-service apps (/developer/*): a developer's own apps, and the Tech Team's review.
 
 /** An app's sign-in in the identity service, as the developer sees it. */

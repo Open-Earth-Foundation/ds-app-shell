@@ -2,6 +2,7 @@
 
 import { Alert, Button, TextField } from "@open-earth-foundation/gds-react";
 import { useActionState, useId } from "react";
+import { FormProblem } from "@/components/FormProblem";
 import { type FormState, registerApp } from "./actions";
 import styles from "./apps.module.css";
 import { SecretOnce } from "./SecretOnce";
@@ -79,17 +80,7 @@ export function RegisterAppForm({ issuer, disabled }: { issuer: string; disabled
           </Button>
         </div>
         <div aria-live="polite">
-          {state.ok === false ? (
-            <Alert kind="critical" title={state.message}>
-              {state.details?.length ? (
-                <ul className={styles.details}>
-                  {state.details.map((detail) => (
-                    <li key={detail}>{detail}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </Alert>
-          ) : null}
+          <FormProblem state={state} />
         </div>
       </form>
     </section>

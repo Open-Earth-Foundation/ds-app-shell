@@ -20,10 +20,12 @@ export function Lockup({ sub = true }: { sub?: boolean }) {
   );
 }
 
+/** A link that isn't there yet: shown dimmed, and read as "…, coming soon". */
 export function Soon({ children }: { children: string }) {
   return (
-    <span className={styles.soon} aria-disabled="true" title="Coming soon">
+    <span className={styles.soon} title="Coming soon">
       {children}
+      <span className="visually-hidden">, coming soon</span>
     </span>
   );
 }

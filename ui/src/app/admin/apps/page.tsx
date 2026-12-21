@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
-import { getMe, getReviewQueue, listApps, pageViewer } from "@/lib/api";
+import { getMe, getReviewQueue, listApps, pageViewer, STAGES } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import styles from "./admin.module.css";
 import { AppActions } from "./AppActions";
@@ -39,9 +39,10 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
     getMe(session.accessToken).catch(() => null),
     searchParams,
   ]);
-  const one = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : null);
-  const removed = one("removed");
-  const [approved, stage, declined, takenDown] = [one("approved"), one("stage"), one("declined"), one("taken-down")];
+  // What an action that redirects here says it did.
+  const one = (key: string) => (typeof query[key] === "string" ? query[key] : null);
+  const [removed, approved, declined, takenDown] = [one("removed"), one("approved"), one("declined"), one("taken-down")];
+  const stage = STAGES.find((each) => each === one("stage"));
   const viewer = pageViewer(me, session.user);
   const queue = viewer.isAdmin ? await getReviewQueue(session.accessToken).catch(() => null) : null;
 
@@ -62,8 +63,8 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
               Stop viewing to manage apps.
             </Alert>
           ) : (
-            <Alert kind="info" title="Only OEF admins can manage apps">
-              Ask an OEF admin to add or change an app.
+            <Alert kind="info" title="Only the Digital Service Tech Team can manage apps">
+              Ask the Tech Team to add or change an app.
             </Alert>
           )
         ) : (
@@ -82,7 +83,13 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
                 Its developer sees your reason and can ask again.
               </Alert>
             ) : null}
-            {queue ? <ReviewQueue queue={queue} /> : null}
+            {queue ? (
+              <ReviewQueue queue={queue} />
+            ) : (
+              <Alert kind="warning" title="The apps waiting for review can’t be shown right now">
+                Try again in a moment.
+              </Alert>
+            )}
             <RegisterForm />
             {apps ? (
               <section className={styles.list} aria-labelledby="installed-heading">
