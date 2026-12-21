@@ -30,6 +30,7 @@ describe('validateEnv', () => {
       ...required,
       NODE_ENV: 'production',
       APP_MANIFEST_ALLOWED_ORIGINS: 'https://apps.example.org',
+      OIDC_ALLOWED_CLIENTS: 'ds-shell',
     };
 
     it('starts with allowed manifest origins and no fake login', () => {
@@ -42,6 +43,12 @@ describe('validateEnv', () => {
       expect(() =>
         validateEnv({ ...production, DS_DEV_FAKE_LOGIN: 'true' }),
       ).toThrow(/DS_DEV_FAKE_LOGIN/);
+    });
+
+    it("refuses to treat every client's token as the shell", () => {
+      expect(() =>
+        validateEnv({ ...production, OIDC_ALLOWED_CLIENTS: '' }),
+      ).toThrow(/OIDC_ALLOWED_CLIENTS/);
     });
 
     it('refuses to fetch manifests from anywhere', () => {

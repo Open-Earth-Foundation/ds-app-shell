@@ -33,8 +33,9 @@ export const envSchema = z.object({
   // `aud` of the identity service's access tokens. Its default is its own
   // public origin (OAUTH_AUDIENCE in core-identity-service).
   OIDC_AUDIENCE: z.string().min(1).optional(),
-  // Clients whose access tokens this API accepts (the `client_id` claim).
-  // Empty means any client of the identity service.
+  // The shell's own clients (the `client_id` claim): their tokens may change
+  // things, other clients' tokens may only read GET /me. Empty treats every
+  // client as the shell, development only: refused in production.
   OIDC_ALLOWED_CLIENTS: list,
 
   // OEF admins until the oef-admin role exists (CC-1428): emails or @domains.
@@ -61,6 +62,11 @@ export function validateEnv(config: Record<string, unknown>): Env {
   if (env.NODE_ENV === 'production') {
     if (env.DS_DEV_FAKE_LOGIN)
       throw new Error('DS_DEV_FAKE_LOGIN must not be set in production.');
+    // Otherwise a registered app's token could do what the shell does.
+    if (env.OIDC_ALLOWED_CLIENTS.length === 0)
+      throw new Error(
+        "OIDC_ALLOWED_CLIENTS must list the shell's clients in production.",
+      );
     // Any signed-in developer can make this API fetch a manifest address.
     if (env.APP_MANIFEST_ALLOWED_ORIGINS.length === 0)
       throw new Error(
