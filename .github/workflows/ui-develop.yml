@@ -92,6 +92,7 @@ jobs:
         run: npm ci
 
       - name: Build API
+        working-directory: ./api
         run: npm run build
 
       - name: Set up database
