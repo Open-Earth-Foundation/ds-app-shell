@@ -63,7 +63,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           platforms: linux/amd64
-          context: ./app
+          context: ./api
           target: release
           push: true
           tags: |
