@@ -20,10 +20,12 @@ export const DS_STAGES: DsStage[] = ['Plan', 'Implement', 'Monitor', 'Report', '
  */
 export async function fetchDsCatalogue(shellApiUrl: string | undefined, init?: RequestInit): Promise<DsCatalogueApp[]> {
   if (!shellApiUrl) return [];
+  const headers = new Headers(init?.headers);
+  if (!headers.has('accept')) headers.set('accept', 'application/json');
   try {
     const response = await fetch(`${shellApiUrl.replace(/\/+$/, '')}/apps`, {
       ...init,
-      headers: { accept: 'application/json', ...init?.headers },
+      headers,
       signal: init?.signal ?? AbortSignal.timeout(3000),
     });
     if (!response.ok) return [];

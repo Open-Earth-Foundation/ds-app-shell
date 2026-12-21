@@ -107,23 +107,32 @@ export function createDsNext(options: DsNextOptions = {}) {
   const afterSignOutPath = options.afterSignOutPath ?? '/';
 
   async function login(request: NextRequest): Promise<NextResponse> {
+    const a = auth();
     const params = request.nextUrl.searchParams;
+    const returnTo = safeReturnTo(params.get('returnTo'));
+    const back = new URL(returnTo, a.config.appUrl);
+    const silent = params.get('silent') === '1';
     if (devFakeLogin()) {
-      const a = auth();
       const session: DsSession = {
         user: { sub: DEV_FAKE_USER.sub, email: process.env.DS_DEV_FAKE_EMAIL ?? 'dev.user@example.org', name: DEV_FAKE_USER.name },
         accessToken: DEV_FAKE_USER.token,
         accessTokenExpiresAt: Math.floor(Date.now() / 1000) + a.config.sessionMaxAge,
         refreshToken: null,
       };
-      const target = new URL(safeReturnTo(params.get('returnTo')), a.config.appUrl);
-      return applyCookies(NextResponse.redirect(target, 303), await a.sessionCookies(session));
+      return applyCookies(NextResponse.redirect(back, 303), await a.sessionCookies(session));
     }
-    const { url, cookies: set } = await auth().startSignIn({
-      returnTo: safeReturnTo(params.get('returnTo')),
-      silent: params.get('silent') === '1',
-    });
-    return applyCookies(NextResponse.redirect(url, 303), set);
+    try {
+      const { url, cookies: set } = await a.startSignIn({ returnTo, silent });
+      return applyCookies(NextResponse.redirect(url, 303), set);
+    } catch (error) {
+      // The identity service can't be reached. A silent attempt goes back to
+      // the page, which offers "Sign in"; a click on "Sign in" says it didn't work.
+      console.error('DS app SDK: the identity service could not be reached to sign in.', error);
+      if (silent) return applyCookies(NextResponse.redirect(back, 303), a.silentSignInFailedCookies());
+      const target = new URL('/', a.config.appUrl);
+      target.searchParams.set('signin', 'failed');
+      return NextResponse.redirect(target, 303);
+    }
   }
 
   async function callback(request: NextRequest): Promise<NextResponse> {
@@ -147,16 +156,39 @@ export function createDsNext(options: DsNextOptions = {}) {
       // An app: the shell signs the person out of everything.
       return applyCookies(NextResponse.redirect(`${shellUrl}/auth/logout`, 303), cleared);
     }
-    const endSession = devFakeLogin()
-      ? new URL(afterSignOutPath, a.config.appUrl).href
-      : await a.endSessionUrl(afterSignOutPath);
-    const frames = options.frontchannelLogoutUrls ? await options.frontchannelLogoutUrls().catch(() => []) : [];
+    const frames = options.frontchannelLogoutUrls
+      ? await options.frontchannelLogoutUrls().catch((error: unknown) => {
+          console.warn('DS app SDK: the apps to sign out of could not be listed.', error);
+          return [];
+        })
+      : [];
+    let endSession = new URL(afterSignOutPath, a.config.appUrl).href;
+    if (!devFakeLogin()) {
+      try {
+        endSession = await a.endSessionUrl(afterSignOutPath);
+      } catch (error) {
+        // The DS session can't be ended now. Say so instead of looking signed
+        // out: the next visit to an app would sign the person in again.
+        console.error('DS app SDK: the identity service could not be reached to end the DS session.', error);
+        const page = signingOutPage({
+          title: 'Signing out didn’t finish',
+          message: 'Digital Service couldn’t end your sign-in just now, so you may still be signed in. Try again in a moment.',
+          link: { href: '/auth/logout', label: 'Try again' },
+          frames,
+        });
+        return applyCookies(htmlResponse(page, 503), cleared);
+      }
+    }
     if (frames.length === 0) return applyCookies(NextResponse.redirect(endSession, 303), cleared);
     // The shell: load each app's front-channel logout in a hidden frame, then
     // end the DS session. No script needed: the page moves on by itself.
-    const text = escapeHtml(options.signingOutText ?? 'Signing you out of Digital Service');
-    const next = escapeHtml(endSession);
-    const page = signingOutPage(text, next, frames);
+    const page = signingOutPage({
+      title: options.signingOutText ?? 'Signing you out of Digital Service',
+      message: 'And out of every Digital Service app. This takes a moment.',
+      link: { href: endSession, label: 'Continue' },
+      moveOnTo: endSession,
+      frames,
+    });
     return applyCookies(htmlResponse(page), cleared);
   }
 
@@ -234,10 +266,14 @@ export function createDsNext(options: DsNextOptions = {}) {
       if (refreshed) {
         session = refreshed.session;
         set.push(...refreshed.cookies);
-      } else {
+      } else if (a.needsRefresh(session, 0)) {
         session = null;
         set.push(...a.signOutCookies());
       }
+      // Otherwise the access token still works for a little while, so the
+      // session stays. Refresh tokens rotate: a request running alongside may
+      // have just used this one and set the new session cookie, which
+      // signing out here would delete. Or the identity service is briefly away.
     }
 
     if (!session && isProtected && request.method === 'GET') {
@@ -285,16 +321,25 @@ export function healthRoute(check?: () => Promise<void>) {
 
 /**
  * The shell's "Signing you out" page: plain HTML, as it loads each app's
- * front-channel sign-out in a hidden frame and moves on by itself, with no
- * script. It has no GDS stylesheet, so its colours repeat GDS 0.1.2's light
- * tokens (surface base, subtle, border subtle, text primary and secondary,
- * link, focus ring); change them with GDS.
+ * front-channel sign-out in a hidden frame and, with `moveOnTo`, moves on by
+ * itself, with no script. Without `moveOnTo` it reports that signing out
+ * didn't finish. It has no GDS stylesheet, so its colours repeat GDS 0.1.2's
+ * light tokens (surface base, subtle, border subtle, text primary and
+ * secondary, link, focus ring); change them with GDS.
  */
-function signingOutPage(text: string, next: string, frames: string[]): string {
+function signingOutPage(page: {
+  title: string;
+  message: string;
+  link: { href: string; label: string };
+  moveOnTo?: string;
+  frames: string[];
+}): string {
   const font = 'ui-sans-serif, system-ui, sans-serif';
+  const title = escapeHtml(page.title);
+  const refresh = page.moveOnTo ? `<meta http-equiv="refresh" content="2;url=${escapeHtml(page.moveOnTo)}">` : '';
   return `<!doctype html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="2;url=${next}"><title>${text}</title>
+${refresh}<title>${title}</title>
 <style>
 :root{color-scheme:light}
 body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr;background:#fcfcfc;color:#202020;font:400 1rem/1.5 ${font}}
@@ -318,9 +363,9 @@ iframe{display:none}
 <body>
 <header><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/></svg></span>
 <span class="name"><b>Digital Service</b><span>for city climate teams</span></span></header>
-<main><div class="card" role="status"><span class="spinner" aria-hidden="true"></span>
-<h1>${text}</h1><p>And out of every Digital Service app. This takes a moment.</p>
-<p><a href="${next}">Continue</a></p></div></main>
-${frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria-hidden="true" tabindex="-1"></iframe>`).join('\n')}
+<main><div class="card" role="${page.moveOnTo ? 'status' : 'alert'}">${page.moveOnTo ? '<span class="spinner" aria-hidden="true"></span>' : ''}
+<h1>${title}</h1><p>${escapeHtml(page.message)}</p>
+<p><a href="${escapeHtml(page.link.href)}">${escapeHtml(page.link.label)}</a></p></div></main>
+${page.frames.map((src) => `<iframe src="${escapeHtml(src)}" title="Signing out" aria-hidden="true" tabindex="-1"></iframe>`).join('\n')}
 </body></html>`;
 }

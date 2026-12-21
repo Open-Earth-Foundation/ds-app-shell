@@ -189,7 +189,6 @@
 
 .ds-lockup:focus-visible,
 .ds-avatar:focus-visible,
-.ds-theme:focus-visible,
 .ds-waffle:focus-visible,
 .ds-menu__card:focus-visible,
 .ds-menu__home:focus-visible {
@@ -209,6 +208,11 @@
   margin: 0 0 var(--gds-space-gap-lg);
   padding: 0;
   list-style: none;
+}
+
+/* No apps (the catalogue can't be loaded): no empty list for screen readers */
+.ds-menu__cards:empty {
+  display: none;
 }
 
 .ds-menu__card {

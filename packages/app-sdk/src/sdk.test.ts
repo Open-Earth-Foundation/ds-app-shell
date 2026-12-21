@@ -1,8 +1,24 @@
+import * as oidc from 'openid-client';
 import { createDsAuth, safeReturnTo } from './auth.js';
 import { resolveConfig } from './config.js';
 import { defineDsApp } from './manifest.js';
 import { seal, unseal } from './seal.js';
 import { fetchDsViewer } from './viewer.js';
+
+// The identity service's side of the flow; the rest of openid-client is real.
+vi.mock('openid-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('openid-client')>()),
+  discovery: vi.fn(),
+  authorizationCodeGrant: vi.fn(),
+  refreshTokenGrant: vi.fn(),
+}));
+
+/** What discovery answers locally: plain http allowed, as on localhost. */
+function identityService(metadata: oidc.ServerMetadata): oidc.Configuration {
+  const configuration = new oidc.Configuration(metadata, 'ghgi-demo');
+  oidc.allowInsecureRequests(configuration);
+  return configuration;
+}
 
 const SECRET = 'x'.repeat(40);
 const config = {
@@ -18,12 +34,19 @@ describe('safeReturnTo', () => {
   it.each([
     ['/home', '/home'],
     ['/apps?x=1', '/apps?x=1'],
+    ['/inventory#sectors', '/inventory#sectors'],
+    ['/%2F%2Fevil.test', '/%2F%2Fevil.test'],
     ['//evil.test', '/'],
     ['/\\evil.test', '/'],
+    // Browsers drop tabs and newlines: these would read as //evil.test.
+    ['/\t/evil.test', '/'],
+    ['/\n/evil.test', '/'],
+    ['/\r\n/evil.test', '/'],
     ['https://evil.test/', '/'],
     ['javascript:alert(1)', '/'],
+    ['', '/'],
     [null, '/'],
-  ])('%s → %s', (input, expected) => {
+  ])('%j → %s', (input, expected) => {
     expect(safeReturnTo(input)).toBe(expected);
   });
 });
@@ -50,13 +73,128 @@ describe('resolveConfig', () => {
     expect(() => resolveConfig({ ...config, cookiePrefix: 'Bad-Prefix' })).toThrow(/cookiePrefix/);
     expect(() => resolveConfig({ ...config, clientId: '' })).toThrow(/clientId/);
   });
+
+  it('refuses addresses that are not http or https', () => {
+    expect(() => resolveConfig({ ...config, issuer: 'localhost:4000' })).toThrow(/issuer must be an http/);
+    expect(() => resolveConfig({ ...config, appUrl: 'ftp://localhost:3101' })).toThrow(/appUrl must be an http/);
+    expect(() => resolveConfig({ ...config, internalIssuerUrl: 'identity:3000' })).toThrow(/internalIssuerUrl/);
+  });
 });
 
 describe('createDsAuth', () => {
+  const flowCookie = (silent: boolean) =>
+    seal({ v: 'the-verifier', s: 'the-state', n: 'the-nonce', r: '/inventory', q: silent }, SECRET, 600);
+  const callback = (params: Record<string, string>) => new URLSearchParams({ state: 'the-state', ...params });
+  const session = {
+    user: { sub: 'u1', email: 'e@example.org', name: 'E' },
+    accessToken: 'at',
+    accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 30,
+    refreshToken: 'rt',
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(oidc.discovery).mockResolvedValue(
+      identityService({ issuer: 'http://localhost:4000', authorization_endpoint: 'http://localhost:4000/auth' }),
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asks with PKCE (S256), state and nonce, kept in a sealed cookie with a safe return path', async () => {
+    const { url, cookies } = await createDsAuth(config).startSignIn({ returnTo: '/\t/evil.test', silent: true });
+    const params = new URL(url).searchParams;
+    const flow = await unseal<{ v: string; s: string; n: string; r: string; q: boolean }>(cookies[0]!.value, SECRET);
+    expect(cookies[0]).toMatchObject({ name: 'ghgi_demo_oidc', options: { httpOnly: true, maxAge: 600 } });
+    expect(params.get('code_challenge_method')).toBe('S256');
+    expect(params.get('code_challenge')).toBe(await oidc.calculatePKCECodeChallenge(flow!.v));
+    expect(params.get('state')).toBe(flow!.s);
+    expect(params.get('nonce')).toBe(flow!.n);
+    expect(params.get('prompt')).toBe('none');
+    expect(params.get('redirect_uri')).toBe('http://localhost:3101/auth/callback');
+    expect(flow).toMatchObject({ r: '/', q: true });
+  });
+
+  it('reaches the identity service at its internal address when one is set', async () => {
+    const actual = await vi.importActual<typeof import('openid-client')>('openid-client');
+    vi.mocked(oidc.discovery).mockImplementation(actual.discovery);
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json({ issuer: 'http://localhost:4000', authorization_endpoint: 'http://localhost:4000/auth' }));
+    const { url } = await createDsAuth({ ...config, internalIssuerUrl: 'http://identity:3000' }).startSignIn();
+    expect(String(fetchSpy.mock.calls[0]![0])).toBe('http://identity:3000/.well-known/openid-configuration');
+    // The browser still goes to the public address.
+    expect(url).toMatch(/^http:\/\/localhost:4000\/auth\?/);
+  });
+
   it('refuses a callback whose state does not match', async () => {
     const auth = createDsAuth(config);
-    const result = await auth.finishSignIn(new URLSearchParams({ code: 'c', state: 'other' }), undefined);
-    expect(result).toMatchObject({ ok: false, error: 'invalid_state' });
+    expect(await auth.finishSignIn(new URLSearchParams({ code: 'c', state: 'other' }), undefined)).toMatchObject({
+      ok: false,
+      error: 'invalid_state',
+    });
+    expect(await auth.finishSignIn(callback({ state: 'other', code: 'c' }), await flowCookie(false))).toMatchObject({
+      ok: false,
+      error: 'invalid_state',
+    });
+    expect(oidc.authorizationCodeGrant).not.toHaveBeenCalled();
+  });
+
+  it('signs in with the code, checking the verifier, state and nonce of this browser', async () => {
+    vi.mocked(oidc.authorizationCodeGrant).mockResolvedValue({
+      access_token: 'at',
+      refresh_token: 'rt',
+      expires_in: 300,
+      claims: () => ({ sub: 'u1', email: 'e@example.org', name: 'E' }),
+    } as unknown as Awaited<ReturnType<typeof oidc.authorizationCodeGrant>>);
+    const result = await createDsAuth(config).finishSignIn(callback({ code: 'c' }), await flowCookie(false));
+    expect(result).toMatchObject({ ok: true, returnTo: '/inventory', session: { user: { sub: 'u1' }, accessToken: 'at', refreshToken: 'rt' } });
+    expect(result.cookies.map((cookie) => cookie.name)).toEqual(['ghgi_demo_oidc', 'ghgi_demo_sso_none', 'ghgi_demo_session']);
+    expect(vi.mocked(oidc.authorizationCodeGrant).mock.calls[0]![2]).toMatchObject({
+      pkceCodeVerifier: 'the-verifier',
+      expectedState: 'the-state',
+      expectedNonce: 'the-nonce',
+      idTokenExpected: true,
+    });
+  });
+
+  it('remembers for a minute that a silent attempt found no DS session', async () => {
+    const result = await createDsAuth(config).finishSignIn(callback({ error: 'login_required' }), await flowCookie(true));
+    expect(result).toMatchObject({ ok: false, error: 'login_required', silent: true, returnTo: '/inventory' });
+    expect(result.cookies.map((cookie) => [cookie.name, cookie.value, cookie.options.maxAge])).toEqual([
+      ['ghgi_demo_oidc', '', 0],
+      ['ghgi_demo_sso_none', '1', 60],
+    ]);
+  });
+
+  it('turns a failed token exchange into a failed sign-in instead of an error', async () => {
+    vi.mocked(oidc.authorizationCodeGrant).mockRejectedValue(new TypeError('fetch failed'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const result = await createDsAuth(config).finishSignIn(callback({ code: 'c' }), await flowCookie(false));
+    expect(result).toMatchObject({ ok: false, error: 'token_exchange_failed', silent: false, returnTo: '/inventory' });
+    expect(result.cookies.map((cookie) => cookie.name)).toEqual(['ghgi_demo_oidc']);
+  });
+
+  it('refreshes, keeping the refresh token when the identity service sends no new one', async () => {
+    vi.mocked(oidc.refreshTokenGrant).mockResolvedValue({ access_token: 'at2', expires_in: 300 } as Awaited<
+      ReturnType<typeof oidc.refreshTokenGrant>
+    >);
+    const refreshed = await createDsAuth(config).refresh(session);
+    expect(refreshed?.session).toMatchObject({ accessToken: 'at2', refreshToken: 'rt', user: session.user });
+    expect(refreshed?.cookies[0]?.name).toBe('ghgi_demo_session');
+  });
+
+  it('gives up on a refused refresh token quietly, and reports any other failure', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const auth = createDsAuth(config);
+    vi.mocked(oidc.refreshTokenGrant).mockRejectedValueOnce(
+      new oidc.ResponseBodyError('refused', { cause: { error: 'invalid_grant' }, response: new Response(null, { status: 400 }) }),
+    );
+    expect(await auth.refresh(session)).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    vi.mocked(oidc.refreshTokenGrant).mockRejectedValueOnce(new TypeError('fetch failed'));
+    expect(await auth.refresh(session)).toBeNull();
+    expect(warn).toHaveBeenCalledOnce();
+    expect(await auth.refresh({ ...session, refreshToken: null })).toBeNull();
   });
 
   it('keeps sessions in an HttpOnly, SameSite=Lax cookie named for the app', async () => {

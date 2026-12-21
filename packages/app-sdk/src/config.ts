@@ -43,6 +43,14 @@ export interface ResolvedDsAuthConfig extends Required<Omit<DsAuthConfig, 'inter
   clientSecret?: string;
 }
 
+function httpUrl(key: keyof DsAuthConfig, value: string): URL {
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
+    throw new Error(`DS app SDK: ${key} must be an http:// or https:// address, not "${value}".`);
+  }
+  return url;
+}
+
 export function resolveConfig(config: DsAuthConfig): ResolvedDsAuthConfig {
   const missing = (['issuer', 'clientId', 'appUrl', 'cookiePrefix', 'sessionSecret'] as const).filter(
     (key) => !config[key],
@@ -56,8 +64,10 @@ export function resolveConfig(config: DsAuthConfig): ResolvedDsAuthConfig {
   if (!/^[a-z][a-z0-9_]*$/.test(config.cookiePrefix)) {
     throw new Error('DS app SDK: cookiePrefix must be lower-case letters, digits and underscores.');
   }
+  httpUrl('appUrl', config.appUrl);
+  if (config.internalIssuerUrl) httpUrl('internalIssuerUrl', config.internalIssuerUrl);
   const issuer = config.issuer.replace(/\/+$/, '');
-  const host = new URL(issuer).hostname;
+  const host = httpUrl('issuer', issuer).hostname;
   return {
     ...config,
     issuer,

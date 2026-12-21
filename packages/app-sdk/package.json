@@ -1,7 +1,7 @@
 {
   "name": "@open-earth-foundation/ds-app-sdk",
   "version": "0.1.0",
-  "description": "Seed of the Digital Service App SDK: Sign in with DS (OIDC + PKCE, silent SSO, refresh, logout), the app manifest, and the DS top bar. A proposal for CC-1186.",
+  "description": "Seed of the Digital Service App SDK: Sign in with DS (OIDC + PKCE, silent SSO, refresh, logout), the app manifest, and the DS top bar (CC-1186).",
   "private": true,
   "type": "module",
   "files": [

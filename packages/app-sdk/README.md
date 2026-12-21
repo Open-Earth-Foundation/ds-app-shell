@@ -13,7 +13,7 @@ It gives a Digital Service app four things:
 
 | Import | What | Runs |
 | --- | --- | --- |
-| `@open-earth-foundation/ds-app-sdk` | `createDsAuth` (framework-agnostic core on [openid-client](https://github.com/panva/openid-client) v6), `defineDsApp` (the `ds-app.json` manifest), `fetchDsCatalogue`, `fetchDsViewer`, `dsThemeScript` | server |
+| `@open-earth-foundation/ds-app-sdk` | `createDsAuth` (framework-agnostic core on [openid-client](https://github.com/panva/openid-client) v6), `defineDsApp` (the `ds-app.json` manifest), `fetchDsCatalogue`, `fetchDsViewer` | server |
 | `@open-earth-foundation/ds-app-sdk/next` | `createDsNext`: one route handler for `/auth/*`, `getSession()`, `getViewer()`, `proxy()`; `manifestRoute`, `healthRoute` | Next.js 16 server |
 | `@open-earth-foundation/ds-app-sdk/react` | `DsTopBar`, `DsAppTile`, `DsIcon` | client component |
 | `@open-earth-foundation/ds-app-sdk/top-bar.css` | top bar and apps menu layout, GDS tokens only | CSS |

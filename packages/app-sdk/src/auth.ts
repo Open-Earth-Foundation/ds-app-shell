@@ -38,7 +38,12 @@ export type SignInResult =
   | { ok: true; returnTo: string; session: DsSession; cookies: DsCookie[] }
   | {
       ok: false;
-      /** OAuth error, e.g. login_required after a silent attempt with no DS session. */
+      /**
+       * The OAuth error, e.g. login_required after a silent attempt with no DS
+       * session; invalid_state when the callback doesn't match a sign-in this
+       * browser started; token_exchange_failed when the identity service
+       * didn't complete it.
+       */
       error: string;
       silent: boolean;
       returnTo: string;
@@ -63,10 +68,22 @@ interface SessionState {
 const FLOW_MAX_AGE = 10 * 60;
 const SSO_NONE_MAX_AGE = 60;
 
-/** A path on this app only: no scheme, no host, no `//` (open redirects). */
+const RETURN_TO_BASE = 'http://return-to.invalid';
+
+/**
+ * A path on this app only, else "/" (no open redirects). The path is read the
+ * way a browser reads it, so `//host`, `/\host` and `/<tab>/host` (browsers
+ * drop tabs and newlines) can't lead to another site.
+ */
 export function safeReturnTo(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/';
-  return value;
+  if (!value || !value.startsWith('/')) return '/';
+  let url: URL;
+  try {
+    url = new URL(value, RETURN_TO_BASE);
+  } catch {
+    return '/';
+  }
+  return url.origin === RETURN_TO_BASE ? `${url.pathname}${url.search}${url.hash}` : '/';
 }
 
 /**
@@ -94,7 +111,8 @@ export function createDsAuth(input: DsAuthConfig) {
   const publicOrigin = new URL(config.issuer).origin;
   const internalOrigin = config.internalIssuerUrl ? new URL(config.internalIssuerUrl).origin : null;
   const fetchViaInternal: oidc.CustomFetch = (url, options) => {
-    const target = internalOrigin && url.startsWith(publicOrigin) ? `${internalOrigin}${url.slice(publicOrigin.length)}` : url;
+    const target =
+      internalOrigin && new URL(url).origin === publicOrigin ? `${internalOrigin}${url.slice(publicOrigin.length)}` : url;
     return fetch(target, options as RequestInit);
   };
 
@@ -134,6 +152,10 @@ export function createDsAuth(input: DsAuthConfig) {
     return cookie(names.session, await seal({ ...state }, config.sessionSecret, config.sessionMaxAge), config.sessionMaxAge);
   }
 
+  // After a failed silent attempt, remember it for a minute so the app shows
+  // its sign-in page instead of trying again in a loop.
+  const silentFailedCookies = (): DsCookie[] => [cookie(names.flow, '', 0), cookie(names.ssoNone, '1', SSO_NONE_MAX_AGE)];
+
   return {
     config,
     names,
@@ -144,6 +166,7 @@ export function createDsAuth(input: DsAuthConfig) {
      * `silent` asks with prompt=none: it succeeds when the person already has
      * a DS session (they signed in on the shell), and fails with
      * login_required otherwise, without showing a page.
+     * Rejects when the identity service can't be reached.
      */
     async startSignIn(options: { returnTo?: string; silent?: boolean } = {}): Promise<{ url: string; cookies: DsCookie[] }> {
       const verifier = oidc.randomPKCECodeVerifier();
@@ -178,36 +201,44 @@ export function createDsAuth(input: DsAuthConfig) {
         return { ok: false, error: 'invalid_state', silent: false, returnTo: '/', cookies: [clearFlow] };
       }
 
+      const failed = (error: string): SignInResult => ({
+        ok: false,
+        error,
+        silent: flow.q,
+        returnTo: flow.r,
+        cookies: flow.q ? silentFailedCookies() : [clearFlow],
+      });
+
       const error = callbackParams.get('error');
-      if (error) {
-        // After a failed silent attempt, remember it for a minute so the app
-        // shows its sign-in page instead of trying again in a loop.
-        const cookies = flow.q ? [clearFlow, cookie(names.ssoNone, '1', SSO_NONE_MAX_AGE)] : [clearFlow];
-        return { ok: false, error, silent: flow.q, returnTo: flow.r, cookies };
+      if (error) return failed(error);
+
+      let session: DsSession;
+      try {
+        const currentUrl = new URL(redirectUri);
+        callbackParams.forEach((value, key) => currentUrl.searchParams.set(key, value));
+        const tokens = await oidc.authorizationCodeGrant(
+          await server(),
+          currentUrl,
+          { pkceCodeVerifier: flow.v, expectedState: flow.s, expectedNonce: flow.n, idTokenExpected: true },
+          { redirect_uri: redirectUri },
+        );
+        const claims = tokens.claims();
+        if (!claims) throw new Error('The identity service sent no ID token.');
+        session = {
+          user: {
+            sub: claims.sub,
+            email: typeof claims.email === 'string' ? claims.email : null,
+            name: typeof claims.name === 'string' ? claims.name : null,
+          },
+          accessToken: tokens.access_token,
+          accessTokenExpiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 300),
+          refreshToken: tokens.refresh_token ?? null,
+        };
+      } catch (cause) {
+        // Unreachable, or it refused the code or sent tokens that don't check out.
+        console.error('DS app SDK: the identity service did not complete the sign-in.', cause);
+        return failed('token_exchange_failed');
       }
-
-      const configuration = await server();
-      const currentUrl = new URL(redirectUri);
-      callbackParams.forEach((value, key) => currentUrl.searchParams.set(key, value));
-      const tokens = await oidc.authorizationCodeGrant(
-        configuration,
-        currentUrl,
-        { pkceCodeVerifier: flow.v, expectedState: flow.s, expectedNonce: flow.n, idTokenExpected: true },
-        { redirect_uri: redirectUri },
-      );
-
-      const claims = tokens.claims();
-      if (!claims) throw new Error('The identity service sent no ID token.');
-      const session: DsSession = {
-        user: {
-          sub: claims.sub,
-          email: typeof claims.email === 'string' ? claims.email : null,
-          name: typeof claims.name === 'string' ? claims.name : null,
-        },
-        accessToken: tokens.access_token,
-        accessTokenExpiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 300),
-        refreshToken: tokens.refresh_token ?? null,
-      };
       return {
         ok: true,
         returnTo: flow.r,
@@ -249,9 +280,23 @@ export function createDsAuth(input: DsAuthConfig) {
           refreshToken: tokens.refresh_token ?? session.refreshToken,
         };
         return { session: next, cookies: [await sessionCookie(next)] };
-      } catch {
+      } catch (error) {
+        // invalid_grant is expected: the refresh token expired, was revoked or
+        // was already used. Anything else (unreachable, misconfigured) is worth a look.
+        if (!(error instanceof oidc.ResponseBodyError && error.error === 'invalid_grant')) {
+          console.warn('DS app SDK: refreshing the access token failed.', error);
+        }
         return null;
       }
+    },
+
+    /**
+     * Cookies for a silent sign-in that failed before reaching the identity
+     * service (it can't be reached): like a failed prompt=none, the app shows
+     * "Sign in" for a minute instead of trying again in a loop.
+     */
+    silentSignInFailedCookies(): DsCookie[] {
+      return silentFailedCookies();
     },
 
     /** The cookie that holds a session. For tests and the DEV-ONLY fixed user. */
@@ -268,6 +313,7 @@ export function createDsAuth(input: DsAuthConfig) {
      * The identity service's end-session URL: it ends the DS session and sends
      * the browser to `postLogoutPath` on this app, which must be a registered
      * redirect URI of this client (the app's home, "/", is registered).
+     * Rejects when the identity service can't be reached.
      */
     async endSessionUrl(postLogoutPath = '/'): Promise<string> {
       return oidc
