@@ -26,7 +26,7 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
   });
 
   await test.step('2. The home: all of Digital Service', async () => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, OEF');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, Noor');
     for (const stage of ['Plan.', 'Implement.', 'Monitor.', 'Report.', 'Across the journey', 'Other']) {
       await expect(page.getByRole('heading', { level: 2, name: stage, exact: true })).toBeVisible();
     }
@@ -144,7 +144,7 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
 
     await page.getByRole('link', { name: 'Stop viewing' }).click();
     await expect(page).toHaveURL(`${SHELL}/home`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, OEF');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, Noor');
     await expect(page.getByRole('status')).toHaveCount(0);
   });
 

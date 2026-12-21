@@ -258,7 +258,7 @@ describe('defineDsApp', () => {
 
 describe('fetchDsViewer', () => {
   const session = {
-    user: { sub: 'admin-sub', email: 'admin@example.org', name: 'OEF Admin' },
+    user: { sub: 'admin-sub', email: 'admin@example.org', name: 'Noor Haddad' },
     accessToken: 'token',
     accessTokenExpiresAt: 0,
     refreshToken: null,

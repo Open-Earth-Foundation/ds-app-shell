@@ -79,7 +79,7 @@ test('screenshots of the walkthrough', async ({ page }) => {
   await shot(page, '12-view-as-dummy-app');
 
   await page.getByRole('link', { name: 'Stop viewing' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, OEF');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, Noor');
 
   await page.goto(`${SHELL}/developers`);
   await shot(page, '13-for-app-teams');

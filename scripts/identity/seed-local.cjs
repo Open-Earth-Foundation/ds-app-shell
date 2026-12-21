@@ -32,7 +32,7 @@ const secretVar = (clientId) => `${clientId.replace(/[^a-z0-9]/gi, "_").toUpperC
 const users = [
   {
     email: env.DEMO_ADMIN_EMAIL || "admin@example.org",
-    name: env.DEMO_ADMIN_NAME || "OEF Admin",
+    name: env.DEMO_ADMIN_NAME || "Noor Haddad",
     password: env.DEMO_ADMIN_PASSWORD,
   },
   {

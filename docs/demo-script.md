@@ -28,7 +28,7 @@ Every step below is checked by a test that clicks through it in a real browser: 
 
 ## 2. The home: all of Digital Service (1 minute)
 
-**Show:** the home, "Welcome, OEF". Point at the steps: Plan, Implement, Monitor, Report, Across the journey, and **Other**. There's no **From the data warehouse** yet: it appears once something is Ready to Report. Point at the two admin buttons, **Manage apps** and **View as someone**: "Only OEF admins see these." Open the **nine-square menu** at the top right, and close it with Escape.
+**Show:** the home, "Welcome, Noor". Point at the steps: Plan, Implement, Monitor, Report, Across the journey, and **Other**. There's no **From the data warehouse** yet: it appears once something is Ready to Report. Point at the two admin buttons, **Manage apps** and **View as someone**: "Only OEF admins see these." Open the **nine-square menu** at the top right, and close it with Escape.
 
 **Say:**
 - "Every app of Digital Service, by step of the journey. The nine apps from the Prototype Lab are in design, and they say so: none of them is built yet."
@@ -100,7 +100,7 @@ Every step below is checked by a test that clicks through it in a real browser: 
 - "Elena's inventories, from the Dummy app's own database. Both are Ready to Report."
 - "Read only: nothing to save or submit. The app itself refuses changes while I'm viewing as someone, so I can't change her data by mistake. The charts and tabs still work, because they only show things."
 
-**Click:** **Stop viewing** in the banner. You're back home as yourself, "Welcome, OEF", and the banner is gone.
+**Click:** **Stop viewing** in the banner. You're back home as yourself, "Welcome, Noor", and the banner is gone.
 
 ## 6. Sign out everywhere (30 seconds)
 
