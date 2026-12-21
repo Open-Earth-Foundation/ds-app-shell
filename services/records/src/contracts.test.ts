@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseKeys } from "./config.ts";
+import { parseKeys, wholeNumber } from "./config.ts";
 import { inventoryRow } from "./contracts.ts";
 
 test("dummy-to-warehouse values become a staging row", () => {
@@ -21,4 +21,14 @@ test("app keys parse from app=key pairs", () => {
   assert.equal(keys.get("dummy"), "abc=");
   assert.equal(keys.get("other"), "xyz");
   assert.equal(keys.size, 2);
+});
+
+test("numbers from the environment are whole and positive, or the default when unset", () => {
+  assert.equal(wholeNumber("POLL_SECONDS", undefined, 60), 60);
+  assert.equal(wholeNumber("POLL_SECONDS", "", 60), 60);
+  assert.equal(wholeNumber("POLL_SECONDS", "30", 60), 30);
+  // A poll every NaN or 0 ms would run without pause.
+  assert.throws(() => wholeNumber("POLL_SECONDS", "0", 60), /POLL_SECONDS/);
+  assert.throws(() => wholeNumber("POLL_SECONDS", "one", 60), /POLL_SECONDS/);
+  assert.throws(() => wholeNumber("PORT", "3200.5", 3200), /PORT/);
 });

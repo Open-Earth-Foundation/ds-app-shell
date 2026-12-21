@@ -17,7 +17,7 @@ interface Snapshot {
 function source(app: RegisteredApp | null): { url: string; key: string } | null {
   if (!app?.records || app.status !== "live" || !app.entryUrl) return null;
   const key = config.appKeys.get(app.id);
-  if (!key) return null;
+  if (!key || !URL.canParse(app.records.snapshotsUrl) || !URL.canParse(app.entryUrl)) return null;
   // The key goes only to the app's own origin, never to an address a manifest points elsewhere.
   if (new URL(app.records.snapshotsUrl).origin !== new URL(app.entryUrl).origin) return null;
   return { url: app.records.snapshotsUrl, key };

@@ -5,7 +5,7 @@ import { ds } from "@/lib/ds";
 export default function proxy(request: NextRequest) {
   // /api/records/* is for the data warehouse, which sends a key, not a person's session.
   return ds.proxy(request, {
-    isProtected: (path) => !/^\/(auth|\.well-known|api|_next|favicon|icon)/.test(path),
+    isProtected: (path) => !/^\/(auth|\.well-known|api|_next)(\/|$)/.test(path),
   });
 }
 

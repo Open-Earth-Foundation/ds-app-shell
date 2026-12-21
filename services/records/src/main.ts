@@ -21,16 +21,33 @@ function send(response: ServerResponse, status: number, body: unknown): void {
 }
 
 function bearer(request: IncomingMessage): string {
-  return (request.headers.authorization ?? "").replace(/^Bearer /i, "");
+  return /^Bearer (.+)$/i.exec(request.headers.authorization ?? "")?.[1] ?? "";
+}
+
+/** A request body the caller got wrong: answered with its status, not as a failure here. */
+class BadRequest extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   let text = "";
   for await (const chunk of request) {
     text += chunk;
-    if (text.length > 10_000) throw new Error("too large");
+    if (text.length > 10_000) throw new BadRequest(413, "The body is too large.");
   }
-  return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  if (!text) return {};
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new BadRequest(400, "The body must be JSON.");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BadRequest(400, "The body must be a JSON object.");
+  return body as Record<string, unknown>;
 }
 
 function sameKey(sent: string, expected: string | undefined): boolean {
@@ -98,6 +115,7 @@ const server = createServer(async (request, response) => {
     }
     return send(response, 404, { message: "Not found." });
   } catch (error) {
+    if (error instanceof BadRequest) return send(response, error.status, { message: error.message });
     console.error(`[warehouse] ${request.method} ${path}: ${String(error)}`);
     return send(response, 500, { message: "Something went wrong in the data warehouse." });
   }

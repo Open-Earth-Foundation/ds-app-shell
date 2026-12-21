@@ -14,10 +14,8 @@ export {
   Card,
   Citation,
   EvidenceBox,
-  InfoIcon,
   KeyFigure,
   MissingValue,
-  TextField,
 } from '@open-earth-foundation/gds-react';
 
 export const TableRoot = Table.Root;

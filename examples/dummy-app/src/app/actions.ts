@@ -38,12 +38,19 @@ function figuresFrom(formData: FormData): Record<string, number> | null {
   return figures;
 }
 
+/** The inventory the form is for. Null if the id isn't a UUID: then it can't be a draft of theirs. */
+function inventoryId(formData: FormData): string | null {
+  const id = String(formData.get("id") ?? "");
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+}
+
 export async function saveInventory(formData: FormData): Promise<void> {
   const user = await writer();
   if (!user) redirect("/");
   const figures = figuresFrom(formData);
   if (!figures) redirect("/?tab=inventory&error=figures");
-  const saved = await saveDraft(user.sub, String(formData.get("id") ?? ""), figures);
+  const id = inventoryId(formData);
+  const saved = id !== null && (await saveDraft(user.sub, id, figures));
   redirect(saved ? "/?tab=inventory&done=saved" : "/?tab=inventory&error=locked");
 }
 
@@ -52,7 +59,8 @@ export async function makeReady(formData: FormData): Promise<void> {
   if (!user) redirect("/");
   const figures = figuresFrom(formData);
   if (!figures) redirect("/?tab=inventory&error=figures");
-  const ready = await markReady(user.sub, String(formData.get("id") ?? ""), figures);
+  const id = inventoryId(formData);
+  const ready = id !== null && (await markReady(user.sub, id, figures));
   if (!ready) redirect("/?tab=inventory&error=locked");
   await notifyWarehouse();
   redirect("/?tab=inventory&done=ready");

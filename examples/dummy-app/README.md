@@ -7,7 +7,7 @@ Seeded in the App Registry as **Dummy app**, step **Other**, live, at http://loc
 | What | Where |
 | --- | --- |
 | Sign in with DS (silent single sign-on, refresh, sign-out through the shell) | `src/lib/ds.ts`, `src/proxy.ts`, `src/app/auth/[action]/route.ts` |
-| The DS top bar: the app's own start page, the apps menu with the way home, light or dark | `src/app/layout.tsx` |
+| The DS top bar: the app's own start page, the apps menu with the way home | `src/app/layout.tsx` |
 | Its manifest, with where the warehouse reads its data (`records`) | `src/ds-app.ts`, `src/app/.well-known/ds-app.json/route.ts` |
 | A health check | `src/app/api/health/route.ts` |
 | Its own data: inventories by sector, Draft or Ready to Report | `migrations/`, `src/lib/db.ts`, `src/app/page.tsx` |

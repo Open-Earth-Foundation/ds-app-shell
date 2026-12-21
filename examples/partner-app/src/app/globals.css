@@ -1,4 +1,5 @@
-/* Base styles for the shell. Every value comes from GDS tokens. */
+/* Base styles for the app. Every value comes from GDS tokens. Light only, like
+   GDS 1.0: data-theme="light" on <html> (layout.tsx) keeps GDS light. */
 *,
 *::before,
 *::after {
@@ -7,7 +8,6 @@
 
 html {
   height: 100%;
-  color-scheme: light dark;
 }
 
 body {
@@ -82,25 +82,6 @@ a.button-link {
 
 .page-head p {
   margin: 0;
-  color: var(--gds-color-text-secondary);
-}
-
-.page-head__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gds-space-gap-md);
-}
-
-.kicker {
-  margin: 0;
-  font: var(--gds-type-label-overline);
-  text-transform: uppercase;
-}
-
-.loading {
-  padding: var(--gds-space-inset-xl) var(--gds-space-inset-lg);
   color: var(--gds-color-text-secondary);
 }
 

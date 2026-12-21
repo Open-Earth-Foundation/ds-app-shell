@@ -16,10 +16,18 @@ export function parseKeys(text: string): Map<string, string> {
   return keys;
 }
 
+/** A whole number, 1 or more, from the variable `name`; the default when it isn't set. */
+export function wholeNumber(name: string, text: string | undefined, fallback: number): number {
+  if (text === undefined || text === "") return fallback;
+  const value = Number(text);
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${name} must be a whole number, 1 or more, not "${text}".`);
+  return value;
+}
+
 export const config = {
-  port: Number(process.env.PORT ?? 3200),
+  port: wholeNumber("PORT", process.env.PORT, 3200),
   databaseUrl: process.env.DATABASE_URL ?? "postgres://warehouse:warehouse@localhost:5438/warehouse",
   shellApiUrl: (process.env.SHELL_API_URL ?? "http://localhost:3001").replace(/\/+$/, ""),
   appKeys: parseKeys(process.env.APP_RECORDS_KEYS ?? ""),
-  pollSeconds: Number(process.env.POLL_SECONDS ?? 60),
+  pollSeconds: wholeNumber("POLL_SECONDS", process.env.POLL_SECONDS, 60),
 };
