@@ -108,8 +108,7 @@ jobs:
           echo "IDENTITY_CLIENT_ID=e2e-playwright-client" >> .env && \
           echo "IDENTITY_CLIENT_SECRET=e2e-playwright-secret" >> .env && \
           echo "NEXT_PUBLIC_IDENTITY_ISSUER=http://localhost:3001" >> .env && \
-          echo "NEXT_PUBLIC_IDENTITY_CLIENT_ID=e2e-playwright-client" >> .env && \
-
+          echo "NEXT_PUBLIC_IDENTITY_CLIENT_ID=e2e-playwright-client" >> .env
       # Turbopack and TypeScript keep incremental state in .next/cache. PRs start from the latest develop build.
       - name: Restore Next.js build cache
         uses: actions/cache/restore@v4
