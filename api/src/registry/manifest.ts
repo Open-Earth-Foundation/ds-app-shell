@@ -2,12 +2,6 @@ import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import schema from './ds-app.schema.v0.json' with { type: 'json' };
 
-/**
- * ds-app.json v0, the manifest every Digital Service app serves at
- * /.well-known/ds-app.json. The JSON Schema is the contract
- * (schemas/app-manifest/v0/ds-app.schema.json at the repo root; this folder
- * holds a copy that a test keeps identical). This type follows it.
- */
 /** Steps of the city's journey, in the home's order. Other: an app that doesn't belong to one step (yet). */
 export const STAGES = [
   'Plan',
@@ -19,6 +13,12 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
+/**
+ * ds-app.json v0, the manifest every Digital Service app serves at
+ * /.well-known/ds-app.json. The JSON Schema is the contract
+ * (schemas/app-manifest/v0/ds-app.schema.json at the repo root; this folder
+ * holds a copy that a test keeps identical). This type follows it.
+ */
 export interface DsAppManifest {
   $schema?: string;
   manifestVersion: '0';
@@ -70,6 +70,35 @@ export function validateManifest(input: unknown): ManifestValidation {
   return { ok: false, errors: formatErrors(validator.errors ?? []) };
 }
 
+/**
+ * The addresses in a manifest that aren't on the origin it was read from. The
+ * shell opens entryUrl, loads frontchannelLogoutUrl in a hidden frame when
+ * someone signs out, and the records service reads snapshotsUrl: all three
+ * must belong to the app that published the manifest.
+ */
+export function addressesOffOrigin(
+  manifest: DsAppManifest,
+  origin: string,
+): string[] {
+  const addresses: [string, string | undefined][] = [
+    ['/entryUrl', manifest.entryUrl],
+    ['/healthUrl', manifest.healthUrl],
+    ['/frontchannelLogoutUrl', manifest.frontchannelLogoutUrl],
+    ['/records/snapshotsUrl', manifest.records?.snapshotsUrl],
+  ];
+  return addresses
+    .filter(([, address]) => address && !sameOrigin(address, origin))
+    .map(([where]) => `${where}: must be on ${origin}, where the manifest is`);
+}
+
+function sameOrigin(address: string, origin: string): boolean {
+  try {
+    return new URL(address).origin.toLowerCase() === origin.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 function formatErrors(errors: ErrorObject[]): string[] {
   return errors.map((error) => {
     const where = error.instancePath || '(root)';
@@ -94,9 +123,9 @@ export interface FetchManifestOptions {
 }
 
 /**
- * Fetches a manifest an admin asked to install. The URL is caller-supplied, so
- * the request is fenced: http(s) only, allowed origins only, no redirects, a
- * timeout and a size limit (server-side request forgery).
+ * Fetches a manifest an admin or a developer asked to put on the home. The URL
+ * is caller-supplied, so the request is fenced: http(s) only, allowed origins
+ * only, no redirects, a timeout and a size limit (server-side request forgery).
  */
 export async function fetchManifest(
   manifestUrl: string,
@@ -123,7 +152,7 @@ export async function fetchManifest(
     !options.allowedOrigins.includes(url.origin.toLowerCase())
   ) {
     throw new ManifestFetchError(
-      `Apps can't be installed from ${url.origin} here. Ask an OEF admin to allow that address.`,
+      `Apps can't be installed from ${url.origin} here. Ask the Digital Service Tech Team to allow that address.`,
     );
   }
 
@@ -146,13 +175,45 @@ export async function fetchManifest(
     );
   }
 
-  const text = await response.text();
-  if (text.length > (options.maxBytes ?? 64 * 1024)) {
-    throw new ManifestFetchError('The manifest is too large.');
-  }
+  const text = await readText(response, options.maxBytes ?? 64 * 1024, url);
   try {
     return JSON.parse(text) as unknown;
   } catch {
     throw new ManifestFetchError('The manifest is not valid JSON.');
   }
+}
+
+/** Reads the body, stopping as soon as it is larger than `maxBytes`. */
+async function readText(
+  response: Response,
+  maxBytes: number,
+  url: URL,
+): Promise<string> {
+  if (Number(response.headers.get('content-length')) > maxBytes) {
+    await response.body?.cancel();
+    throw new ManifestFetchError('The manifest is too large.');
+  }
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      // The timeout ran out, or the app closed the connection, mid-body.
+      throw new ManifestFetchError(
+        `Could not read the manifest from ${url.origin}. Is the app running?`,
+      );
+    }
+    if (chunk.done) break;
+    size += chunk.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      throw new ManifestFetchError('The manifest is too large.');
+    }
+    chunks.push(chunk.value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }

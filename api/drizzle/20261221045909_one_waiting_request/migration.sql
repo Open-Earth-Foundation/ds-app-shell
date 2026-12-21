@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "publish_request_one_waiting" ON "publish_request" ("client_id") WHERE status = 'waiting';

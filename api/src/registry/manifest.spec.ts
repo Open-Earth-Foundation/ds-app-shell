@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { seedApps } from '../db/seed-apps.js';
 import {
+  addressesOffOrigin,
+  type DsAppManifest,
   fetchManifest,
   ManifestFetchError,
   MANIFEST_SCHEMA,
@@ -117,6 +119,48 @@ describe('validateManifest (ds-app.json v0)', () => {
   });
 });
 
+describe('addressesOffOrigin', () => {
+  const manifest = (fields: Partial<DsAppManifest>) =>
+    ({ ...valid(), ...fields }) as DsAppManifest;
+
+  it('accepts addresses on the origin the manifest came from', () => {
+    expect(
+      addressesOffOrigin(
+        manifest({
+          healthUrl: 'http://localhost:3103/api/health',
+          frontchannelLogoutUrl:
+            'http://LOCALHOST:3103/auth/frontchannel-logout',
+          records: {
+            snapshotsUrl: 'http://localhost:3103/api/records/snapshots',
+            contract: 'example',
+          },
+        }),
+        'http://localhost:3103',
+      ),
+    ).toEqual([]);
+  });
+
+  it('names every address that points elsewhere', () => {
+    expect(
+      addressesOffOrigin(
+        manifest({
+          entryUrl: 'https://example.org/',
+          frontchannelLogoutUrl: 'http://localhost:3000/admin/apps',
+          records: {
+            snapshotsUrl: 'http://169.254.169.254/latest',
+            contract: 'example',
+          },
+        }),
+        'http://localhost:3103',
+      ),
+    ).toEqual([
+      '/entryUrl: must be on http://localhost:3103, where the manifest is',
+      '/frontchannelLogoutUrl: must be on http://localhost:3103, where the manifest is',
+      '/records/snapshotsUrl: must be on http://localhost:3103, where the manifest is',
+    ]);
+  });
+});
+
 describe('the schema the API uses', () => {
   it('is the same as schemas/app-manifest/v0 (run npm run schema:sync)', () => {
     const published = JSON.parse(
@@ -188,6 +232,44 @@ describe('fetchManifest', () => {
     await expect(
       fetchManifest('http://localhost:3103/', { allowedOrigins, fetch }),
     ).rejects.toThrow(/too large/);
+  });
+
+  it('refuses a manifest that says it is too large, without reading it', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response('{}', { headers: { 'content-length': '1000000' } }),
+    );
+    await expect(
+      fetchManifest('http://localhost:3103/', { allowedOrigins, fetch }),
+    ).rejects.toThrow(/too large/);
+  });
+
+  it('counts the size in bytes, not characters', async () => {
+    const fetch = respond(
+      JSON.stringify({ ...valid(), tagline: 'é'.repeat(40) }),
+    );
+    await expect(
+      fetchManifest('http://localhost:3103/', {
+        allowedOrigins,
+        fetch,
+        // 322 characters, 362 bytes.
+        maxBytes: 340,
+      }),
+    ).rejects.toThrow(/too large/);
+  });
+
+  it('says so when the app stops answering mid-body', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start: (controller) => controller.error(new Error('reset')),
+          }),
+        ),
+    );
+    await expect(
+      fetchManifest('http://localhost:3103/', { allowedOrigins, fetch }),
+    ).rejects.toThrow(/Could not read the manifest/);
   });
 
   it('refuses a body that is not JSON', async () => {

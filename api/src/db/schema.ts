@@ -6,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -142,6 +143,10 @@ export const publishRequests = pgTable(
   (table) => [
     index('publish_request_by_client').on(table.clientId),
     index('publish_request_by_status').on(table.status),
+    // One waiting request per app, even when two are sent at the same moment.
+    uniqueIndex('publish_request_one_waiting')
+      .on(table.clientId)
+      .where(sql`status = 'waiting'`),
   ],
 );
 

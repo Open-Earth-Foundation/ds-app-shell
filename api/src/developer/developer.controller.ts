@@ -1,24 +1,19 @@
 import {
   Body,
-  type CanActivate,
   Controller,
   Delete,
-  type ExecutionContext,
-  ForbiddenException,
   Get,
   Header,
   Headers,
   HttpCode,
-  Injectable,
   Param,
   Patch,
   Post,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
-import type { Request } from 'express';
 import { AdminGuard } from '../auth/admin.guard.js';
+import { ShellClientGuard } from '../auth/shell-client.guard.js';
 import type { ShellUser } from '../auth/shell-user.js';
 import { NotViewingGuard } from '../me/not-viewing.guard.js';
 import { DeveloperService } from './developer.service.js';
@@ -43,24 +38,11 @@ import {
 } from './developer.types.js';
 import type { IdentityClient } from './identity-developer.client.js';
 
-/** From the shell only: a registered app's token can't manage apps. */
-@Injectable()
-export class ShellClientGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: ShellUser | null }>();
-    if (!request.user) throw new UnauthorizedException();
-    if (!request.user.shellClient)
-      throw new ForbiddenException('Only the shell can do this, not an app.');
-    return true;
-  }
-}
-
 /**
  * Self-service apps: a signed-in developer's own apps, and the Tech Team's
- * review of the ones asking to be on the home. Changes are refused while an
- * OEF admin views as someone (read only).
+ * review of the ones asking to be on the home. From the shell only: a
+ * registered app's token can't manage apps. Changes are refused while an OEF
+ * admin views as someone (read only).
  */
 @Controller('developer')
 @UseGuards(ShellClientGuard)

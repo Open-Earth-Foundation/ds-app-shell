@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1fc2c64c-5351-4944-83a1-3435258ee796",
+  "prevIds": [
+    "9f4bd22c-8934-4eb2-8aa0-964b090e96cb"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "publish_request",
+        "publish_request_one_waiting"
+      ],
+      "writes": [
+        "s|idx|public.publish_request_one_waiting",
+        "n|idx|public.publish_request_one_waiting",
+        "e|idx|public.publish_request_one_waiting",
+        "n|rel|public.publish_request_one_waiting"
+      ],
+      "reads": [
+        "n|tbl|public.publish_request",
+        "n|sch|public",
+        "n|col|public.publish_request.client_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publish_request",
+        "name": "publish_request_one_waiting",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "status = 'waiting'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

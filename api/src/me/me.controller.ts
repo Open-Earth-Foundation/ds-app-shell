@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   Headers,
   HttpCode,
@@ -11,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { AdminGuard } from '../auth/admin.guard.js';
+import { ShellClientGuard } from '../auth/shell-client.guard.js';
 import type { ShellUser } from '../auth/shell-user.js';
 import {
   type MeResponse,
@@ -20,8 +20,6 @@ import {
   type ViewingAs,
 } from './me.types.js';
 import { ViewAsService } from './view-as.service.js';
-
-export type { MeResponse } from './me.types.js';
 
 @Controller()
 export class MeController {
@@ -51,11 +49,10 @@ export class MeController {
   }
 
   /** Stops viewing as someone. From the shell; 204 even when there was nothing to stop. */
+  @UseGuards(ShellClientGuard)
   @Delete('me/view-as')
   @HttpCode(204)
   async stopViewAs(@CurrentUser() user: ShellUser): Promise<void> {
-    if (!user.shellClient)
-      throw new ForbiddenException('Only the shell can do this, not an app.');
     await this.viewAs.stop(user);
   }
 

@@ -1,6 +1,7 @@
 import {
   HttpException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -50,6 +51,7 @@ export interface IdentityClientInput {
  */
 @Injectable()
 export class IdentityDeveloperClient {
+  private readonly logger = new Logger(IdentityDeveloperClient.name);
   private readonly base: string;
   private readonly fetchFn: typeof fetch;
 
@@ -169,7 +171,10 @@ export class IdentityDeveloperClient {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(8000),
       });
-    } catch {
+    } catch (error) {
+      this.logger.warn(`${method} ${path}: OpenEarth Identity unreachable`, {
+        error: String(error),
+      });
       throw new ServiceUnavailableException(
         'OpenEarth Identity did not answer.',
       );
@@ -183,10 +188,15 @@ export class IdentityDeveloperClient {
     if (!response.ok) {
       // No JSON at all: the route isn't there (an identity service without
       // the developer API), or the service failed.
-      if (response.status >= 500 || !payload)
+      if (response.status >= 500 || !payload) {
+        this.logger.warn(
+          `${method} ${path}: OpenEarth Identity answered ${response.status}`,
+          { error: payload?.error?.message ?? null },
+        );
         throw new ServiceUnavailableException(
           'OpenEarth Identity did not answer.',
         );
+      }
       const message =
         payload?.error?.message ??
         payload?.message ??
@@ -199,7 +209,15 @@ export class IdentityDeveloperClient {
         response.status,
       );
     }
-    return payload?.data as T;
+    if (payload?.data === undefined) {
+      this.logger.warn(
+        `${method} ${path}: OpenEarth Identity answered ${response.status} without data`,
+      );
+      throw new ServiceUnavailableException(
+        'OpenEarth Identity gave an answer this API does not understand.',
+      );
+    }
+    return payload.data;
   }
 }
 

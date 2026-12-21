@@ -69,16 +69,17 @@ export class IdentityProfileService {
       );
     }
     if (response.status === 401) throw new UnauthorizedException();
-    if (!response.ok)
+    const body = response.ok
+      ? ((await response.json().catch(() => null)) as {
+          sub?: string;
+          email?: string;
+          name?: string;
+        } | null)
+      : null;
+    if (!body)
       throw new ServiceUnavailableException(
         'The identity service did not answer.',
       );
-
-    const body = (await response.json()) as {
-      sub?: string;
-      email?: string;
-      name?: string;
-    };
     if (body.sub !== user.sub) throw new UnauthorizedException();
     const profile = {
       sub: user.sub,

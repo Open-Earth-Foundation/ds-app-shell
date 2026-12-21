@@ -21,7 +21,7 @@ export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
-  PORT: z.coerce.number().int().positive().default(3001),
+  PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1),
 
   // The identity service (core-identity-service). OIDC_ISSUER is the public
@@ -40,8 +40,9 @@ export const envSchema = z.object({
   // OEF admins until the oef-admin role exists (CC-1428): emails or @domains.
   SHELL_ADMIN_EMAILS: list,
 
-  // Where manifests may be fetched from when an admin installs an app: origins
-  // such as http://localhost:3103. Empty means any http(s) URL, development only.
+  // Where manifests may be fetched from when an admin installs an app or a
+  // developer publishes one: origins such as http://localhost:3103. Empty means
+  // any http(s) URL, development only: refused in production.
   APP_MANIFEST_ALLOWED_ORIGINS: list,
 
   // Address written into the seeded registry for the Dummy app (examples/dummy-app).
@@ -57,8 +58,14 @@ export type Env = z.infer<typeof envSchema>;
 
 export function validateEnv(config: Record<string, unknown>): Env {
   const env = envSchema.parse(config);
-  if (env.DS_DEV_FAKE_LOGIN && env.NODE_ENV === 'production') {
-    throw new Error('DS_DEV_FAKE_LOGIN must not be set in production.');
+  if (env.NODE_ENV === 'production') {
+    if (env.DS_DEV_FAKE_LOGIN)
+      throw new Error('DS_DEV_FAKE_LOGIN must not be set in production.');
+    // Any signed-in developer can make this API fetch a manifest address.
+    if (env.APP_MANIFEST_ALLOWED_ORIGINS.length === 0)
+      throw new Error(
+        'APP_MANIFEST_ALLOWED_ORIGINS must list the origins manifests may come from in production.',
+      );
   }
   return env;
 }

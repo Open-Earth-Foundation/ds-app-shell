@@ -67,19 +67,24 @@ export class PublishRequestsRepository {
       .limit(limit);
   }
 
+  /**
+   * Moves a request on from the status `from`, in one statement. Null when it
+   * isn't in that status (anymore): someone else decided it first.
+   */
   async decide(
     id: string,
-    change: {
-      status: RequestStatus;
-      reason?: string | null;
-      decidedBy?: string | null;
-      stage?: string;
-    },
+    from: RequestStatus,
+    change: Partial<
+      Pick<
+        NewPublishRequestRow,
+        'reason' | 'decidedBy' | 'stage' | 'appId' | 'appName' | 'manifest'
+      >
+    > & { status: RequestStatus },
   ): Promise<PublishRequestRow | null> {
     const [row] = await this.db
       .update(publishRequests)
       .set({ ...change, decidedAt: new Date() })
-      .where(eq(publishRequests.id, id))
+      .where(and(eq(publishRequests.id, id), eq(publishRequests.status, from)))
       .returning();
     return row ?? null;
   }

@@ -14,9 +14,12 @@ import {
   type Stage,
   WELL_KNOWN_PATH,
 } from '../registry/manifest.js';
-import { RegistryRepository } from '../registry/registry.repository.js';
+import {
+  isUniqueViolation,
+  RegistryRepository,
+} from '../registry/registry.repository.js';
 import { RegistryService } from '../registry/registry.service.js';
-import type { AppRow } from '../db/schema.js';
+import type { AppRow, PublishRequestRow } from '../db/schema.js';
 import {
   type ChangeApp,
   type DeveloperApp,
@@ -41,6 +44,8 @@ export function manifestAddress(appUrl: string): string {
   return url.href;
 }
 
+const ALREADY_WAITING = 'This app is already waiting for the Tech Team.';
+
 /**
  * Self-service apps. A developer registers their app's sign-in in the identity
  * service, through here: it starts in testing, so only they can sign in. To be
@@ -50,6 +55,11 @@ export function manifestAddress(appUrl: string): string {
  *
  * Every identity call carries the caller's own token: the developer's for their
  * apps, the Tech Team member's when they review.
+ *
+ * OpenEarth Identity and this database share no transaction, so a change that
+ * spans both orders its steps to fail safe: the steps that can be undone run
+ * first and are undone if a later one fails (see `undoingOnFailure`), and an
+ * app never stays on the home with its sign-in closed.
  */
 @Injectable()
 export class DeveloperService {
@@ -137,15 +147,20 @@ export class DeveloperService {
     return this.identity.newSecret(authorization, clientId);
   }
 
-  /** Takes the app off the home, closes its requests and deletes its sign-in. */
+  /**
+   * Takes the app off the home, closes its requests and deletes its sign-in.
+   * The sign-in goes last: if deleting it fails, trying again finishes the
+   * job, whereas with the sign-in gone first the app would stay on the home
+   * with no way for its developer to remove it.
+   */
   async remove(
     authorization: string | undefined,
     clientId: string,
   ): Promise<void> {
     // Theirs, or a 404: nobody removes someone else's app from the home here.
     await this.identity.getClient(authorization, clientId);
-    for (const row of (await this.registryRows.list()).filter(
-      (app) => app.oidcClientId.toLowerCase() === clientId.toLowerCase(),
+    for (const row of (await this.registryRows.list()).filter((app) =>
+      sameClientId(app.oidcClientId, clientId),
     )) {
       await this.registry.remove(row.id);
     }
@@ -166,9 +181,7 @@ export class DeveloperService {
     const client = await this.identity.getClient(authorization, clientId);
     const latest = await this.requests.latest(client.clientId);
     if (latest?.status === 'waiting')
-      throw new ConflictException(
-        'This app is already waiting for the Tech Team.',
-      );
+      throw new ConflictException(ALREADY_WAITING);
     if (homeRowFor(await this.registryRows.list(), client.clientId))
       throw new ConflictException('This app is already on the home.');
 
@@ -202,11 +215,14 @@ export class DeveloperService {
         throw new BadRequestException(
           'Tell the Tech Team who is behind the app and what it does for cities.',
         );
-      const row = await this.requests.insert({
-        ...base,
-        status: 'waiting',
-        review: 'review',
-      });
+      const row = await this.requests
+        .insert({ ...base, status: 'waiting', review: 'review' })
+        .catch((error: unknown) => {
+          // Another request for this app was sent at the same moment.
+          if (isUniqueViolation(error))
+            throw new ConflictException(ALREADY_WAITING);
+          throw error;
+        });
       this.logger.log('App waiting for review', {
         id: row.id,
         clientId,
@@ -215,19 +231,32 @@ export class DeveloperService {
       return { published: false, request: toRequestResponse(row) };
     }
 
-    await this.identity.publish(authorization, client.clientId);
-    await this.registry.installManifest(
-      manifest,
-      manifestUrl,
-      user.sub,
-      input.stage,
+    const row = await this.undoingOnFailure(
+      'Publishing an app',
+      { clientId: client.clientId },
+      async (onFailure) => {
+        await this.registry.installManifest(
+          manifest,
+          manifestUrl,
+          user.sub,
+          input.stage,
+        );
+        onFailure('take the app off the home', () =>
+          this.registry.remove(manifest.id),
+        );
+        await this.identity.publish(authorization, client.clientId);
+        if (client.testing)
+          onFailure('put its sign-in back in testing', () =>
+            this.identity.unpublish(authorization, client.clientId),
+          );
+        return this.requests.insert({
+          ...base,
+          status: 'published',
+          review: 'direct',
+          decidedAt: new Date(),
+        });
+      },
     );
-    const row = await this.requests.insert({
-      ...base,
-      status: 'published',
-      review: 'direct',
-      decidedAt: new Date(),
-    });
     this.logger.log('App published by an approved developer', {
       id: row.id,
       clientId,
@@ -263,22 +292,48 @@ export class DeveloperService {
     // Read again: the app may have changed since the developer asked.
     const manifest = await this.registry.readManifest(request.manifestUrl);
     assertManifestNamesClient(manifest, request.clientId, request.manifestUrl);
+    const decidedBy = await this.reviewerEmail(reviewer, authorization);
 
-    await this.identity.approveDeveloper(authorization, request.developerSub);
-    await this.identity.publish(authorization, request.clientId);
-    await this.registry.installManifest(
-      manifest,
-      request.manifestUrl,
-      request.developerSub,
-      stage ?? (request.stage as Stage),
+    // Approving the developer comes last, as the one step not undone here. The
+    // sign-in is in testing while a request waits (its developer can't publish
+    // it yet, or the Tech Team took it down), so undoing puts it back there.
+    const row = await this.undoingOnFailure(
+      'Approving a request',
+      { id, clientId: request.clientId },
+      async (onFailure) => {
+        await this.registry.installManifest(
+          manifest,
+          request.manifestUrl,
+          request.developerSub,
+          stage ?? (request.stage as Stage),
+        );
+        onFailure('take the app off the home', () =>
+          this.registry.remove(manifest.id),
+        );
+        await this.identity.publish(authorization, request.clientId);
+        onFailure('put its sign-in back in testing', () =>
+          this.identity.unpublish(authorization, request.clientId),
+        );
+        await this.identity.approveDeveloper(
+          authorization,
+          request.developerSub,
+        );
+        return decided(
+          await this.requests.decide(id, 'waiting', {
+            status: 'published',
+            decidedBy,
+            // What went on the home, so a take-down finds it even when the
+            // manifest changed since the developer asked.
+            appId: manifest.id,
+            appName: manifest.name,
+            manifest: manifest as unknown as Record<string, unknown>,
+            ...(stage ? { stage } : {}),
+          }),
+        );
+      },
     );
-    const row = await this.requests.decide(id, {
-      status: 'published',
-      decidedBy: await this.reviewerEmail(reviewer, authorization),
-      ...(stage ? { stage } : {}),
-    });
     this.logger.log('App approved', { id, clientId: request.clientId });
-    return toRequestResponse(row!);
+    return toRequestResponse(row);
   }
 
   async decline(
@@ -288,15 +343,21 @@ export class DeveloperService {
     reason: string,
   ): Promise<PublishRequestResponse> {
     await this.waiting(id);
-    const row = await this.requests.decide(id, {
-      status: 'declined',
-      reason,
-      decidedBy: await this.reviewerEmail(reviewer, authorization),
-    });
-    return toRequestResponse(row!);
+    const row = decided(
+      await this.requests.decide(id, 'waiting', {
+        status: 'declined',
+        reason,
+        decidedBy: await this.reviewerEmail(reviewer, authorization),
+      }),
+    );
+    return toRequestResponse(row);
   }
 
-  /** Off the home, and back to testing: only its developer can sign in again. */
+  /**
+   * Off the home, and back to testing: only its developer can sign in again.
+   * Off the home first, so a failure never leaves the app there with its
+   * sign-in closed; every step can run again, so the Tech Team just retries.
+   */
   async takeDown(
     reviewer: ShellUser,
     authorization: string | undefined,
@@ -309,9 +370,13 @@ export class DeveloperService {
       throw new ConflictException(
         'This app isn’t on the home through a developer.',
       );
+    const decidedBy = await this.reviewerEmail(reviewer, authorization);
 
-    if (await this.registryRows.find(request.appId))
-      await this.registry.remove(request.appId);
+    // Only this app: an admin may have removed it and installed another app
+    // under the same id since.
+    const home = await this.registryRows.find(request.appId);
+    if (home && sameClientId(home.oidcClientId, request.clientId))
+      await this.registry.remove(home.id);
     await this.identity
       .unpublish(authorization, request.clientId)
       .catch((error: unknown) => {
@@ -319,13 +384,15 @@ export class DeveloperService {
         if (!(error instanceof HttpException && error.getStatus() === 404))
           throw error;
       });
-    const row = await this.requests.decide(id, {
-      status: 'taken-down',
-      reason: reason || null,
-      decidedBy: await this.reviewerEmail(reviewer, authorization),
-    });
+    const row = decided(
+      await this.requests.decide(id, 'published', {
+        status: 'taken-down',
+        reason: reason || null,
+        decidedBy,
+      }),
+    );
     this.logger.log('App taken down', { id, clientId: request.clientId });
-    return toRequestResponse(row!);
+    return toRequestResponse(row);
   }
 
   private async waiting(id: string) {
@@ -343,12 +410,54 @@ export class DeveloperService {
     const profile = await this.profiles.profile(reviewer, authorization);
     return profile.email;
   }
+
+  /**
+   * Runs a change that spans OpenEarth Identity and this database. Each step
+   * that can be undone says how with `onFailure` once it is done. When a later
+   * step throws, the steps done are undone, newest first, and the error is
+   * thrown on. An undo that fails as well is logged, to be put right by hand,
+   * and the caller still gets the first error.
+   */
+  private async undoingOnFailure<T>(
+    change: string,
+    context: Record<string, unknown>,
+    run: (onFailure: OnFailure) => Promise<T>,
+  ): Promise<T> {
+    const undos: { what: string; undo: () => Promise<unknown> }[] = [];
+    try {
+      return await run((what, undo) => undos.push({ what, undo }));
+    } catch (error) {
+      for (const { what, undo } of undos.reverse()) {
+        try {
+          await undo();
+        } catch (undoError) {
+          this.logger.error(
+            `${change} failed, and could not ${what}. Put it right by hand.`,
+            { ...context, error: String(undoError) },
+          );
+        }
+      }
+      throw error;
+    }
+  }
+}
+
+type OnFailure = (what: string, undo: () => Promise<unknown>) => void;
+
+/** Client ids compare without case, as everywhere in this API. */
+function sameClientId(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
 }
 
 function homeRowFor(rows: AppRow[], clientId: string): AppRow | undefined {
-  return rows.find(
-    (row) => row.oidcClientId.toLowerCase() === clientId.toLowerCase(),
-  );
+  return rows.find((row) => sameClientId(row.oidcClientId, clientId));
+}
+
+/** A request `decide` moved on, or a 409 when someone else decided it first. */
+function decided(row: PublishRequestRow | null): PublishRequestRow {
+  if (!row)
+    throw new ConflictException('This request has been decided already.');
+  return row;
 }
 
 function manifestAddressOrFail(appUrl: string): string {
@@ -362,12 +471,12 @@ function manifestAddressOrFail(appUrl: string): string {
 }
 
 /** The home trusts an app's manifest only for the app whose sign-in it names. */
-export function assertManifestNamesClient(
+function assertManifestNamesClient(
   manifest: DsAppManifest,
   clientId: string,
   manifestUrl: string,
 ): void {
-  if (manifest.auth.oidcClientId.toLowerCase() !== clientId.toLowerCase()) {
+  if (!sameClientId(manifest.auth.oidcClientId, clientId)) {
     throw new UnprocessableEntityException(
       `The manifest at ${manifestUrl} names the client ID "${manifest.auth.oidcClientId}", not this app’s "${clientId}". Set DS_OIDC_CLIENT_ID to ${clientId} in the app and try again.`,
     );

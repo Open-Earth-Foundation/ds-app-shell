@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { RegisteredClients } from '../auth/registered-clients.service.js';
 import type { Env } from '../config/env.js';
 import {
+  addressesOffOrigin,
   type DsAppManifest,
   fetchManifest,
   ManifestFetchError,
@@ -93,6 +94,16 @@ export class RegistryService {
       throw new UnprocessableEntityException({
         message: 'The manifest does not match ds-app.json v0.',
         errors: result.errors,
+      });
+    }
+    const offOrigin = addressesOffOrigin(
+      result.manifest,
+      new URL(manifestUrl).origin,
+    );
+    if (offOrigin.length > 0) {
+      throw new UnprocessableEntityException({
+        message: 'The manifest points to addresses outside the app.',
+        errors: offOrigin,
       });
     }
     return result.manifest;
