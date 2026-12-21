@@ -76,6 +76,7 @@ jobs:
           --health-retries 10
     env:
       NODE_ENV: test
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Stub identity OP for the login CTA / NextAuth provider (authorize not hit in CI).
       IDENTITY_ISSUER: "http://localhost:3001"
       IDENTITY_CLIENT_ID: "e2e-playwright-client"
@@ -101,7 +102,7 @@ jobs:
         id: node_modules
         uses: actions/cache@v4
         with:
-          path: app/node_modules
+          path: ui/node_modules
           key: node-modules-playwright-${{ steps.node.outputs.node-version }}-${{ hashFiles('app/package-lock.json') }}
 
       - name: Install dependencies
@@ -126,9 +127,9 @@ jobs:
       - name: Restore Next.js build cache
         uses: actions/cache/restore@v4
         with:
-          path: app/.next/cache
-          key: nextjs-${{ hashFiles('app/package-lock.json') }}-${{ github.sha }}
-          restore-keys: nextjs-${{ hashFiles('app/package-lock.json') }}-
+          path: ui/.next/cache
+          key: nextjs-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+          restore-keys: nextjs-${{ hashFiles('ui/package-lock.json') }}-
 
       - name: Run NextJS build
         run: npm run build
@@ -138,8 +139,8 @@ jobs:
         if: github.ref == 'refs/heads/develop' && matrix.project == 'chromium'
         uses: actions/cache/save@v4
         with:
-          path: app/.next/cache
-          key: nextjs-${{ hashFiles('app/package-lock.json') }}-${{ github.sha }}
+          path: ui/.next/cache
+          key: nextjs-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
 
       # TODO build and run API, set DATABASE_URL
       - name: Run Playwright tests
@@ -150,13 +151,15 @@ jobs:
         if: always()
         with:
           name: playwright-report-${{ matrix.project }}-${{ strategy.job-index }}
-          path: app/playwright-report/
+          path: e2e/playwright-report/
           retention-days: 30
 
   pushToGHCR:
     needs: [e2eTests]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/develop'
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     defaults:
       run:
         working-directory: ./ui
@@ -186,6 +189,7 @@ jobs:
             ghcr.io/open-earth-foundation/ds-app-shell-ui:latest
           # Set env vars required for the build here
           build-args: |
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Inline cache rides along with the pushed image, so there is no separate cache upload
           # (the old gha mode=max export took 2-5 min per run). Reuses the npm layers when package*.json is unchanged.
           cache-from: type=registry,ref=ghcr.io/open-earth-foundation/ds-app-shell-ui:latest
