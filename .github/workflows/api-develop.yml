@@ -18,8 +18,9 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_PASSWORD: app_shell
-          POSTGRES_DB: app_shell_test
+          POSTGRES_USER: ds_shell
+          POSTGRES_PASSWORD: ds_shell
+          POSTGRES_DB: ds_shell
         ports:
           - 5432:5432
         options: >-
