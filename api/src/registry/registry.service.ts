@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { RegisteredClients } from '../auth/registered-clients.service.js';
 import type { Env } from '../config/env.js';
 import {
+  type DsAppManifest,
   fetchManifest,
   ManifestFetchError,
   type Stage,
@@ -64,6 +65,15 @@ export class RegistryService {
     installedBy: string,
     stage?: Stage,
   ): Promise<AppResponse> {
+    const manifest = await this.readManifest(manifestUrl);
+    return this.installManifest(manifest, manifestUrl, installedBy, stage);
+  }
+
+  /**
+   * Fetches a manifest from an allowed origin and checks it against ds-app.json
+   * v0. 400 when it can't be read, 422 when it doesn't match.
+   */
+  async readManifest(manifestUrl: string): Promise<DsAppManifest> {
     let document: unknown;
     try {
       document = await fetchManifest(manifestUrl, {
@@ -85,10 +95,19 @@ export class RegistryService {
         errors: result.errors,
       });
     }
+    return result.manifest;
+  }
 
+  /** Stores a checked manifest at the end of the launcher. 409 if its id is taken. */
+  async installManifest(
+    manifest: DsAppManifest,
+    manifestUrl: string,
+    installedBy: string,
+    stage?: Stage,
+  ): Promise<AppResponse> {
     try {
       const row = await this.repository.insertLast({
-        ...manifestToRow(result.manifest, manifestUrl, 'manifest'),
+        ...manifestToRow(manifest, manifestUrl, 'manifest'),
         // The admin's choice of step wins over the one the app proposes.
         ...(stage ? { stage } : {}),
         installedBy,
@@ -103,7 +122,7 @@ export class RegistryService {
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException(
-          `An app with id "${result.manifest.id}" is already installed.`,
+          `An app with id "${manifest.id}" is already installed.`,
         );
       }
       throw error;

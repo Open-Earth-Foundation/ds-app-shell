@@ -102,3 +102,48 @@ export const viewAs = pgTable(
 );
 
 export type ViewAsRow = typeof viewAs.$inferSelect;
+
+/**
+ * A developer's request to put their app on the home. They registered the
+ * app's sign-in (its OAuth client) themselves, in the identity service, where
+ * it starts in testing: only they can sign in. Someone not yet approved asks,
+ * and the Tech Team approves or declines; an approved developer's request is
+ * published at once (`review` = 'direct'), and the Tech Team can take it down.
+ * `manifest` is the app's ds-app.json as it was when they asked.
+ */
+export const publishRequests = pgTable(
+  'publish_request',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    clientId: text('client_id').notNull(),
+    appId: text('app_id').notNull(),
+    appName: text('app_name').notNull(),
+    developerSub: text('developer_sub').notNull(),
+    developerEmail: text('developer_email'),
+    developerName: text('developer_name'),
+    // Who is behind the app and what it does for cities: asked the first time.
+    organization: text(),
+    purpose: text(),
+    appUrl: text('app_url').notNull(),
+    manifestUrl: text('manifest_url').notNull(),
+    manifest: jsonb().notNull(),
+    stage: text().notNull(),
+    // 'waiting', 'published', 'declined', 'taken-down' or 'withdrawn'.
+    status: text().notNull(),
+    // 'review' (the Tech Team decided) or 'direct' (an approved developer).
+    review: text().notNull(),
+    reason: text(),
+    decidedBy: text('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index('publish_request_by_client').on(table.clientId),
+    index('publish_request_by_status').on(table.status),
+  ],
+);
+
+export type PublishRequestRow = typeof publishRequests.$inferSelect;
+export type NewPublishRequestRow = typeof publishRequests.$inferInsert;

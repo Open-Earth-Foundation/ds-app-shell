@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { type Env, validateEnv } from './config/env.js';
+import { DeveloperModule } from './developer/developer.module.js';
 import { createDatabase } from './db/drizzle.js';
 import { HealthController } from './health/health.controller.js';
 import { MeModule } from './me/me.module.js';
@@ -26,6 +27,7 @@ import { RegistryModule } from './registry/registry.module.js';
     AuthModule,
     RegistryModule,
     MeModule,
+    DeveloperModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

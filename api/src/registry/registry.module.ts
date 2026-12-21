@@ -13,5 +13,6 @@ import { MANIFEST_FETCH, RegistryService } from './registry.service.js';
     RegistryService,
     { provide: MANIFEST_FETCH, useValue: fetch },
   ],
+  exports: [RegistryService, RegistryRepository],
 })
 export class RegistryModule {}
