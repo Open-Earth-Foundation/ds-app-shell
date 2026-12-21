@@ -9,7 +9,10 @@ import { SHELL, SHELL_API, signIn, type TestUser } from './helpers';
 // SELF_SERVICE_SHOTS=<folder> also saves a screenshot of each screen there.
 const PARTNER = 'http://localhost:3103';
 /** A second app of the developer's, served by this test: only its manifest and health check. */
-const SECOND = 'http://localhost:3104';
+// The test's own port, not 3104: the guide for app teams puts their new app on
+// 3104, so a developer's app may well be running there.
+const SECOND_PORT = 3199;
+const SECOND = `http://localhost:${SECOND_PORT}`;
 const shots = process.env.SELF_SERVICE_SHOTS;
 
 const appCard = (page: Page, name: string) => page.getByRole('article', { name });
@@ -220,7 +223,7 @@ test('a developer registers an app, the Tech Team approves it, then the develope
   }
 });
 
-/** Serves a manifest for the second app on :3104, naming the developer's new client. */
+/** Serves a manifest for the second app on SECOND_PORT, naming the developer's new client. */
 function serveManifest(clientId: string): Promise<Server> {
   const manifest = {
     manifestVersion: '0',
@@ -243,7 +246,7 @@ function serveManifest(clientId: string): Promise<Server> {
     res.writeHead(body ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(body ?? {}));
   });
   return new Promise((resolve, reject) => {
-    server.once('error', (error) => reject(new Error(`Can't serve the second app on :3104 (${error.message}).`)));
-    server.listen(3104, () => resolve(server));
+    server.once('error', (error) => reject(new Error(`Can't serve the second app on :${SECOND_PORT} (${error.message}).`)));
+    server.listen(SECOND_PORT, () => resolve(server));
   });
 }

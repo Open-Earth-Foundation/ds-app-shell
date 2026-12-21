@@ -1298,7 +1298,7 @@ function GetRegistered() {
       </ul>
       <p className={styles.note}>
         Locally, the shell API reads manifests from allowed addresses only. <code>scripts/lib/write-env.mjs</code> allows
-        ports 3101 to 3104.
+        ports 3101 to 3104 (3104 for the app made in Quick start), and 3199 for a test.
       </p>
       <aside className={styles.proposal} aria-labelledby="adr-0003">
         <p className={styles.proposalHead}>

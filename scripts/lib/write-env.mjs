@@ -38,7 +38,9 @@ const files = {
     SHELL_ADMIN_EMAILS: [process.env.SHELL_ADMIN_EMAILS ?? need('DEMO_ADMIN_EMAIL'), fakeLogin ? 'dev.user@example.org' : '']
       .filter(Boolean)
       .join(','),
-    APP_MANIFEST_ALLOWED_ORIGINS: 'http://localhost:3101,http://localhost:3102,http://localhost:3103,http://localhost:3104',
+    // 3101-3103: the example apps. 3104: the app made in the guide's Quick start.
+    // 3199: the self-service e2e test's own app.
+    APP_MANIFEST_ALLOWED_ORIGINS: 'http://localhost:3101,http://localhost:3102,http://localhost:3103,http://localhost:3104,http://localhost:3199',
     DUMMY_APP_URL: 'http://localhost:3101',
     DS_DEV_FAKE_LOGIN: String(fakeLogin),
   },
