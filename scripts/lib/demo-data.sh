@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# LOCAL DEMO DATA for the two test users in .env. Run by scripts/dev.sh once
-# everything is up, and by `./scripts/dev.sh reset-demo`. Needs the containers.
+# LOCAL DEMO DATA for the three test users in .env (OEF admin, city user,
+# developer). Run by scripts/dev.sh once everything is up, and by
+# `./scripts/dev.sh reset-demo`. Needs the containers.
 #
-#  - The shell's people list gets both test users, with the ids the identity
+#  - The shell's people list gets the test users, with the ids the identity
 #    service gave them, so an OEF admin can view as the city user without that
 #    user signing in first. (In real use, people appear when they sign in.)
 #  - Every open "view as" ends. The view_as rows stay: they are the record.

@@ -4,7 +4,7 @@
  * .env (made by scripts/lib/ensure-env.sh). Run by scripts/dev.sh.
  * Files are git-ignored and readable by you only.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,10 @@ const env = Object.fromEntries(
     .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
 );
 const need = (key) => {
-  if (!env[key]) throw new Error(`${key} is missing from .env. Delete .env and run scripts/dev.sh again.`);
+  if (!env[key]) {
+    console.error(`[env] ${key} is missing from .env. Delete .env and run scripts/dev.sh again.`);
+    process.exit(1);
+  }
   return env[key];
 };
 
@@ -82,14 +85,18 @@ for (const app of apps) {
   };
 }
 
+let written = 0;
 for (const [file, values] of Object.entries(files)) {
   const path = join(root, file);
   if (!existsSync(dirname(path))) continue;
   const body = Object.entries(values)
     .map(([key, value]) => `${key}=${value}`)
     .join('\n');
+  // mode applies to a new file only; chmod keeps an existing one private too.
   writeFileSync(path, `# Written by scripts/dev.sh from the root .env. Don't edit: change .env or the script.\n${body}\n`, {
     mode: 0o600,
   });
+  chmodSync(path, 0o600);
+  written += 1;
 }
-console.log(`[env] wrote ${Object.keys(files).length} env files`);
+console.log(`[env] wrote ${written} env files`);

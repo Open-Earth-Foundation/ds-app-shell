@@ -18,6 +18,15 @@ cd "$ROOT"
 TAG="${TAG:-local}"
 TARGETS=("$@")
 [ ${#TARGETS[@]} -eq 0 ] && TARGETS=(ui api)
+for target in "${TARGETS[@]}"; do
+  case "$target" in
+    ui | api) ;;
+    *)
+      echo "Unknown image: $target (use ui or api)." >&2
+      exit 1
+      ;;
+  esac
+done
 
 if ! docker buildx version >/dev/null 2>&1; then
   echo "docker buildx is missing: install Docker Desktop or the buildx plugin." >&2
@@ -42,10 +51,6 @@ for target in "${TARGETS[@]}"; do
     api)
       echo "[docker] ds-shell-api:$TAG"
       docker buildx build --load -t "ds-shell-api:$TAG" api
-      ;;
-    *)
-      echo "Unknown image: $target (use ui or api)." >&2
-      exit 1
       ;;
   esac
 done

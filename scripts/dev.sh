@@ -38,30 +38,42 @@ DBS=(shell-db dummy-db dummy2-db partner-db warehouse-db)
 IDENTITY=(identity-db identity-migrate identity-seed identity)
 APPS=(examples/dummy-app examples/dummy-app-2 examples/partner-app)
 
-if [ "${1:-}" = "stop" ]; then
-  docker compose stop
-  exit 0
-fi
-if [ "${1:-}" = "reset-demo" ]; then
-  docker compose exec -T shell-db psql -q -U ds_shell -d ds_shell -c "DELETE FROM app WHERE source = 'manifest'; UPDATE app SET status = CASE WHEN id = 'dummy' THEN 'live' ELSE 'in-design' END, stage = manifest->>'stage', updated_at = now() WHERE source = 'seed';"
-  say "App Registry reset: the nine Prototype Lab apps in design, the Dummy app live, nothing registered by address."
-  if [ "${DS_DEV_FAKE_LOGIN:-false}" != "true" ]; then
-    scripts/lib/demo-data.sh || die "Resetting the demo data failed (above)."
-  fi
-  say "Reload the home."
-  exit 0
-fi
+case "${1:-}" in
+  "") ;;
+  stop)
+    docker compose stop
+    exit 0
+    ;;
+  reset-demo)
+    [ -n "$(docker compose ps -q shell-db 2>/dev/null)" ] ||
+      die "The containers aren't running. Start everything with ./scripts/dev.sh first."
+    docker compose exec -T shell-db psql -q -v ON_ERROR_STOP=1 -U ds_shell -d ds_shell -c "DELETE FROM app WHERE source = 'manifest'; UPDATE app SET status = CASE WHEN id = 'dummy' THEN 'live' ELSE 'in-design' END, stage = manifest->>'stage', updated_at = now() WHERE source = 'seed';" ||
+      die "Resetting the App Registry failed (above)."
+    say "App Registry reset: the nine Prototype Lab apps in design, the Dummy app live, nothing registered by address."
+    if [ "${DS_DEV_FAKE_LOGIN:-false}" != "true" ]; then
+      scripts/lib/demo-data.sh || die "Resetting the demo data failed (above)."
+    fi
+    say "Reload the home."
+    exit 0
+    ;;
+  *)
+    die "Unknown command: $1. Use ./scripts/dev.sh, ./scripts/dev.sh stop or ./scripts/dev.sh reset-demo."
+    ;;
+esac
 
 # ---- Checks
-if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null; then
+node_ok() { node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null; }
+if ! node_ok; then
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
   if [ -s "$NVM_DIR/nvm.sh" ]; then
+    # nvm doesn't support set -e or set -u. A failed install is reported just below.
+    set +eu
     # shellcheck disable=SC1091
     . "$NVM_DIR/nvm.sh"
     nvm use 22 >/dev/null 2>&1 || nvm install 22 >/dev/null
+    set -eu
   fi
-  node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null ||
-    die "Node 22 or later is needed (you have $(node -v 2>/dev/null || echo none)). Install it, or install nvm."
+  node_ok || die "Node 22 or later is needed (you have $(node -v 2>/dev/null || echo none)). Install it, or install nvm."
 fi
 docker info >/dev/null 2>&1 || die "Docker isn't running. Start Docker Desktop and try again."
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is needed (docker compose)."
@@ -71,8 +83,9 @@ for port in 3000 3001 3101 3102 3103 3200; do
   fi
 done
 
-# Only DS_GDS_FROM_REGISTRY=1 reads GitHub Packages (needs read:packages): use the gh token if none is set.
-if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
+# Only DS_GDS_FROM_REGISTRY=1 reads GitHub Packages (needs read:packages). Only then, use
+# the gh token if none is set, so the token doesn't reach every process started below.
+if [ -n "${DS_GDS_FROM_REGISTRY:-}" ] && [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
   GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
   export GITHUB_TOKEN
 fi
@@ -87,14 +100,14 @@ if [ "$FAKE" = "true" ]; then
 else
   SERVICES+=("${IDENTITY[@]}")
 fi
-BUILD_FLAG=()
-[ "${DS_REBUILD_IDENTITY:-}" = "1" ] && BUILD_FLAG=(--build)
+# --remove-orphans: containers of databases this file no longer has (their volumes stay).
+UP_FLAGS=(-d --remove-orphans)
+[ "${DS_REBUILD_IDENTITY:-}" = "1" ] && UP_FLAGS+=(--build)
 if [ "$FAKE" != "true" ] && ! docker image inspect ds-local/core-identity-service:release >/dev/null 2>&1; then
   say "Building the identity service from core-identity-service (first run only, a few minutes)."
 fi
 say "Starting containers: ${SERVICES[*]}"
-# --remove-orphans: containers of databases this file no longer has (their volumes stay).
-docker compose up -d --remove-orphans "${BUILD_FLAG[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>&1 &
+docker compose up "${UP_FLAGS[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>&1 &
 COMPOSE_PID=$!
 
 # ---- 3. Dependencies: the SDK first (the others copy it), then the rest in parallel
@@ -104,14 +117,17 @@ stamp() {
   [ -f "$1/package-lock.json" ] && files+=("$1/package-lock.json")
   { cat "${files[@]}"; echo "gds:$GDS_PIN registry:${DS_GDS_FROM_REGISTRY:-}"; } | shasum | cut -c1-40
 }
-install() {
+# Installs a project's dependencies unless its package files, the GDS pin and the
+# registry choice are the same as at its last install.
+install_deps() {
   local dir="$1"
   local mark="$dir/node_modules/.ds-dev-stamp"
+  local log
+  log="$LOGS/install-$(basename "$dir").log"
   if [ -f "$mark" ] && [ "$(cat "$mark")" = "$(stamp "$dir")" ]; then
     return 0
   fi
-  node "$ROOT/scripts/lib/install-deps.mjs" "$dir" >"$LOGS/install-$(basename "$dir").log" 2>&1 ||
-    { cat "$LOGS/install-$(basename "$dir").log"; return 1; }
+  node "$ROOT/scripts/lib/install-deps.mjs" "$dir" >"$log" 2>&1 || { cat "$log"; return 1; }
   stamp "$dir" >"$mark"
 }
 # GDS is built from gds-ds at a pinned commit (see scripts/gds-from-source.sh):
@@ -122,11 +138,11 @@ if [ -z "${DS_GDS_FROM_REGISTRY:-}" ] && ! ls ".cache/gds/$GDS_PIN/"*gds-charts*
     { cat "$LOGS/gds-from-source.log"; die "Building GDS from source failed."; }
 fi
 say "Installing dependencies (logs in .dev/logs)"
-install packages/app-sdk || die "Installing packages/app-sdk failed."
+install_deps packages/app-sdk || die "Installing packages/app-sdk failed."
 (cd packages/app-sdk && npm run build --silent) || die "Building the App SDK failed."
 PIDS=()
 for dir in api ui services/records "${APPS[@]}"; do
-  install "$dir" &
+  install_deps "$dir" &
   PIDS+=($!)
 done
 for pid in "${PIDS[@]}"; do wait "$pid" || die "Installing dependencies failed (see above)."; done
@@ -143,12 +159,19 @@ DS_DEV_FAKE_LOGIN="$FAKE" node scripts/lib/write-env.mjs
 # ---- 5. Wait for the containers, then the App Registry's database
 wait "$COMPOSE_PID" || { cat "$LOGS/compose.log"; die "Starting the containers failed (above)."; }
 say "Waiting for the databases"
+healthy() { [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$1")" 2>/dev/null)" = "healthy" ]; }
 for svc in "${DBS[@]}"; do
-  until [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$svc")" 2>/dev/null)" = "healthy" ]; do sleep 1; done
+  for _ in $(seq 1 90); do
+    healthy "$svc" && break
+    sleep 1
+  done
+  healthy "$svc" || { docker compose logs "$svc" | tail -20; die "The database $svc isn't ready after 90 seconds (above)."; }
 done
 if [ "$FAKE" != "true" ]; then
   say "Waiting for the identity service (migrations, clients and test users)"
-  seed_status="$(docker wait "$(docker compose ps -a -q identity-seed)")"
+  seed_container="$(docker compose ps -a -q identity-seed)"
+  [ -n "$seed_container" ] || { cat "$LOGS/compose.log"; die "The identity-seed container wasn't created (above)."; }
+  seed_status="$(docker wait "$seed_container")"
   if [ "$seed_status" != "0" ]; then
     docker compose logs identity-migrate identity-seed | tail -40
     die "Registering the OAuth clients failed (above)."
@@ -181,12 +204,22 @@ run dummy-2 examples/dummy-app-2 npm run dev
 run partner examples/partner-app npm run dev
 run records services/records npm run dev
 
-up() { curl -fsS -o /dev/null "$1" 2>/dev/null; }
+URLS=(http://localhost:3001/health http://localhost:3000/ http://localhost:3101/api/health
+  http://localhost:3102/api/health http://localhost:3103/api/health http://localhost:3200/health)
+answers() { curl -fsS -o /dev/null "$1" 2>/dev/null; }
+all_up() {
+  local url
+  for url in "${URLS[@]}"; do answers "$url" || return 1; done
+}
 for _ in $(seq 1 180); do
-  up http://localhost:3001/health && up http://localhost:3000/ && up http://localhost:3101/api/health &&
-    up http://localhost:3102/api/health && up http://localhost:3103/api/health && up http://localhost:3200/health && break
+  all_up && break
   sleep 1
 done
+if ! all_up; then
+  for url in "${URLS[@]}"; do
+    answers "$url" || say "Not answering after 3 minutes: $url (its log is in .dev/logs)."
+  done
+fi
 
 if [ "$FAKE" != "true" ]; then
   scripts/lib/demo-data.sh >"$LOGS/demo-data.log" 2>&1 || { cat "$LOGS/demo-data.log"; say "Demo data not loaded (above); the rest runs."; }

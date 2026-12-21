@@ -19,8 +19,9 @@ x-postgres: &postgres
     retries: 30
 
 x-identity-build: &identity-build
-  # A git URL builds core-identity-service's develop branch. Point it at a local
-  # checkout to test a branch: IDENTITY_BUILD_CONTEXT=../core-identity-service
+  # A git URL builds core-identity-service's develop branch. IDENTITY_BUILD_CONTEXT
+  # (in .env) builds another branch (<git URL>#<branch>) or a local checkout
+  # (../core-identity-service).
   context: ${IDENTITY_BUILD_CONTEXT:-https://github.com/Open-Earth-Foundation/core-identity-service.git#develop}
 
 x-identity-db-env: &identity-db-env
@@ -81,7 +82,7 @@ services:
       identity-db: { condition: service_healthy }
     restart: "no"
 
-  # LOCAL ONLY: registers the OIDC clients and two demo users.
+  # LOCAL ONLY: registers the OIDC clients and the three demo users (scripts/identity/seed-local.cjs).
   identity-seed:
     build: { <<: *identity-build, target: migrate }
     image: ds-local/core-identity-service:migrate

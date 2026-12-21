@@ -1,10 +1,6 @@
-# Local secrets (scripts/dev.sh generates them)
+# Local secrets, in any folder (scripts/dev.sh writes them). The env.example files are committed.
 .env
 .env.*
-!.env.example
-**/.env
-**/.env.local
-!**/env.example
 
 # Dependencies and builds
 node_modules/

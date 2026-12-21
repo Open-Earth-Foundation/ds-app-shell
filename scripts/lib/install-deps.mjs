@@ -25,8 +25,31 @@ const dir = resolve(process.argv[2] ?? '.');
 const name = dir.replace(`${root}/`, '');
 const pkgPath = join(dir, 'package.json');
 const lockPath = join(dir, 'package-lock.json');
-const hasLock = existsSync(lockPath);
+const pkgBackup = `${pkgPath}.bak`;
+const lockBackup = `${lockPath}.bak`;
 const npmFlags = ['--no-audit', '--no-fund', '--loglevel=error'];
+
+/** Puts back package.json and the lockfile as they were before a GDS-from-source install. */
+function restorePackageFiles() {
+  const hadLock = existsSync(lockBackup);
+  copyFileSync(pkgBackup, pkgPath);
+  rmSync(pkgBackup);
+  if (hadLock) {
+    copyFileSync(lockBackup, lockPath);
+    rmSync(lockBackup);
+  } else if (existsSync(lockPath)) {
+    // A lockfile made with local tarball paths must not be committed.
+    rmSync(lockPath);
+  }
+}
+
+// An install stopped half-way (Ctrl-C) leaves the backups: put them back first.
+if (existsSync(pkgBackup)) {
+  console.log(`[deps] ${name}: putting back package.json from an install that was stopped.`);
+  restorePackageFiles();
+}
+const hasLock = existsSync(lockPath);
+
 const GDS_PACKAGES = [
   '@open-earth-foundation/gds-react',
   '@open-earth-foundation/gds-tokens',
@@ -80,9 +103,16 @@ if (Object.values(gds).some((path) => !path)) {
   execFileSync(join(root, 'scripts/gds-from-source.sh'), { stdio: 'inherit' });
   gds = findTarballs();
 }
+const missing = GDS_PACKAGES.filter((dep) => !gds[dep]);
+if (missing.length) {
+  console.error(`[deps] ${name}: no tarball for ${missing.join(', ')} in .cache/gds/${ref}. Delete that folder and try again.`);
+  process.exit(1);
+}
 
-copyFileSync(pkgPath, `${pkgPath}.bak`);
-if (hasLock) copyFileSync(lockPath, `${lockPath}.bak`);
+// Back up first; the install below changes both files, and restorePackageFiles puts them back.
+if (hasLock) copyFileSync(lockPath, lockBackup);
+copyFileSync(pkgPath, pkgBackup);
+let ok = false;
 try {
   const local = JSON.parse(JSON.stringify(pkg));
   for (const field of ['dependencies', 'devDependencies']) {
@@ -94,20 +124,13 @@ try {
   writeFileSync(pkgPath, `${JSON.stringify(local, null, 2)}\n`);
   if (hasLock) rmSync(lockPath);
   const result = run(['install', '--legacy-peer-deps']);
-  if (!result.ok) {
-    console.error(result.output);
-    console.error(`[deps] ${name}: npm failed (see above).`);
-    process.exit(1);
-  }
-  console.log(`[deps] ${name}: installed (GDS from gds-ds ${ref.slice(0, 7)})`);
+  ok = result.ok;
+  if (!ok) console.error(result.output);
 } finally {
-  copyFileSync(`${pkgPath}.bak`, pkgPath);
-  rmSync(`${pkgPath}.bak`);
-  if (hasLock) {
-    copyFileSync(`${lockPath}.bak`, lockPath);
-    rmSync(`${lockPath}.bak`);
-  } else if (existsSync(lockPath)) {
-    // A lockfile made with local tarball paths must not be committed.
-    rmSync(lockPath);
-  }
+  restorePackageFiles();
 }
+if (!ok) {
+  console.error(`[deps] ${name}: npm failed (see above).`);
+  process.exit(1);
+}
+console.log(`[deps] ${name}: installed (GDS from gds-ds ${ref.slice(0, 7)})`);
