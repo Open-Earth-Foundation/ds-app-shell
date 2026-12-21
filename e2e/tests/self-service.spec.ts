@@ -1,40 +1,22 @@
-import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { type Browser, expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { SHELL, SHELL_API, signIn, type TestUser } from './helpers';
 
 // Developers register their own apps (/developers/apps), and the Tech Team
 // reviews them (/admin/apps). Needs the identity service from the branch
 // pablo/ds-sign-in (IDENTITY_BUILD_CONTEXT in .env).
 // Run ./scripts/dev.sh reset-demo before and after.
-const env = Object.fromEntries(
-  readFileSync(new URL('../../.env', import.meta.url), 'utf8')
-    .split('\n')
-    .filter((line) => /^DEMO_(ADMIN|USER|DEV)_(EMAIL|PASSWORD)=/.test(line))
-    .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
-);
-const SHELL = 'http://localhost:3000';
-const API = 'http://localhost:3001';
+// SELF_SERVICE_SHOTS=<folder> also saves a screenshot of each screen there.
 const PARTNER = 'http://localhost:3103';
 /** A second app of the developer's, served by this test: only its manifest and health check. */
 const SECOND = 'http://localhost:3104';
 const shots = process.env.SELF_SERVICE_SHOTS;
 
-type Person = 'ADMIN' | 'USER' | 'DEV';
-async function signedIn(browser: Browser, who: Person): Promise<Page> {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
-  await page.goto(SHELL);
-  await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click();
-  await page.getByLabel('Email').fill(env[`DEMO_${who}_EMAIL`]);
-  await page.locator('input[type="password"]').fill(env[`DEMO_${who}_PASSWORD`]);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(`${SHELL}/home`);
-  return page;
-}
 const appCard = (page: Page, name: string) => page.getByRole('article', { name });
 const homeAppIds = async (page: Page) =>
-  ((await (await page.request.get(`${API}/apps`)).json()).data as { id: string }[]).map((app) => app.id);
+  ((await (await page.request.get(`${SHELL_API}/apps`)).json()).data as { id: string }[]).map((app) => app.id);
 const shot = async (page: Page, name: string) => {
-  if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+  if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true, animations: 'disabled' });
 };
 /** Sign in to an app from its own page (the identity service already knows the person). */
 async function signInToApp(page: Page, url: string): Promise<void> {
@@ -55,10 +37,19 @@ async function publish(card: Locator, address: string, stage: string, first?: { 
 
 test('a developer registers an app, the Tech Team approves it, then the developer publishes on their own', async ({ browser }) => {
   test.setTimeout(240_000);
+  // One browser context per person, so their sessions stay apart.
+  const pages: Page[] = [];
+  const signedIn = async (who: TestUser): Promise<Page> => {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    pages.push(page);
+    await page.goto(SHELL);
+    await signIn(page, who);
+    return page;
+  };
   let second: Server | undefined;
 
   try {
-    const dev = await signedIn(browser, 'DEV');
+    const dev = await signedIn('DEV');
 
     await test.step('Before: the partner app is in testing and not on the home', async () => {
       expect(await homeAppIds(dev), 'Run ./scripts/dev.sh reset-demo first').not.toContain('tree-tracker');
@@ -73,7 +64,7 @@ test('a developer registers an app, the Tech Team approves it, then the develope
       await shot(dev, 'ss1-your-apps');
     });
 
-    const elena = await signedIn(browser, 'USER');
+    const elena = await signedIn('USER');
     await test.step('In testing, only the developer can sign in to it', async () => {
       await signInToApp(elena, PARTNER);
       await expect(elena).toHaveURL(`${PARTNER}/?signin=cancelled`);
@@ -97,7 +88,7 @@ test('a developer registers an app, the Tech Team approves it, then the develope
       expect(await homeAppIds(dev)).not.toContain('tree-tracker');
     });
 
-    const admin = await signedIn(browser, 'ADMIN');
+    const admin = await signedIn('ADMIN');
     await test.step('The Tech Team approves it: on the home, everyone may sign in, the developer is approved', async () => {
       await admin.goto(`${SHELL}/admin/apps`);
       const waiting = admin.getByRole('region', { name: /Waiting for review/ });
@@ -225,6 +216,7 @@ test('a developer registers an app, the Tech Team approves it, then the develope
     });
   } finally {
     second?.close();
+    await Promise.all(pages.map((page) => page.context().close()));
   }
 });
 
@@ -250,5 +242,8 @@ function serveManifest(clientId: string): Promise<Server> {
     const body = req.url === '/.well-known/ds-app.json' ? manifest : req.url === '/api/health' ? { ok: true } : null;
     res.writeHead(body ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(body ?? {}));
   });
-  return new Promise((resolve) => server.listen(3104, () => resolve(server)));
+  return new Promise((resolve, reject) => {
+    server.once('error', (error) => reject(new Error(`Can't serve the second app on :3104 (${error.message}).`)));
+    server.listen(3104, () => resolve(server));
+  });
 }

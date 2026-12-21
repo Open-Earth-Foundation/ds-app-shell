@@ -1,32 +1,19 @@
-import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { goHome, SHELL, SHELL_API, signIn, testUser } from './helpers';
 
 // docs/demo-script.md, step by step, as the OEF admin from start to finish.
-// Run ./scripts/dev.sh reset-demo before (and after: it leaves the admin's
-// example inventory and Dummy app 2's registration behind).
-const env = Object.fromEntries(
-  readFileSync(new URL('../../.env', import.meta.url), 'utf8')
-    .split('\n')
-    .filter((line) => /^DEMO_(ADMIN|USER)_(EMAIL|PASSWORD)=/.test(line))
-    .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
-);
-const SHELL = 'http://localhost:3000';
+// Run ./scripts/dev.sh reset-demo before, and after: it leaves the admin's
+// Ready to Report inventory behind.
 const DUMMY = 'http://localhost:3101/';
 const DUMMY_2 = 'http://localhost:3102/';
 const main = (page: Page) => page.locator('#main');
-/** From inside an app: the apps menu, then "Back to your home". */
-const goHome = async (page: Page) => {
-  await page.getByRole('button', { name: 'Digital Service apps' }).click();
-  await page.getByRole('dialog', { name: 'Digital Service Apps' }).getByRole('link', { name: 'Back to your home' }).click();
-  await expect(page).toHaveURL(`${SHELL}/home`);
-};
 const warehouse = (page: Page) => page.getByRole('region', { name: 'From the data warehouse' });
 
 test('the demo script works, step by step, as the OEF admin', async ({ page, request }) => {
   test.setTimeout(240_000);
 
   await test.step('Before: Dummy app 2 is not registered yet', async () => {
-    const apps = (await (await request.get('http://localhost:3001/apps')).json()).data as { id: string }[];
+    const apps = (await (await request.get(`${SHELL_API}/apps`)).json()).data as { id: string }[];
     expect(apps.map((app) => app.id), 'Run ./scripts/dev.sh reset-demo first').not.toContain('dummy-2');
   });
 
@@ -35,11 +22,7 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Easy to use.');
     await expect(page.getByText('Nine focused apps')).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Be part of Digital Service' })).toBeVisible();
-    await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click();
-    await page.getByLabel('Email').fill(env.DEMO_ADMIN_EMAIL);
-    await page.locator('input[type="password"]').fill(env.DEMO_ADMIN_PASSWORD);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(`${SHELL}/home`);
+    await signIn(page, 'ADMIN');
   });
 
   await test.step('2. The home: all of Digital Service', async () => {
@@ -109,7 +92,7 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await monitor.getByRole('link', { name: /Dummy app 2/ }).click();
     await expect(page).toHaveURL(DUMMY_2);
     await expect(main(page).getByText('Signed in with Digital Service')).toBeVisible();
-    await expect(main(page).getByText(env.DEMO_ADMIN_EMAIL)).toBeVisible();
+    await expect(main(page).getByText(testUser('ADMIN').email)).toBeVisible();
     await goHome(page);
 
     await page.getByRole('link', { name: 'Manage apps' }).click();

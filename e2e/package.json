@@ -1,7 +1,7 @@
 {
   "name": "ds-app-shell-e2e",
   "private": true,
-  "description": "Smoke test of the running demo: sign in, home, open an app signed in, sign out.",
+  "description": "Playwright tests of the running demo: the demo script step by step, developers' own apps, a smoke test, and the screenshots in docs/screenshots.",
   "type": "module",
   "scripts": {
     "test": "playwright test"
