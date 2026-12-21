@@ -1,5 +1,5 @@
 {
-  "about": "OIDC clients registered in the LOCAL identity service by scripts/identity/seed-local.cjs. Secrets are not here: each comes from the environment as <ID>_CLIENT_SECRET (ds-shell -> DS_SHELL_CLIENT_SECRET), written to .env by scripts/dev.sh. In a shared environment, clients are registered through the identity service's admin API (/api/admin/clients/), not this script. logoUri is shown on the sign-in pages when the identity service has OAuthClient.logo_uri (core-identity-service branch pablo/ds-sign-in); with develop they are skipped.",
+  "about": "OIDC clients registered in the LOCAL identity service by scripts/identity/seed-local.cjs. Secrets are not here: each comes from the environment as <ID>_CLIENT_SECRET (ds-shell -> DS_SHELL_CLIENT_SECRET), written to .env by scripts/dev.sh. In a shared environment, clients are registered through the identity service's admin API (/api/admin/clients/), not this script. logoUri is shown on the sign-in pages when the identity service has OAuthClient.logo_uri (core-identity-service branch pablo/ds-sign-in); with develop they are skipped. A client with \"owner\": \"developer\" belongs to the demo developer (DEMO_DEV_EMAIL) and starts in testing, as if they had registered it on /developers/apps; with develop, owner and testing are skipped.",
   "clients": [
     {
       "clientId": "ds-shell",
@@ -18,6 +18,14 @@
       "name": "Dummy app 2 (example)",
       "appUrl": "http://localhost:3102",
       "logoUri": "http://localhost:3102/icon.svg"
+    },
+    {
+      "clientId": "partner-app",
+      "name": "Tree planting tracker (example)",
+      "appUrl": "http://localhost:3103",
+      "logoUri": "http://localhost:3103/icon.svg",
+      "firstParty": false,
+      "owner": "developer"
     }
   ]
 }

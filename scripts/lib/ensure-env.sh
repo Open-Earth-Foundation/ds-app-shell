@@ -29,7 +29,10 @@ fi
 add() {
   grep -q "^$1=" "$ENV_FILE" || { echo "$1=$2" >> "$ENV_FILE"; echo "Added $1 to .env"; }
 }
-for app in DS_SHELL DUMMY_APP DUMMY_APP_2; do
+# The demo developer, who registers the example partner app self-service.
+add DEMO_DEV_EMAIL "sam.okafor@example.org"
+add DEMO_DEV_PASSWORD "$(rand 16)"
+for app in DS_SHELL DUMMY_APP DUMMY_APP_2 PARTNER_APP; do
   add "${app}_CLIENT_SECRET" "$(rand 40)"
   add "${app}_SESSION_SECRET" "$(rand 48)"
 done

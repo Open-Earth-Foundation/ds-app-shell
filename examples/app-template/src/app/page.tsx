@@ -22,6 +22,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             Try again. If it keeps happening, contact your Digital Service administrator.
           </Alert>
         ) : null}
+        {params.signin === "cancelled" ? (
+          <Alert kind="info" title="You didn’t sign in">
+            If you didn’t stop it yourself, this app may still be in testing: until it is published, only its developer
+            can sign in.
+          </Alert>
+        ) : null}
         <Card title="Sign in to continue">
           <p className="muted">Use your Digital Service account.</p>
           <div>

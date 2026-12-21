@@ -1,6 +1,8 @@
 /**
  * LOCAL DEVELOPMENT ONLY. Registers the DS apps as OIDC clients in a local
- * core-identity-service database, and creates two demo users.
+ * core-identity-service database, and creates three demo users: the OEF
+ * admin, a city user and a developer, who owns the example partner app as if
+ * they had registered it self-service.
  *
  * Runs inside the identity service's `migrate` image (docker-compose.yml,
  * service identity-seed), which has `pg` and `bcrypt` installed. It writes to
@@ -38,7 +40,13 @@ const users = [
     name: env.DEMO_USER_NAME || "Elena Vidal",
     password: env.DEMO_USER_PASSWORD,
   },
+  {
+    email: env.DEMO_DEV_EMAIL || "sam.okafor@example.org",
+    name: env.DEMO_DEV_NAME || "Sam Okafor",
+    password: env.DEMO_DEV_PASSWORD,
+  },
 ];
+const developerEmail = users[2].email;
 
 async function main() {
   const db = new Client({
@@ -51,8 +59,26 @@ async function main() {
   await db.connect();
   try {
     await db.query("BEGIN");
+    for (const user of users) {
+      if (!user.password) {
+        console.log(`user ${user.email}: no password in the environment, skipped`);
+        continue;
+      }
+      const hash = await bcrypt.hash(user.password, 12);
+      const result = await db.query(
+        `INSERT INTO "User" (user_id, email, name, password_hash, email_verified_at)
+         SELECT $1::uuid, $2::varchar, $3::varchar, $4::char(60), NOW()
+         WHERE NOT EXISTS (SELECT 1 FROM "User" WHERE lower(email) = lower($2::varchar))`,
+        [crypto.randomUUID(), user.email, user.name, hash],
+      );
+      console.log(`user ${user.email}: ${result.rowCount ? "created" : "already there"}`);
+    }
     const { rowCount: hasLogoColumn } = await db.query(
       `SELECT 1 FROM information_schema.columns WHERE table_name = 'OAuthClient' AND column_name = 'logo_uri'`,
+    );
+    // Self-service apps: a client's developer, and test mode (same branch).
+    const { rowCount: hasOwnerColumns } = await db.query(
+      `SELECT 1 FROM information_schema.columns WHERE table_name = 'OAuthClient' AND column_name = 'testing'`,
     );
     for (const client of clients) {
       const secret = env[secretVar(client.clientId)];
@@ -64,15 +90,17 @@ async function main() {
       // identity service only accepts a registered redirect URI there).
       const redirectUris = [`${appUrl}/auth/callback`, `${appUrl}/`];
 
-      await db.query(
+      const firstParty = client.firstParty ?? true;
+      const { rows: written } = await db.query(
         `INSERT INTO "OAuthClient" (client_id, redirect_uri, client_secret_hash, first_party)
-         VALUES ($1, $2, $3, true)
+         VALUES ($1, $2, $3, $4)
          ON CONFLICT (client_id) DO UPDATE
            SET redirect_uri = EXCLUDED.redirect_uri,
                client_secret_hash = EXCLUDED.client_secret_hash,
-               first_party = true,
-               last_updated = NOW()`,
-        [client.clientId, redirectUris[0], sha256Hex(secret)],
+               first_party = EXCLUDED.first_party,
+               last_updated = NOW()
+         RETURNING (xmax = 0) AS inserted`,
+        [client.clientId, redirectUris[0], sha256Hex(secret), firstParty],
       );
       await db.query(`DELETE FROM "OAuthClientRedirectUri" WHERE client_id = $1`, [client.clientId]);
       for (const uri of redirectUris) {
@@ -96,23 +124,20 @@ async function main() {
           client.logoUri || null,
         ]);
       }
-      console.log(`client ${client.clientId}: ${redirectUris.join(", ")}`);
+      // The developer's own app starts in testing, like one registered on
+      // /developers/apps. Later runs keep its test mode: publishing it is the demo.
+      if (hasOwnerColumns && client.owner === "developer") {
+        await db.query(
+          `UPDATE "OAuthClient"
+              SET owner_user_id = (SELECT user_id FROM "User" WHERE lower(email) = lower($2)),
+                  testing = CASE WHEN $3 THEN true ELSE testing END
+            WHERE client_id = $1`,
+          [client.clientId, developerEmail, written[0].inserted],
+        );
+      }
+      console.log(`client ${client.clientId}: ${redirectUris.join(", ")}${client.owner ? ` (owned by ${developerEmail})` : ""}`);
     }
 
-    for (const user of users) {
-      if (!user.password) {
-        console.log(`user ${user.email}: no password in the environment, skipped`);
-        continue;
-      }
-      const hash = await bcrypt.hash(user.password, 12);
-      const result = await db.query(
-        `INSERT INTO "User" (user_id, email, name, password_hash, email_verified_at)
-         SELECT $1::uuid, $2::varchar, $3::varchar, $4::char(60), NOW()
-         WHERE NOT EXISTS (SELECT 1 FROM "User" WHERE lower(email) = lower($2::varchar))`,
-        [crypto.randomUUID(), user.email, user.name, hash],
-      );
-      console.log(`user ${user.email}: ${result.rowCount ? "created" : "already there"}`);
-    }
     await db.query("COMMIT");
   } catch (error) {
     await db.query("ROLLBACK");

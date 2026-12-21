@@ -51,6 +51,13 @@ services:
     ports: ["5437:5432"]
     volumes: [dummy2-db-data:/var/lib/postgresql/data]
 
+  # The example partner app (examples/partner-app): a developer's own app, registered self-service.
+  partner-db:
+    <<: *postgres
+    environment: { POSTGRES_USER: partner_app, POSTGRES_PASSWORD: partner_app, POSTGRES_DB: partner_app }
+    ports: ["5439:5432"]
+    volumes: [partner-db-data:/var/lib/postgresql/data]
+
   # ---- The data warehouse (LOCAL STAND-IN for Aurora): raw, staging and marts.
   # Only services/records writes it, from the apps' snapshots; no app reads it directly.
   warehouse-db:
@@ -86,10 +93,13 @@ services:
       DS_SHELL_CLIENT_SECRET: ${DS_SHELL_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
       DUMMY_APP_CLIENT_SECRET: ${DUMMY_APP_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
       DUMMY_APP_2_CLIENT_SECRET: ${DUMMY_APP_2_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
+      PARTNER_APP_CLIENT_SECRET: ${PARTNER_APP_CLIENT_SECRET:?Run ./scripts/dev.sh once to generate .env}
       DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@example.org}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
       DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-elena.vidal@example.org}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
+      DEMO_DEV_EMAIL: ${DEMO_DEV_EMAIL:-sam.okafor@example.org}
+      DEMO_DEV_PASSWORD: ${DEMO_DEV_PASSWORD:-}
     volumes: ["./scripts/identity:/app/ds-seed:ro"]
     depends_on:
       identity-migrate: { condition: service_completed_successfully }
@@ -108,6 +118,9 @@ services:
       # The shell's own sign-in: the admin can't delete it or give it a new secret
       # (core-identity-service branch pablo/ds-sign-in; develop ignores it).
       IDENTITY_PROTECTED_CLIENTS: ds-shell
+      # Developers register their own apps from the shell (/developers/apps), with
+      # their own token from it (same branch; develop ignores it).
+      IDENTITY_DEVELOPER_PORTALS: ds-shell
       TOTP_ISSUER: Digital Service (local)
     ports: ["4000:3000"]
     depends_on:
@@ -123,5 +136,6 @@ volumes:
   shell-db-data:
   dummy-db-data:
   dummy2-db-data:
+  partner-db-data:
   warehouse-db-data:
   identity-db-data:

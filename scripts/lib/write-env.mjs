@@ -62,6 +62,8 @@ const files = {
 const apps = [
   { dir: 'examples/dummy-app', client: 'dummy-app', key: 'DUMMY_APP', port: 3101, db: 'dummy_app', dbPort: 5436, records: true },
   { dir: 'examples/dummy-app-2', client: 'dummy-app-2', key: 'DUMMY_APP_2', port: 3102, db: 'dummy_app_2', dbPort: 5437 },
+  // A developer's own app: its client is theirs, registered self-service (seeded locally, in testing).
+  { dir: 'examples/partner-app', client: 'partner-app', key: 'PARTNER_APP', port: 3103, db: 'partner_app', dbPort: 5439 },
 ];
 for (const app of apps) {
   files[`${app.dir}/.env.local`] = {

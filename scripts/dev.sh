@@ -4,14 +4,16 @@
 #   ./scripts/dev.sh          start everything (Ctrl-C stops the apps; the containers keep running)
 #   ./scripts/dev.sh stop     stop the containers too
 #   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset the seeded apps,
-#                                 end any "view as" and put back the test users' demo data
+#                                 end any "view as", put back the test users' demo data and the
+#                                 developer's apps (the partner app in testing, nothing asked or approved)
 #
 # It starts Postgres for the shell, each example app and the data warehouse,
 # the identity service (core-identity-service, develop) with its own database,
-# registers the OAuth clients and two test users, installs dependencies,
+# registers the OAuth clients and three test users, installs dependencies,
 # migrates and seeds the App Registry, then runs the shell API (3001), the
-# shell UI (3000), the Dummy app (3101), Dummy app 2 (3102) and the records
-# service that loads the warehouse (3200).
+# shell UI (3000), the Dummy app (3101), Dummy app 2 (3102), the example
+# partner app (3103, a developer's own app) and the records service that loads
+# the warehouse (3200).
 #
 # Nothing here uses the DS AWS account. Secrets are generated into .env
 # (git-ignored) the first time.
@@ -32,9 +34,9 @@ FAKE="${DS_DEV_FAKE_LOGIN:-false}"
 say() { printf '\033[1m[dev]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[dev] %s\033[0m\n' "$*" >&2; exit 1; }
 
-DBS=(shell-db dummy-db dummy2-db warehouse-db)
+DBS=(shell-db dummy-db dummy2-db partner-db warehouse-db)
 IDENTITY=(identity-db identity-migrate identity-seed identity)
-APPS=(examples/dummy-app examples/dummy-app-2)
+APPS=(examples/dummy-app examples/dummy-app-2 examples/partner-app)
 
 if [ "${1:-}" = "stop" ]; then
   docker compose stop
@@ -63,7 +65,7 @@ if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0
 fi
 docker info >/dev/null 2>&1 || die "Docker isn't running. Start Docker Desktop and try again."
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is needed (docker compose)."
-for port in 3000 3001 3101 3102 3200; do
+for port in 3000 3001 3101 3102 3103 3200; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     die "Port $port is in use. Stop what runs there (lsof -iTCP:$port) and try again."
   fi
@@ -176,12 +178,13 @@ run api api npm run start:dev
 run shell ui npx next dev -p 3000
 run dummy examples/dummy-app npm run dev
 run dummy-2 examples/dummy-app-2 npm run dev
+run partner examples/partner-app npm run dev
 run records services/records npm run dev
 
 up() { curl -fsS -o /dev/null "$1" 2>/dev/null; }
 for _ in $(seq 1 180); do
   up http://localhost:3001/health && up http://localhost:3000/ && up http://localhost:3101/api/health &&
-    up http://localhost:3102/api/health && up http://localhost:3200/health && break
+    up http://localhost:3102/api/health && up http://localhost:3103/api/health && up http://localhost:3200/health && break
   sleep 1
 done
 
@@ -198,6 +201,7 @@ cat <<EOF
   Shell API          http://localhost:3001/apps
   Dummy app          http://localhost:3101   (registered: example inventories, sends them to the data warehouse)
   Dummy app 2        http://localhost:3102   (for the live install: register http://localhost:3102 on /admin/apps)
+  Partner app        http://localhost:3103   (a developer's own app, in testing: they put it on the home from /developers/apps)
   Data warehouse     http://localhost:3200   (records service; warehouse database on localhost:5438)
 EOF
 if [ "$FAKE" = "true" ]; then
@@ -211,6 +215,7 @@ else
   Test users (local only, from .env):
     OEF admin        ${DEMO_ADMIN_EMAIL}   ${DEMO_ADMIN_PASSWORD}
     City user        ${DEMO_USER_EMAIL}   ${DEMO_USER_PASSWORD}
+    Developer        ${DEMO_DEV_EMAIL}   ${DEMO_DEV_PASSWORD}
 EOF
 fi
 cat <<EOF

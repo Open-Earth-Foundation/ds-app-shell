@@ -10,6 +10,10 @@
 #    Ready to Report (the Prototype Lab's example figures). The data warehouse
 #    loads them the normal way: it reads the app's snapshots. The OEF admin
 #    starts with nothing, so the demo can start the example inventory.
+#  - Self-service apps start over: the demo developer's example partner app
+#    (partner-app) is back in testing and nobody has agreed to it yet, their
+#    other apps are deleted, they are no longer an approved developer, and no
+#    request is waiting or decided.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -22,6 +26,7 @@ SQL
 }
 IFS='|' read -r ADMIN_SUB ADMIN_EMAIL ADMIN_NAME <<<"$(user_row "$DEMO_ADMIN_EMAIL")"
 IFS='|' read -r USER_SUB USER_EMAIL USER_NAME <<<"$(user_row "$DEMO_USER_EMAIL")"
+IFS='|' read -r DEV_SUB DEV_EMAIL DEV_NAME <<<"$(user_row "${DEMO_DEV_EMAIL:-sam.okafor@example.org}")"
 if [ -z "${ADMIN_SUB:-}" ] || [ -z "${USER_SUB:-}" ]; then
   echo "demo-data: the test users aren't in the identity service yet (docker compose up identity-seed)." >&2
   exit 1
@@ -32,7 +37,8 @@ sql() {
   shift 2
   docker compose exec -T "$service" psql -q -v ON_ERROR_STOP=1 -U "$db" -d "$db" \
     -v admin_sub="$ADMIN_SUB" -v admin_email="$ADMIN_EMAIL" -v admin_name="$ADMIN_NAME" \
-    -v user_sub="$USER_SUB" -v user_email="$USER_EMAIL" -v user_name="$USER_NAME" "$@"
+    -v user_sub="$USER_SUB" -v user_email="$USER_EMAIL" -v user_name="$USER_NAME" \
+    -v dev_sub="${DEV_SUB:-}" -v dev_email="${DEV_EMAIL:-}" -v dev_name="${DEV_NAME:-}" "$@"
 }
 
 sql shell-db ds_shell <<'SQL'
@@ -42,6 +48,28 @@ insert into person (sub, email, name) values
 on conflict (sub) do update set email = excluded.email, name = excluded.name;
 update view_as set ended_at = now() where ended_at is null;
 SQL
+if [ -n "${DEV_SUB:-}" ]; then
+  sql shell-db ds_shell <<'SQL'
+insert into person (sub, email, name) values (:'dev_sub', :'dev_email', :'dev_name')
+on conflict (sub) do update set email = excluded.email, name = excluded.name;
+select to_regclass('publish_request') is not null as has_requests \gset
+\if :has_requests
+delete from publish_request;
+\endif
+SQL
+  # Only where the identity service has self-service apps (branch pablo/ds-sign-in).
+  docker compose exec -T identity-db psql -q -v ON_ERROR_STOP=1 -U identity -d identity -v dev_sub="$DEV_SUB" <<'SQL'
+select exists (select 1 from information_schema.columns where table_name = 'OAuthClient' and column_name = 'testing') as has_testing \gset
+\if :has_testing
+delete from "OAuthClient" where owner_user_id = :'dev_sub' and client_id <> 'partner-app';
+update "OAuthClient" set testing = true where client_id = 'partner-app';
+-- Nobody has said yes to it yet, so its consent page shows again.
+delete from "OAuthClientAuthz" where client_id = 'partner-app';
+delete from "RefreshToken" where client_id = 'partner-app';
+delete from "ApprovedDeveloper" where user_id = :'dev_sub';
+\endif
+SQL
+fi
 
 sql dummy-db dummy_app <<'SQL'
 -- Example figures from the Prototype Lab (data/points.json, Riverton, a simulated city).
@@ -63,6 +91,12 @@ SQL
 sql dummy2-db dummy_app_2 <<'SQL'
 delete from record where owner_sub in (:'admin_sub', :'user_sub');
 SQL
+sql partner-db partner_app <<'SQL'
+select to_regclass('record') is not null as has_records \gset
+\if :has_records
+delete from record where owner_sub in (:'admin_sub', :'user_sub', :'dev_sub');
+\endif
+SQL
 # The warehouse forgets both users' rows, then reads the new snapshots from the Dummy app.
 sql warehouse-db warehouse <<'SQL'
 select to_regclass('staging.inventory') is not null as has_warehouse \gset
@@ -79,3 +113,6 @@ case "$loaded" in
 esac
 
 echo "Demo data: ${ADMIN_NAME} (OEF admin) and ${USER_NAME} (city user) are in the people list; ${USER_NAME} has two Ready to Report inventories in the Dummy app, and ${warehouse}."
+if [ -n "${DEV_SUB:-}" ]; then
+  echo "Self-service apps: ${DEV_NAME} (developer) has the Tree planting tracker in testing, nothing asked or approved."
+fi
