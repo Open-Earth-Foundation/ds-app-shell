@@ -13,11 +13,12 @@ import {
   TableRow,
 } from "@/components/gds";
 import { ShellTopBar } from "@/components/ShellTopBar";
-import { getMe, listApps, pageViewer } from "@/lib/api";
+import { getMe, getReviewQueue, listApps, pageViewer } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import styles from "./admin.module.css";
 import { AppActions } from "./AppActions";
 import { RegisterForm } from "./RegisterForm";
+import { ReviewQueue } from "./ReviewQueue";
 import { StepForm } from "./StepForm";
 
 export const metadata: Metadata = { title: "Apps" };
@@ -38,8 +39,11 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
     getMe(session.accessToken).catch(() => null),
     searchParams,
   ]);
-  const removed = typeof query.removed === "string" ? query.removed : null;
+  const one = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : null);
+  const removed = one("removed");
+  const [approved, stage, declined, takenDown] = [one("approved"), one("stage"), one("declined"), one("taken-down")];
   const viewer = pageViewer(me, session.user);
+  const queue = viewer.isAdmin ? await getReviewQueue(session.accessToken).catch(() => null) : null;
 
   return (
     <>
@@ -67,6 +71,18 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
             {removed ? (
               <Alert kind="good" title={`${removed} is removed. It is no longer on the home.`} />
             ) : null}
+            {approved ? (
+              <Alert kind="good" title={`${approved} is on the home now${stage ? `, under ${stage}` : ""}.`}>
+                Everyone can sign in to it, and its developer is approved: their next apps go on the home at once.
+              </Alert>
+            ) : null}
+            {declined ? <Alert kind="good" title={`${declined} is declined. Its developer sees your reason.`} /> : null}
+            {takenDown ? (
+              <Alert kind="good" title={`${takenDown} is off the home and back in testing.`}>
+                Its developer sees your reason and can ask again.
+              </Alert>
+            ) : null}
+            {queue ? <ReviewQueue queue={queue} /> : null}
             <RegisterForm />
             {apps ? (
               <section className={styles.list} aria-labelledby="installed-heading">

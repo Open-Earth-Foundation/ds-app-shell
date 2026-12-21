@@ -159,3 +159,119 @@
 .adminTag {
   margin-left: var(--gds-space-gap-sm);
 }
+
+/* Apps developers want on the home */
+.sectionHead {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.sectionHead h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+}
+
+.sectionLead,
+.empty {
+  margin: 0;
+  max-width: 60rem;
+  color: var(--gds-color-text-secondary);
+}
+
+.requests {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  padding: var(--gds-space-inset-lg);
+  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+}
+
+.requestHead {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+}
+
+.requestTitle {
+  display: grid;
+  gap: var(--gds-space-1);
+}
+
+.requestFacts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--gds-space-gap-xs) var(--gds-space-gap-md);
+  margin: 0;
+  font: var(--gds-type-text-sm);
+}
+
+.requestFacts dt {
+  color: var(--gds-color-text-secondary);
+}
+
+.requestFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.review {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+}
+
+.reviewRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-xs);
+}
+
+.reasonForm {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.reasonForm label {
+  font: var(--gds-type-label-md);
+}
+
+.reasonForm textarea {
+  padding: var(--gds-space-inset-xs) var(--gds-input-padding-x);
+  border: var(--gds-border-default) solid var(--gds-input-border);
+  border-radius: var(--gds-input-radius);
+  background: var(--gds-input-bg);
+  color: var(--gds-input-fg);
+  font: var(--gds-type-text-md);
+  resize: vertical;
+}
+
+.reasonForm textarea:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+  border-color: var(--gds-input-border-focus);
+}
+
+.publishedRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--gds-space-gap-md);
+  padding: var(--gds-space-inset-sm, var(--gds-space-inset-xs)) 0;
+  border-bottom: var(--gds-border-default) solid var(--gds-color-border-default);
+}
+
+@media (max-width: 760px) {
+  .publishedRow {
+    grid-template-columns: 1fr;
+  }
+}

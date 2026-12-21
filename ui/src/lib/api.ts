@@ -161,3 +161,115 @@ export function groupByStage(apps: ShellApp[]): { stage: Stage; apps: ShellApp[]
 export function stageHeading(stage: Stage): string {
   return stage.includes(' ') || stage === 'Other' ? stage : `${stage}.`;
 }
+
+// ---- Self-service apps (/developer/*): a developer's own apps, and the Tech Team's review.
+
+/** An app's sign-in in the identity service, as the developer sees it. */
+export interface DeveloperClient {
+  clientId: string;
+  redirectUris: string[];
+  name: Record<string, string>;
+  description: Record<string, string>;
+  logoUri: string | null;
+  created: string;
+  /** In testing, only the developer who registered it can sign in. */
+  testing: boolean;
+}
+
+export type RequestStatus = 'waiting' | 'published' | 'declined' | 'taken-down' | 'withdrawn';
+
+export interface PublishRequest {
+  id: string;
+  clientId: string;
+  appId: string;
+  appName: string;
+  tagline: string | null;
+  icon: string | null;
+  stage: Stage;
+  appUrl: string;
+  manifestUrl: string;
+  developer: { sub: string; email: string | null; name: string | null };
+  organization: string | null;
+  purpose: string | null;
+  status: RequestStatus;
+  review: 'review' | 'direct';
+  reason: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface DeveloperApp {
+  client: DeveloperClient;
+  request: PublishRequest | null;
+  onHome: { id: string; stage: Stage; status: 'live' | 'in-design' } | null;
+}
+
+export interface DeveloperOverview {
+  developer: { sub: string; email: string | null; name: string | null; approved: boolean; approvedAt: string | null };
+  apps: DeveloperApp[];
+}
+
+export interface ReviewQueue {
+  waiting: PublishRequest[];
+  published: PublishRequest[];
+  closed: PublishRequest[];
+}
+
+export interface NewAppInput {
+  name: string;
+  description?: string;
+  logoUri?: string;
+  redirectUris: string[];
+}
+
+export interface PublishInput {
+  appUrl: string;
+  stage: Stage;
+  organization?: string;
+  purpose?: string;
+}
+
+export function getDeveloperApps(token: string): Promise<DeveloperOverview> {
+  return call<DeveloperOverview>('/developer/apps', { token });
+}
+
+export function registerDeveloperApp(token: string, input: NewAppInput): Promise<DeveloperClient & { secret: string }> {
+  return call<DeveloperClient & { secret: string }>('/developer/apps', { method: 'POST', token, body: JSON.stringify(input) });
+}
+
+export function newDeveloperAppSecret(token: string, clientId: string): Promise<{ clientId: string; secret: string }> {
+  return call(`/developer/apps/${encodeURIComponent(clientId)}/secret`, { method: 'POST', token });
+}
+
+export function deleteDeveloperApp(token: string, clientId: string): Promise<void> {
+  return call<void>(`/developer/apps/${encodeURIComponent(clientId)}`, { method: 'DELETE', token });
+}
+
+export function publishDeveloperApp(
+  token: string,
+  clientId: string,
+  input: PublishInput,
+): Promise<{ published: boolean; request: PublishRequest }> {
+  return call(`/developer/apps/${encodeURIComponent(clientId)}/publish`, { method: 'POST', token, body: JSON.stringify(input) });
+}
+
+export function getReviewQueue(token: string): Promise<ReviewQueue> {
+  return call<ReviewQueue>('/developer/requests', { token });
+}
+
+export function approveRequest(token: string, id: string, stage: Stage): Promise<PublishRequest> {
+  return call<PublishRequest>(`/developer/requests/${encodeURIComponent(id)}/approve`, { method: 'POST', token, body: JSON.stringify({ stage }) });
+}
+
+export function declineRequest(token: string, id: string, reason: string): Promise<PublishRequest> {
+  return call<PublishRequest>(`/developer/requests/${encodeURIComponent(id)}/decline`, { method: 'POST', token, body: JSON.stringify({ reason }) });
+}
+
+export function takeDownRequest(token: string, id: string, reason: string): Promise<PublishRequest> {
+  return call<PublishRequest>(`/developer/requests/${encodeURIComponent(id)}/take-down`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(reason ? { reason } : {}),
+  });
+}

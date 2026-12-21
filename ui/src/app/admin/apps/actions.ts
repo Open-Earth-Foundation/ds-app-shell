@@ -2,7 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ApiError, installApp, removeApp, setAppStage, setAppStatus, STAGES, type Stage } from "@/lib/api";
+import {
+  ApiError,
+  approveRequest,
+  declineRequest,
+  installApp,
+  removeApp,
+  setAppStage,
+  setAppStatus,
+  STAGES,
+  type Stage,
+  takeDownRequest,
+} from "@/lib/api";
 import { ds } from "@/lib/ds";
 
 export interface ActionState {
@@ -30,6 +41,7 @@ function failed(error: unknown): ActionState {
 function refreshPages() {
   revalidatePath("/admin/apps");
   revalidatePath("/home");
+  revalidatePath("/developers/apps");
 }
 
 /** The app's address is enough: its manifest is at /.well-known/ds-app.json. */
@@ -97,4 +109,48 @@ export async function updateApp(_previous: ActionState, formData: FormData): Pro
   }
 
   return { ok: false, message: "Unknown action." };
+}
+
+/** Approves a developer's request: the app goes on the home, and the developer is approved. */
+export async function approveAppRequest(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "The app");
+  const stage = String(formData.get("stage") ?? "") as Stage;
+  if (!STAGES.includes(stage)) return { ok: false, message: "Choose the step of the journey." };
+  try {
+    await approveRequest(await accessToken(), id, stage);
+  } catch (error) {
+    return failed(error);
+  }
+  refreshPages();
+  // The request leaves the queue, and its form with it: the answer goes on the page.
+  redirect(`/admin/apps?approved=${encodeURIComponent(name)}&stage=${encodeURIComponent(stage)}`);
+}
+
+export async function declineAppRequest(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "The app");
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!reason) return { ok: false, message: "Say why, so the developer knows what to change." };
+  try {
+    await declineRequest(await accessToken(), id, reason);
+  } catch (error) {
+    return failed(error);
+  }
+  refreshPages();
+  redirect(`/admin/apps?declined=${encodeURIComponent(name)}`);
+}
+
+/** Off the home, and back to testing: only its developer can sign in. */
+export async function takeDownApp(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "The app");
+  const reason = String(formData.get("reason") ?? "").trim();
+  try {
+    await takeDownRequest(await accessToken(), id, reason);
+  } catch (error) {
+    return failed(error);
+  }
+  refreshPages();
+  redirect(`/admin/apps?taken-down=${encodeURIComponent(name)}`);
 }

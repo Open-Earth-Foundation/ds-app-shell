@@ -1,0 +1,355 @@
+.back {
+  justify-self: start;
+  font: var(--gds-type-text-sm);
+}
+
+/* Register, try it, put it on the home */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: grid;
+  gap: var(--gds-space-1);
+  padding: var(--gds-space-inset-md);
+  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+  counter-increment: step;
+}
+
+.steps b {
+  font: var(--gds-type-label-md);
+}
+
+.steps b::before {
+  content: counter(step) ". ";
+  color: var(--gds-color-text-secondary);
+}
+
+.steps span {
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+@media (max-width: 760px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel,
+.app {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  padding: var(--gds-space-inset-lg);
+  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-base);
+}
+
+.panelHead {
+  display: grid;
+  gap: var(--gds-space-1);
+}
+
+.panelHead h2,
+.list h2 {
+  margin: 0;
+  font: var(--gds-type-display-sm);
+}
+
+.panelHead p,
+.mutedText {
+  margin: 0;
+  color: var(--gds-color-text-secondary);
+}
+
+.muted {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.form,
+.publish {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  max-width: 52rem;
+}
+
+.publish {
+  padding-top: var(--gds-space-gap-md);
+  border-top: var(--gds-border-default) solid var(--gds-color-border-default);
+}
+
+.publish h4 {
+  margin: 0;
+  font: var(--gds-type-label-md);
+}
+
+.formRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gds-space-gap-md);
+}
+
+.field {
+  flex: 1 1 18rem;
+}
+
+.formFoot {
+  display: flex;
+  gap: var(--gds-space-gap-sm);
+}
+
+.required {
+  font: var(--gds-type-text-xs);
+  color: var(--gds-color-text-tertiary);
+}
+
+/* A native textarea and select, drawn like a GDS text field (GDS 0.1.2 has neither). */
+.textareaField,
+.selectField {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.selectField {
+  flex: 0 1 16rem;
+}
+
+.textareaField label,
+.selectField label {
+  font: var(--gds-type-label-md);
+  color: var(--gds-color-text-primary);
+}
+
+.textareaField textarea,
+.selectField select {
+  border: var(--gds-border-default) solid var(--gds-input-border);
+  border-radius: var(--gds-input-radius);
+  background: var(--gds-input-bg);
+  color: var(--gds-input-fg);
+  font: var(--gds-type-text-md);
+}
+
+.textareaField textarea {
+  padding: var(--gds-space-inset-xs) var(--gds-input-padding-x);
+  resize: vertical;
+}
+
+.selectField select {
+  height: var(--gds-input-height);
+  padding: 0 var(--gds-input-padding-x);
+}
+
+.textareaField textarea:hover,
+.selectField select:hover {
+  border-color: var(--gds-input-border-hover);
+}
+
+.textareaField textarea:focus-visible,
+.selectField select:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+  border-color: var(--gds-input-border-focus);
+}
+
+.textareaField p,
+.selectField p {
+  margin: 0;
+  font: var(--gds-type-text-sm);
+  color: var(--gds-color-text-secondary);
+}
+
+.mono {
+  font-family: var(--gds-font-family-mono) !important;
+}
+
+.more summary {
+  cursor: pointer;
+  font: var(--gds-type-label-md);
+  color: var(--gds-color-text-primary);
+}
+
+.more[open] summary {
+  margin-bottom: var(--gds-space-gap-sm);
+}
+
+.more summary:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+}
+
+.details {
+  margin: var(--gds-space-gap-xs) 0 0;
+  padding-left: var(--gds-space-inset-md);
+}
+
+.created,
+.secretOnce {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+  max-width: 52rem;
+}
+
+/* Copy a client ID or a secret */
+.copyField {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.copyField label {
+  font: var(--gds-type-label-md);
+}
+
+.copyRow {
+  display: flex;
+  gap: var(--gds-space-gap-xs);
+}
+
+.copyInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--gds-input-height);
+  padding: 0 var(--gds-input-padding-x);
+  border: var(--gds-border-default) solid var(--gds-input-border);
+  border-radius: var(--gds-input-radius);
+  background: var(--gds-color-surface-subtle);
+  color: var(--gds-input-fg);
+  font: var(--gds-type-text-sm);
+  font-family: var(--gds-font-family-mono);
+}
+
+.copyInput:focus-visible,
+.copyButton:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+}
+
+.secretInput {
+  letter-spacing: 0.02em;
+}
+
+.copyButton {
+  flex: none;
+  height: var(--gds-input-height);
+  padding: 0 var(--gds-space-inset-md);
+  border: var(--gds-border-default) solid var(--gds-input-border);
+  border-radius: var(--gds-input-radius);
+  background: var(--gds-color-surface-base);
+  color: var(--gds-color-text-primary);
+  font: var(--gds-type-label-md);
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  border-color: var(--gds-input-border-hover);
+}
+
+/* Your apps */
+.list {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+.appHead {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-md);
+}
+
+.mark {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--gds-radius-control);
+  object-fit: contain;
+}
+
+.markLetter {
+  display: grid;
+  place-items: center;
+  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  background: var(--gds-color-surface-subtle);
+  font: var(--gds-type-label-md);
+}
+
+.appTitle {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.appTitle h3 {
+  margin: 0;
+  font: var(--gds-type-display-xs);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-xs);
+}
+
+.appBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gds-space-gap-lg);
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .appBody {
+    grid-template-columns: 1fr;
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--gds-space-gap-xs) var(--gds-space-gap-md);
+  margin: 0;
+  font: var(--gds-type-text-sm);
+}
+
+.facts dt {
+  color: var(--gds-color-text-secondary);
+}
+
+.facts dd {
+  display: grid;
+  gap: var(--gds-space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.appFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gds-space-gap-sm);
+  padding-top: var(--gds-space-gap-md);
+  border-top: var(--gds-border-default) solid var(--gds-color-border-default);
+}
+
+.control {
+  display: contents;
+}
+
+.controlResult {
+  flex: 1 0 100%;
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+.controlResult:empty {
+  display: none;
+}

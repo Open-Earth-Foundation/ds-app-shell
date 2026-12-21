@@ -116,7 +116,10 @@ function Hero() {
           it work.
         </p>
         <div className={styles.heroLinks}>
-          <a className={styles.cta} href="#quick-start">
+          <a className={styles.cta} href="/developers/apps">
+            Register your app
+          </a>
+          <a className={styles.ctaSecondary} href="#quick-start">
             Start with the template
           </a>
           <a className={styles.ctaSecondary} href="#manifest">
@@ -175,7 +178,7 @@ const RULES: { id: string; title: string; text: string; proposed?: boolean }[] =
   {
     id: "get-registered",
     title: "Get registered",
-    text: "The Digital Service Tech Team registers your sign-in client and your app.",
+    text: "Register your app’s sign-in yourself, try it, then put it on the home.",
   },
 ];
 
@@ -308,10 +311,9 @@ function QuickStart() {
       <h3>Then</h3>
       <ol className={styles.steps}>
         <li>
-          <b>Get an OAuth client.</b> In a shared environment, the Digital Service Tech Team registers <code>my-app</code>{" "}
-          in the identity service and sends you its secret: see <a href="#get-registered">Get registered</a>. Locally, add
-          it to <code>scripts/identity/clients.local.json</code> and its secret to <code>.env</code> as{" "}
-          <code>MY_APP_CLIENT_SECRET</code>, then run <code>docker compose up identity-seed</code>.
+          <b>Get an OAuth client.</b> Sign in and open <a href="/developers/apps">Your apps</a>: register the app with its
+          address and you get its client ID and secret at once. Put them in <code>.env.local</code> and pass the client ID
+          to the command as <code>--client</code>. See <a href="#get-registered">Get registered</a>.
         </li>
         <li>
           <b>Give the app a database.</b> Locally, copy a <code>*-db</code> service in <code>docker-compose.yml</code>. The
@@ -1198,45 +1200,48 @@ const LANES = ["Your team", "Digital Service Tech Team", "Digital Service"] as c
 const REGISTRATION: { lane: 0 | 1 | 2; title: string; text: ReactNode }[] = [
   {
     lane: 0,
-    title: "Make the app",
+    title: "Register the app’s sign-in",
     text: (
       <>
-        From the template. It serves <code>ds-app.json</code> and <code>/api/health</code>.
-      </>
-    ),
-  },
-  {
-    lane: 1,
-    title: "Register your OAuth client",
-    text: "In the identity service: confidential, first-party, with your two redirect URIs. The secret comes to you through 1Password.",
-  },
-  {
-    lane: 0,
-    title: "Configure, and check sign-in",
-    text: (
-      <>
-        Put the secret in <code>.env.local</code>. Sign in on the shell, then open your app: you should be signed in.
-      </>
-    ),
-  },
-  {
-    lane: 1,
-    title: "Register the app",
-    text: (
-      <>
-        On Manage apps (<code>/admin/apps</code>): your app’s address and its step of the journey, then Register app.
+        In <a href="/developers/apps">Your apps</a>, signed in with your OpenEarth account: its name and address. You get
+        its client ID and secret at once, shown once.
       </>
     ),
   },
   {
     lane: 2,
+    title: "In testing",
+    text: "Only you can sign in to it. Anyone else is told the app is in testing.",
+  },
+  {
+    lane: 0,
+    title: "Make the app, and try it",
+    text: (
+      <>
+        From the template, with the client ID and secret in <code>.env.local</code>. It serves <code>ds-app.json</code>,
+        which names that client ID.
+      </>
+    ),
+  },
+  {
+    lane: 0,
+    title: "Ask to put it on the home",
+    text: "Its address and the step of the journey. The first time, also who is behind it and what it does for cities.",
+  },
+  {
+    lane: 1,
+    title: "Review your first app",
+    text: "On Manage apps: approve it, with its step, or decline it with a reason you see on Your apps. Approving it approves you.",
+  },
+  {
+    lane: 2,
     title: "Read, check, show",
-    text: "Digital Service reads your manifest, checks it against the schema, and puts your app on everyone’s home and apps menu, under that step.",
+    text: "Digital Service reads your manifest, checks it names your client ID, lets everyone sign in, and puts your app on everyone’s home under that step.",
   },
   {
     lane: 1,
     title: "Later",
-    text: "The Tech Team can move your app to another step, mark it live or in design, or remove it.",
+    text: "Your next apps go on the home as soon as you publish them. The Tech Team sees each one, and can take one down: it goes back to testing.",
   },
 ];
 
@@ -1245,8 +1250,8 @@ function GetRegistered() {
     <Section id="get-registered" title="Get registered">
       <div className={styles.prose}>
         <p>
-          Your team builds the app. The Digital Service Tech Team registers it: first its sign-in client, then the app
-          itself. Digital Service does the rest.
+          Your team registers the app and builds it. The Digital Service Tech Team checks your first app before it is on
+          the home; after that, your apps go on the home as soon as you publish them.
         </p>
       </div>
       <div className={styles.lanes}>
@@ -1270,17 +1275,19 @@ function GetRegistered() {
           ))}
         </ol>
       </div>
-      <h3>What the Tech Team needs from you</h3>
+      <h3>What you give, and when</h3>
       <ul className={styles.list}>
         <li>
-          Your app’s address. The redirect URIs follow from it: <code>&lt;address&gt;/auth/callback</code> and{" "}
-          <code>&lt;address&gt;/</code>.
+          To register: the app’s name and address. The redirect URIs follow from it:{" "}
+          <code>&lt;address&gt;/auth/callback</code> and <code>&lt;address&gt;/</code>.
         </li>
         <li>
-          Your client id: the manifest’s <code>auth.oidcClientId</code>.
+          In the manifest: your client ID as <code>auth.oidcClientId</code>. Digital Service puts the app on the home only
+          when it names your own client ID.
         </li>
         <li>
-          The step of the journey you propose: the manifest’s <code>stage</code>.
+          To publish: the address and the step of the journey. The first time, who is behind the app and what it does for
+          cities.
         </li>
       </ul>
       <p className={styles.note}>
