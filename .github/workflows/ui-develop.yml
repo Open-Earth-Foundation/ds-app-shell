@@ -87,6 +87,7 @@ jobs:
         run: npm ci
 
       - name: Set up database
+        working-directory: ./api
         run: |
           cp env.example .env
           npm run db:migrate
@@ -158,8 +159,8 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           platforms: linux/amd64
-          context: ./app
-          target: release
+          context: ./ui
+          # target: release
           push: true
           tags: |
             ghcr.io/open-earth-foundation/ds-app-shell-ui:${{ github.sha }}
