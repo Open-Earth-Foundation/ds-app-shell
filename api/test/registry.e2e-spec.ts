@@ -1,11 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.ts';
 import { configureApp } from '../src/configure-app.ts';
 import { createDatabase } from '../src/db/drizzle.ts';
-import { apps } from '../src/db/schema.ts';
+import { apps, publishRequests } from '../src/db/schema.ts';
 import { seedApps } from '../src/db/seed-apps.ts';
 import { MANIFEST_FETCH } from '../src/registry/registry.service.ts';
 import { manifestToRow } from '../src/registry/registry.types.ts';
@@ -245,5 +246,36 @@ describe('App Registry (e2e)', () => {
       .delete('/apps/knowledge')
       .set(ADMIN)
       .expect(404);
+  });
+
+  it('DELETE /apps/:id refuses an app a developer put on the home', async () => {
+    const [dummy] = await db.select().from(apps).where(eq(apps.id, 'dummy'));
+    const [published] = await db
+      .insert(publishRequests)
+      .values({
+        clientId: dummy.oidcClientId.toUpperCase(),
+        appId: 'dummy',
+        appName: 'Dummy app',
+        developerSub: 'developer',
+        appUrl: 'http://localhost:3101',
+        manifestUrl: 'http://localhost:3101/.well-known/ds-app.json',
+        manifest: {},
+        stage: 'Plan',
+        status: 'published',
+        review: 'direct',
+      })
+      .returning();
+    try {
+      const { body } = await request(app.getHttpServer())
+        .delete('/apps/dummy')
+        .set(ADMIN)
+        .expect(409);
+      expect(body.message).toMatch(/Take it down/);
+      await request(app.getHttpServer()).get('/apps/dummy').expect(200);
+    } finally {
+      await db
+        .delete(publishRequests)
+        .where(eq(publishRequests.id, published.id));
+    }
   });
 });

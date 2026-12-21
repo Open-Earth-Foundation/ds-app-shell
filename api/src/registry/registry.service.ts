@@ -158,6 +158,20 @@ export class RegistryService {
     return toAppResponse(row);
   }
 
+  /**
+   * Removes an app for the Tech Team (Manage apps). An app a developer put on
+   * the home is taken down instead: removing only its row would leave its
+   * sign-in open to everyone and its request published.
+   */
+  async removeInstalled(id: string): Promise<void> {
+    if (await this.repository.onHomeThroughDeveloper(id)) {
+      throw new ConflictException(
+        'A developer put this app on the home. Take it down under “Put on the home by developers”: that also sends it back to testing.',
+      );
+    }
+    await this.remove(id);
+  }
+
   async remove(id: string): Promise<void> {
     if (!(await this.repository.delete(id))) {
       throw new NotFoundException(`No app with id "${id}".`);

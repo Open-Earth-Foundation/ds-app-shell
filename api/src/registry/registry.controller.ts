@@ -73,6 +73,6 @@ export class RegistryController {
   async remove(
     @Param('id', { schema: appIdSchema }) id: string,
   ): Promise<void> {
-    await this.registry.remove(id);
+    await this.registry.removeInstalled(id);
   }
 }

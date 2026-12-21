@@ -45,6 +45,11 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
   const stage = STAGES.find((each) => each === one("stage"));
   const viewer = pageViewer(me, session.user);
   const queue = viewer.isAdmin ? await getReviewQueue(session.accessToken).catch(() => null) : null;
+  // Apps a developer put on the home come off it with "Take down", not "Remove".
+  const fromDeveloper = (app: { id: string; oidcClientId: string }) =>
+    (queue?.published ?? []).some(
+      (request) => request.appId === app.id && request.clientId.toLowerCase() === app.oidcClientId.toLowerCase(),
+    );
 
   return (
     <>
@@ -140,7 +145,10 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
                           </TableCell>
                           <TableCell>{app.version}</TableCell>
                           <TableCell>
-                            <AppActions app={{ id: app.id, name: app.name, status: app.status, entryUrl: app.entryUrl }} />
+                            <AppActions
+                              app={{ id: app.id, name: app.name, status: app.status, entryUrl: app.entryUrl }}
+                              fromDeveloper={fromDeveloper(app)}
+                            />
                           </TableCell>
                         </TableRow>
                       ))}

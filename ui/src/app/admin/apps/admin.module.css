@@ -138,6 +138,11 @@
   justify-items: end;
 }
 
+.takeDownLink {
+  align-self: center;
+  font: var(--gds-type-text-sm);
+}
+
 .actionRow {
   display: flex;
   flex-wrap: nowrap;

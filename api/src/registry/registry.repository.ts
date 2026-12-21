@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.ts';
-import { apps, type AppRow, type NewAppRow } from '../db/schema.ts';
+import {
+  apps,
+  type AppRow,
+  type NewAppRow,
+  publishRequests,
+} from '../db/schema.ts';
 
 /** Queries on the registry table. No rules here: see RegistryService. */
 @Injectable()
@@ -19,6 +24,28 @@ export class RegistryRepository {
   async find(id: string): Promise<AppRow | null> {
     const [row] = await this.db.select().from(apps).where(eq(apps.id, id));
     return row ?? null;
+  }
+
+  /** True when a developer's published request put this very app on the home. */
+  async onHomeThroughDeveloper(id: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: publishRequests.id })
+      .from(publishRequests)
+      .innerJoin(
+        apps,
+        and(
+          eq(apps.id, publishRequests.appId),
+          sql`lower(${apps.oidcClientId}) = lower(${publishRequests.clientId})`,
+        ),
+      )
+      .where(
+        and(
+          eq(publishRequests.appId, id),
+          eq(publishRequests.status, 'published'),
+        ),
+      )
+      .limit(1);
+    return Boolean(row);
   }
 
   /** Inserts a new app at the end of the launcher. Throws a unique violation if the id exists. */
