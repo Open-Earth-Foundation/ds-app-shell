@@ -105,6 +105,9 @@ services:
       IDENTITY_ENCRYPTION_KEY: ${IDENTITY_ENCRYPTION_KEY:?Run ./scripts/dev.sh once to generate .env}
       CSRF_SECRET: ${CSRF_SECRET:?Run ./scripts/dev.sh once to generate .env}
       IDENTITY_ADMIN_EMAILS: ${DEMO_ADMIN_EMAIL:-admin@example.org}
+      # The shell's own sign-in: the admin can't delete it or give it a new secret
+      # (core-identity-service branch pablo/ds-sign-in; develop ignores it).
+      IDENTITY_PROTECTED_CLIENTS: ds-shell
       TOTP_ISSUER: Digital Service (local)
     ports: ["4000:3000"]
     depends_on:

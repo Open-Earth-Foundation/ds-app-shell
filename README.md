@@ -74,7 +74,7 @@ DS_REBUILD_IDENTITY=1 ./scripts/dev.sh
 
 Remove the line and rebuild the same way to go back to `develop`. See [proposal 7](docs/identity-proposals-for-cephas.md#7-sign-in-pages-that-look-like-the-service-you-sign-in-to).
 
-The same branch has OpenEarth Identity's admin pages for apps: http://localhost:4000/admin/apps/, signed in as the demo admin (`dev.sh` prints the email and password). There the Tech Team registers an app, sets its name, logo and redirect URIs, and makes a new secret. See [proposal 5](docs/identity-proposals-for-cephas.md#5-registering-a-client-from-a-service).
+The same branch has OpenEarth Identity's admin pages for apps: http://localhost:4000/admin/apps/, signed in as the demo admin (`dev.sh` prints the email and password). There the Tech Team registers an app, sets its name, logo and redirect URIs, and makes a new secret. The shell's own app (`ds-shell`) is protected, through `IDENTITY_PROTECTED_CLIENTS` in `docker-compose.yml`: it can't be deleted or given a new secret, so its sign-in can't be broken from there. See [proposal 5](docs/identity-proposals-for-cephas.md#5-registering-a-client-from-a-service).
 
 ### Docker images
 
