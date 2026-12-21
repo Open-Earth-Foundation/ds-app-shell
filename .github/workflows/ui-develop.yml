@@ -82,8 +82,12 @@ jobs:
           path: ui/node_modules
           key: node-modules-playwright-${{ steps.node.outputs.node-version }}-${{ hashFiles('app/package-lock.json') }}
 
-      - name: Install dependencies
+      - name: Install UI dependencies
         if: steps.node_modules.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Install API dependencies
+        working-directory: ./api
         run: npm ci
 
       - name: Set up database
