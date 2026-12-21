@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Env } from '../config/env.js';
-import { IdentityDeveloperClient } from './identity-developer.client.js';
+import type { Env } from '../config/env.ts';
+import { IdentityDeveloperClient } from './identity-developer.client.ts';
 
 const AUTH = 'Bearer developer-token';
 

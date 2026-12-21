@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import type { PublishRequestRow } from '../db/schema.js';
+import type { PublishRequestRow } from '../db/schema.ts';
 import {
   type DsAppManifest,
   STAGES,
   type Stage,
-} from '../registry/manifest.js';
+} from '../registry/manifest.ts';
 import type {
   IdentityClient,
   IdentityDeveloper,
-} from './identity-developer.client.js';
+} from './identity-developer.client.ts';
 
 /** A client id as the identity service makes them (or a seeded one such as ds-shell). */
 export const clientIdSchema = z

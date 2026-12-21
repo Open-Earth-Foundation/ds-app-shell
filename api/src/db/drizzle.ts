@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import type { Database } from './database.js';
+import type { Database } from './database.ts';
 
 /** Folder of the SQL migrations drizzle-kit generates (api/drizzle). */
 export const MIGRATIONS_FOLDER = new URL('../../drizzle', import.meta.url)

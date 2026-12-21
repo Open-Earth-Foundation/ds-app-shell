@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { createDatabase, runMigrations } from '../src/db/drizzle.js';
+import { createDatabase, runMigrations } from '../src/db/drizzle.ts';
 
 /** Creates the test database if needed and migrates it. */
 export default async function setup(): Promise<void> {

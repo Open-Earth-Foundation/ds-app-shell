@@ -2,11 +2,11 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { DEV_FAKE_SUB } from '../src/auth/shell-user.js';
-import { configureApp } from '../src/configure-app.js';
-import { createDatabase } from '../src/db/drizzle.js';
-import { people, viewAs } from '../src/db/schema.js';
+import { AppModule } from '../src/app.module.ts';
+import { DEV_FAKE_SUB } from '../src/auth/shell-user.ts';
+import { configureApp } from '../src/configure-app.ts';
+import { createDatabase } from '../src/db/drizzle.ts';
+import { people, viewAs } from '../src/db/schema.ts';
 
 // The DEV-ONLY fixed user is an OEF admin in this config (vitest.config.e2e.ts).
 const ADMIN = { Authorization: 'Bearer dev-fake-user' };

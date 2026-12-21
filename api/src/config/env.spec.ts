@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEnv } from './env.js';
+import { validateEnv } from './env.ts';
 
 const required = {
   DATABASE_URL: 'postgres://ds_shell:ds_shell@localhost:5433/ds_shell',

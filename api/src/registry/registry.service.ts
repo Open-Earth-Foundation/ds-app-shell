@@ -8,8 +8,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RegisteredClients } from '../auth/registered-clients.service.js';
-import type { Env } from '../config/env.js';
+import { RegisteredClients } from '../auth/registered-clients.service.ts';
+import type { Env } from '../config/env.ts';
 import {
   addressesOffOrigin,
   type DsAppManifest,
@@ -17,17 +17,17 @@ import {
   ManifestFetchError,
   type Stage,
   validateManifest,
-} from './manifest.js';
+} from './manifest.ts';
 import {
   isUniqueViolation,
   RegistryRepository,
-} from './registry.repository.js';
+} from './registry.repository.ts';
 import {
   type AppResponse,
   type AppStatus,
   manifestToRow,
   toAppResponse,
-} from './registry.types.js';
+} from './registry.types.ts';
 
 /** Injection token for the fetch used to read manifests (tests replace it). */
 export const MANIFEST_FETCH = Symbol('MANIFEST_FETCH');

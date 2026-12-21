@@ -6,9 +6,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PublishRequestRow } from '../db/schema.js';
-import type { DsAppManifest } from '../registry/manifest.js';
-import { DeveloperService, manifestAddress } from './developer.service.js';
+import type { PublishRequestRow } from '../db/schema.ts';
+import type { DsAppManifest } from '../registry/manifest.ts';
+import { DeveloperService, manifestAddress } from './developer.service.ts';
 
 const AUTH = 'Bearer developer-token';
 const user = { sub: 'dev-sub', clientId: 'ds-shell', shellClient: true };

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module.js';
-import { MeModule } from '../me/me.module.js';
-import { RegistryController } from './registry.controller.js';
-import { RegistryRepository } from './registry.repository.js';
-import { MANIFEST_FETCH, RegistryService } from './registry.service.js';
+import { AuthModule } from '../auth/auth.module.ts';
+import { MeModule } from '../me/me.module.ts';
+import { RegistryController } from './registry.controller.ts';
+import { RegistryRepository } from './registry.repository.ts';
+import { MANIFEST_FETCH, RegistryService } from './registry.service.ts';
 
 @Module({
   imports: [AuthModule, MeModule],

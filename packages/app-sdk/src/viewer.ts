@@ -1,4 +1,4 @@
-import type { DsSession, DsUser } from './auth.js';
+import type { DsSession, DsUser } from './auth.ts';
 
 /**
  * Who a page is for. Usually the signed-in person. While an OEF admin views

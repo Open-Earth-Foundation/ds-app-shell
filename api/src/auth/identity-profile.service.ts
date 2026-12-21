@@ -5,9 +5,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Env } from '../config/env.js';
-import { identityEndpoints, identityFetch } from './identity-fetch.js';
-import type { ShellUser } from './shell-user.js';
+import type { Env } from '../config/env.ts';
+import { identityEndpoints, identityFetch } from './identity-fetch.ts';
+import type { ShellUser } from './shell-user.ts';
 
 export interface IdentityProfile {
   sub: string;

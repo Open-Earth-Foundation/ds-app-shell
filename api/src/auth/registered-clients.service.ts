@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import type { Database } from '../db/database.js';
-import { apps } from '../db/schema.js';
+import type { Database } from '../db/database.ts';
+import { apps } from '../db/schema.ts';
 
 const CACHE_MS = 30_000;
 

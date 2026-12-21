@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { AppRow } from '../db/schema.js';
-import { type DsAppManifest, STAGES } from './manifest.js';
+import type { AppRow } from '../db/schema.ts';
+import { type DsAppManifest, STAGES } from './manifest.ts';
 
 export const APP_STATUSES = ['live', 'in-design'] as const;
 export type AppStatus = (typeof APP_STATUSES)[number];

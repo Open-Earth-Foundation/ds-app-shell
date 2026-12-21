@@ -2,8 +2,8 @@
 
 import { AppShell, Badge, Button, Drawer } from '@open-earth-foundation/gds-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { DsCatalogueApp } from '../catalogue.js';
-import { DsAppTile, DsIcon, dsInitials } from './icons.js';
+import type { DsCatalogueApp } from '../catalogue.ts';
+import { DsAppTile, DsIcon, dsInitials } from './icons.tsx';
 
 export interface DsTopBarUser {
   name: string | null;

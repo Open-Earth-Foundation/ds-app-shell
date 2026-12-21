@@ -6,10 +6,10 @@ import {
   JwtBearerProvider,
   type JwtClaims,
 } from '@nestjs/authentication';
-import type { Env } from '../config/env.js';
-import { identityEndpoints, identityFetch } from './identity-fetch.js';
-import { RegisteredClients } from './registered-clients.service.js';
-import type { ShellUser } from './shell-user.js';
+import type { Env } from '../config/env.ts';
+import { identityEndpoints, identityFetch } from './identity-fetch.ts';
+import { RegisteredClients } from './registered-clients.service.ts';
+import type { ShellUser } from './shell-user.ts';
 
 /**
  * Accepts access tokens from the identity service (core-identity-service):

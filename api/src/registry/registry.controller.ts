@@ -10,10 +10,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
-import { AdminGuard } from '../auth/admin.guard.js';
-import type { ShellUser } from '../auth/shell-user.js';
-import { NotViewingGuard } from '../me/not-viewing.guard.js';
-import { RegistryService } from './registry.service.js';
+import { AdminGuard } from '../auth/admin.guard.ts';
+import type { ShellUser } from '../auth/shell-user.ts';
+import { NotViewingGuard } from '../me/not-viewing.guard.ts';
+import { RegistryService } from './registry.service.ts';
 import {
   type AppResponse,
   appIdSchema,
@@ -21,7 +21,7 @@ import {
   installAppSchema,
   type UpdateApp,
   updateAppSchema,
-} from './registry.types.js';
+} from './registry.types.ts';
 
 /**
  * The App Registry. Reading is public: it is the catalogue the landing page

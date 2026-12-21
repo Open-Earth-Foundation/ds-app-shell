@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
-import { AppService } from './app.service.js';
+import { AppService } from './app.service.ts';
 
 @Controller()
 export class AppController {

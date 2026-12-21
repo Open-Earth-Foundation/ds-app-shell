@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import * as oidc from 'openid-client';
-import { createDsNext } from './next.js';
+import { createDsNext } from './next.ts';
 
 // Stands in for Next's prerender bailout: cookies() is where a page turns dynamic.
 const DYNAMIC = new Error('cookies() during prerender');

@@ -1,4 +1,4 @@
-import type { DsAppManifest } from '../registry/manifest.js';
+import type { DsAppManifest } from '../registry/manifest.ts';
 
 /**
  * The nine apps of the Prototype Lab, in its launcher order (manifest.json),

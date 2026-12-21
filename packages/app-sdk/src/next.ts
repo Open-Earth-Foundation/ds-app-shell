@@ -14,10 +14,10 @@
  */
 import { cookies } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
-import { createDsAuth, type DsAuth, type DsCookie, type DsSession, safeReturnTo } from './auth.js';
-import { type DsAuthConfig, dsAuthConfigFromEnv } from './config.js';
-import type { DsAppManifest } from './manifest.js';
-import { type DsViewer, fetchDsViewer } from './viewer.js';
+import { createDsAuth, type DsAuth, type DsCookie, type DsSession, safeReturnTo } from './auth.ts';
+import { type DsAuthConfig, dsAuthConfigFromEnv } from './config.ts';
+import type { DsAppManifest } from './manifest.ts';
+import { type DsViewer, fetchDsViewer } from './viewer.ts';
 import { cache } from 'react';
 
 export interface DsNextOptions {

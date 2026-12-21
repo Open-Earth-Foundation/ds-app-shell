@@ -6,8 +6,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Env } from '../config/env.js';
-import { identityFetch } from '../auth/identity-fetch.js';
+import type { Env } from '../config/env.ts';
+import { identityFetch } from '../auth/identity-fetch.ts';
 
 /** An app's sign-in (OAuth client), as the identity service's developer API returns it. */
 export interface IdentityClient {

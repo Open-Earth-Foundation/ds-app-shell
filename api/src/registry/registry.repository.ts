@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { asc, eq, sql } from 'drizzle-orm';
-import type { Database } from '../db/database.js';
-import { apps, type AppRow, type NewAppRow } from '../db/schema.js';
+import type { Database } from '../db/database.ts';
+import { apps, type AppRow, type NewAppRow } from '../db/schema.ts';
 
 /** Queries on the registry table. No rules here: see RegistryService. */
 @Injectable()

@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import type { Database } from '../db/database.js';
+import type { Database } from '../db/database.ts';
 import {
   type NewPublishRequestRow,
   publishRequests,
   type PublishRequestRow,
-} from '../db/schema.js';
-import type { RequestStatus } from './developer.types.js';
+} from '../db/schema.ts';
+import type { RequestStatus } from './developer.types.ts';
 
 /** Queries on publish_request. No rules here: see DeveloperService. */
 @Injectable()

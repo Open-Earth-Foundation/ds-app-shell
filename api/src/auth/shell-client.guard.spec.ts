@@ -4,8 +4,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { ShellClientGuard } from './shell-client.guard.js';
-import type { ShellUser } from './shell-user.js';
+import { ShellClientGuard } from './shell-client.guard.ts';
+import type { ShellUser } from './shell-user.ts';
 
 const contextFor = (user: ShellUser | null) =>
   ({

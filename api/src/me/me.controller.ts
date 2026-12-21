@@ -9,17 +9,17 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
-import { AdminGuard } from '../auth/admin.guard.js';
-import { ShellClientGuard } from '../auth/shell-client.guard.js';
-import type { ShellUser } from '../auth/shell-user.js';
+import { AdminGuard } from '../auth/admin.guard.ts';
+import { ShellClientGuard } from '../auth/shell-client.guard.ts';
+import type { ShellUser } from '../auth/shell-user.ts';
 import {
   type MeResponse,
   type PersonResponse,
   type StartViewAs,
   startViewAsSchema,
   type ViewingAs,
-} from './me.types.js';
-import { ViewAsService } from './view-as.service.js';
+} from './me.types.ts';
+import { ViewAsService } from './view-as.service.ts';
 
 @Controller()
 export class MeController {

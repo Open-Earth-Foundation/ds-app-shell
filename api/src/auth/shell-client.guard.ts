@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { ShellUser } from './shell-user.js';
+import type { ShellUser } from './shell-user.ts';
 
 /**
  * The caller, when they call from the shell. 401 without one; 403 for a

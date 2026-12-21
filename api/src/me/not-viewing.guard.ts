@@ -6,8 +6,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { ShellUser } from '../auth/shell-user.js';
-import { PeopleRepository } from './people.repository.js';
+import type { ShellUser } from '../auth/shell-user.ts';
+import { PeopleRepository } from './people.repository.ts';
 
 /**
  * Viewing as someone is read only: while an OEF admin has a view open, changes

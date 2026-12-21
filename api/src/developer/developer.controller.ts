@@ -12,11 +12,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
-import { AdminGuard } from '../auth/admin.guard.js';
-import { ShellClientGuard } from '../auth/shell-client.guard.js';
-import type { ShellUser } from '../auth/shell-user.js';
-import { NotViewingGuard } from '../me/not-viewing.guard.js';
-import { DeveloperService } from './developer.service.js';
+import { AdminGuard } from '../auth/admin.guard.ts';
+import { ShellClientGuard } from '../auth/shell-client.guard.ts';
+import type { ShellUser } from '../auth/shell-user.ts';
+import { NotViewingGuard } from '../me/not-viewing.guard.ts';
+import { DeveloperService } from './developer.service.ts';
 import {
   type ApproveRequest,
   approveRequestSchema,
@@ -35,8 +35,8 @@ import {
   type ReviewQueue,
   type TakeDown,
   takeDownSchema,
-} from './developer.types.js';
-import type { IdentityClient } from './identity-developer.client.js';
+} from './developer.types.ts';
+import type { IdentityClient } from './identity-developer.client.ts';
 
 /**
  * Self-service apps: a signed-in developer's own apps, and the Tech Team's

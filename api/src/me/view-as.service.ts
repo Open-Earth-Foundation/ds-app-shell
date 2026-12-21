@@ -4,16 +4,16 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { IdentityProfileService } from '../auth/identity-profile.service.js';
-import type { ShellUser } from '../auth/shell-user.js';
-import type { PersonRow, ViewAsRow } from '../db/schema.js';
+import { IdentityProfileService } from '../auth/identity-profile.service.ts';
+import type { ShellUser } from '../auth/shell-user.ts';
+import type { PersonRow, ViewAsRow } from '../db/schema.ts';
 import {
   type MeResponse,
   type PersonResponse,
   VIEW_AS_MINUTES,
   type ViewingAs,
-} from './me.types.js';
-import { PeopleRepository } from './people.repository.js';
+} from './me.types.ts';
+import { PeopleRepository } from './people.repository.ts';
 
 /**
  * Who is signed in, and "view as": an OEF admin sees Digital Service as

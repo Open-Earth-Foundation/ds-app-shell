@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
-import type { Database } from '../db/database.js';
+import type { Database } from '../db/database.ts';
 import {
   people,
   type PersonRow,
   viewAs,
   type ViewAsRow,
-} from '../db/schema.js';
+} from '../db/schema.ts';
 
 /** Queries on people and "view as". No rules here: see ViewAsService. */
 @Injectable()

@@ -4,8 +4,8 @@ import {
   AuthenticationProvider,
   AuthenticationRegistry,
 } from '@nestjs/authentication';
-import type { Env } from '../config/env.js';
-import { DEV_FAKE_SUB, DEV_FAKE_TOKEN, type ShellUser } from './shell-user.js';
+import type { Env } from '../config/env.ts';
+import { DEV_FAKE_SUB, DEV_FAKE_TOKEN, type ShellUser } from './shell-user.ts';
 
 /**
  * DEV ONLY. With DS_DEV_FAKE_LOGIN=true, `Authorization: Bearer dev-fake-user`

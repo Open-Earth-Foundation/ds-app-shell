@@ -3,13 +3,13 @@
  * the Dummy app. Seeded rows are brought back to the seed, so it is safe to
  * run again; apps an admin registered are left alone.
  */
-import { envSchema } from '../config/env.js';
-import { validateManifest } from '../registry/manifest.js';
-import { manifestToRow } from '../registry/registry.types.js';
+import { envSchema } from '../config/env.ts';
+import { validateManifest } from '../registry/manifest.ts';
+import { manifestToRow } from '../registry/registry.types.ts';
 import { eq, sql } from 'drizzle-orm';
-import { createDatabase } from './drizzle.js';
-import { apps } from './schema.js';
-import { seedApps } from './seed-apps.js';
+import { createDatabase } from './drizzle.ts';
+import { apps } from './schema.ts';
+import { seedApps } from './seed-apps.ts';
 
 const env = envSchema
   .pick({ DATABASE_URL: true, DUMMY_APP_URL: true })

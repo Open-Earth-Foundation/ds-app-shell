@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module.js';
-import { MeController } from './me.controller.js';
-import { NotViewingGuard } from './not-viewing.guard.js';
-import { PeopleRepository } from './people.repository.js';
-import { ViewAsService } from './view-as.service.js';
+import { AuthModule } from '../auth/auth.module.ts';
+import { MeController } from './me.controller.ts';
+import { NotViewingGuard } from './not-viewing.guard.ts';
+import { PeopleRepository } from './people.repository.ts';
+import { ViewAsService } from './view-as.service.ts';
 
 @Module({
   imports: [AuthModule],

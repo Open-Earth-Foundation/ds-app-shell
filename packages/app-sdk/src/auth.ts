@@ -1,6 +1,6 @@
 import * as oidc from 'openid-client';
-import { type DsAuthConfig, resolveConfig } from './config.js';
-import { seal, unseal } from './seal.js';
+import { type DsAuthConfig, resolveConfig } from './config.ts';
+import { seal, unseal } from './seal.ts';
 
 /** The signed-in person, as every DS app sees them. */
 export interface DsUser {

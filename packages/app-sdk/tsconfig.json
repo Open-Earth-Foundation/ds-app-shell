@@ -3,6 +3,7 @@
     "target": "ES2023",
     "module": "esnext",
     "moduleResolution": "bundler",
+    "rewriteRelativeImportExtensions": true,
     "jsx": "react-jsx",
     "strict": true,
     "declaration": true,

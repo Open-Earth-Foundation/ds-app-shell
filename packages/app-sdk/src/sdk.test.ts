@@ -1,9 +1,9 @@
 import * as oidc from 'openid-client';
-import { createDsAuth, safeReturnTo } from './auth.js';
-import { resolveConfig } from './config.js';
-import { defineDsApp } from './manifest.js';
-import { seal, unseal } from './seal.js';
-import { fetchDsViewer } from './viewer.js';
+import { createDsAuth, safeReturnTo } from './auth.ts';
+import { resolveConfig } from './config.ts';
+import { defineDsApp } from './manifest.ts';
+import { seal, unseal } from './seal.ts';
+import { fetchDsViewer } from './viewer.ts';
 
 // The identity service's side of the flow; the rest of openid-client is real.
 vi.mock('openid-client', async (importOriginal) => ({

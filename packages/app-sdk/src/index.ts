@@ -5,13 +5,13 @@
  *   ./next   Next.js route handlers, session helpers and proxy refresh
  *   ./react  the DS top bar (built on @open-earth-foundation/gds-react)
  */
-export { createDsAuth, safeReturnTo } from './auth.js';
-export type { DsAuth, DsCookie, DsCookieOptions, DsSession, DsUser, SignInResult } from './auth.js';
-export { dsAuthConfigFromEnv, resolveConfig } from './config.js';
-export type { DsAuthConfig } from './config.js';
-export { defineDsApp, MANIFEST_SCHEMA_URL } from './manifest.js';
-export type { DsAppManifest, DsStage } from './manifest.js';
-export { DS_STAGES, fetchDsCatalogue } from './catalogue.js';
-export type { DsCatalogueApp } from './catalogue.js';
-export { fetchDsViewer } from './viewer.js';
-export type { DsViewer } from './viewer.js';
+export { createDsAuth, safeReturnTo } from './auth.ts';
+export type { DsAuth, DsCookie, DsCookieOptions, DsSession, DsUser, SignInResult } from './auth.ts';
+export { dsAuthConfigFromEnv, resolveConfig } from './config.ts';
+export type { DsAuthConfig } from './config.ts';
+export { defineDsApp, MANIFEST_SCHEMA_URL } from './manifest.ts';
+export type { DsAppManifest, DsStage } from './manifest.ts';
+export { DS_STAGES, fetchDsCatalogue } from './catalogue.ts';
+export type { DsCatalogueApp } from './catalogue.ts';
+export { fetchDsViewer } from './viewer.ts';
+export type { DsViewer } from './viewer.ts';

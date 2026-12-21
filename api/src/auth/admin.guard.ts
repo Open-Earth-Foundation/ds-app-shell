@@ -5,8 +5,8 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { IdentityProfileService } from './identity-profile.service.js';
-import { shellCaller } from './shell-client.guard.js';
+import { IdentityProfileService } from './identity-profile.service.ts';
+import { shellCaller } from './shell-client.guard.ts';
 
 /**
  * Lets OEF admins through, calling from the shell (not from an app). Answers

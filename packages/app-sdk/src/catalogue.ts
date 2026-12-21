@@ -1,4 +1,4 @@
-import type { DsStage } from './manifest.js';
+import type { DsStage } from './manifest.ts';
 
 /** An app in the DS catalogue (GET /apps on the shell API). */
 export interface DsCatalogueApp {

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { seedApps } from '../db/seed-apps.js';
+import { seedApps } from '../db/seed-apps.ts';
 import {
   addressesOffOrigin,
   type DsAppManifest,
@@ -7,7 +7,7 @@ import {
   ManifestFetchError,
   MANIFEST_SCHEMA,
   validateManifest,
-} from './manifest.js';
+} from './manifest.ts';
 
 const valid = () => ({
   manifestVersion: '0',

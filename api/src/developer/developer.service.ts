@@ -7,19 +7,19 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { IdentityProfileService } from '../auth/identity-profile.service.js';
-import type { ShellUser } from '../auth/shell-user.js';
+import { IdentityProfileService } from '../auth/identity-profile.service.ts';
+import type { ShellUser } from '../auth/shell-user.ts';
 import {
   type DsAppManifest,
   type Stage,
   WELL_KNOWN_PATH,
-} from '../registry/manifest.js';
+} from '../registry/manifest.ts';
 import {
   isUniqueViolation,
   RegistryRepository,
-} from '../registry/registry.repository.js';
-import { RegistryService } from '../registry/registry.service.js';
-import type { AppRow, PublishRequestRow } from '../db/schema.js';
+} from '../registry/registry.repository.ts';
+import { RegistryService } from '../registry/registry.service.ts';
+import type { AppRow, PublishRequestRow } from '../db/schema.ts';
 import {
   type ChangeApp,
   type DeveloperApp,
@@ -29,12 +29,12 @@ import {
   type RegisterApp,
   type ReviewQueue,
   toRequestResponse,
-} from './developer.types.js';
+} from './developer.types.ts';
 import {
   type IdentityClient,
   IdentityDeveloperClient,
-} from './identity-developer.client.js';
-import { PublishRequestsRepository } from './publish-requests.repository.js';
+} from './identity-developer.client.ts';
+import { PublishRequestsRepository } from './publish-requests.repository.ts';
 
 /** The app's address is enough: its manifest is at /.well-known/ds-app.json. */
 export function manifestAddress(appUrl: string): string {
