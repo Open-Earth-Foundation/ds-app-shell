@@ -43,14 +43,14 @@ jobs:
       postgres:
         image: postgres
         env:
-          POSTGRES_USER: ds-app-shell
-          POSTGRES_DB: ds-app-shell
+          POSTGRES_USER: ds_shell
+          POSTGRES_PASSWORD: ds_shell
+          POSTGRES_DB: ds_shell
           POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
         options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NODE_ENV: test
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,6 +63,7 @@ jobs:
       # Inside a container job the database is reached by its service name.
       # Process env wins over the DATABASE_HOST="localhost" copied from env.example.
       DATABASE_HOST: postgres
+      DATABASE_URL: "postgres://ds_shell:ds_shell@localhost:5432/ds_shell"
     defaults:
       run:
         working-directory: ./ui
@@ -89,6 +90,9 @@ jobs:
       - name: Install API dependencies
         working-directory: ./api
         run: npm ci
+
+      - name: Build API
+        run: npm run build
 
       - name: Set up database
         working-directory: ./api
@@ -124,10 +128,12 @@ jobs:
           path: ui/.next/cache
           key: nextjs-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
 
-      # TODO build and run API, set DATABASE_URL
       - name: Run Playwright tests
         working-directory: ./e2e
-        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: |
+          # Run API
+          cd ../api && npm run start:prod
+          cd ../e2e && npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
 
       - uses: actions/upload-artifact@v4
         if: always()
