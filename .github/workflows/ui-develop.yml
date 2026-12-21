@@ -41,7 +41,7 @@ jobs:
       options: --user 1001
     services:
       postgres:
-        image: postgres
+        image: postgres:17
         env:
           POSTGRES_USER: ds_shell
           POSTGRES_PASSWORD: ds_shell
@@ -63,7 +63,7 @@ jobs:
       # Inside a container job the database is reached by its service name.
       # Process env wins over the DATABASE_HOST="localhost" copied from env.example.
       DATABASE_HOST: postgres
-      DATABASE_URL: "postgres://ds_shell:ds_shell@localhost:5432/ds_shell"
+      DATABASE_URL: "postgres://ds_shell:ds_shell@postgres:5432/ds_shell"
     defaults:
       run:
         working-directory: ./ui
