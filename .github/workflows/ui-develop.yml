@@ -16,33 +16,6 @@ on:
       - .github/workflows/ui-develop.yml
 
 jobs:
-  # test:
-  #   runs-on: ubuntu-latest
-  #   defaults:
-  #     run:
-  #       working-directory: ./ui
-  #   services:
-  #     postgres:
-  #       image: postgres:17
-  #       env:
-  #         POSTGRES_PASSWORD: app_shell
-  #         POSTGRES_DB: app_shell_test
-  #       ports:
-  #         - 5432:5432
-  #       options: >-
-  #         --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 24
-  #         cache: npm
-  #     - run: npm ci
-  #     - run: npm run build
-  #     - run: npm run test:e2e
-  #       env:
-  #         TEST_DATABASE_URL: postgres://postgres:app_shell@localhost:5432/app_shell_test
-
   # Playwright runs in its own job, in parallel with runTests, on the official
   # Playwright image. The image already has the browsers and their system
   # dependencies, so the job skips `npx playwright install --with-deps`, which
