@@ -49,7 +49,9 @@ async function loadApp(appId: string): Promise<number> {
     });
     if (!response.ok) throw new Error(`${appId} answered ${response.status} for its snapshots.`);
     const { data } = (await response.json()) as { data: Snapshot[] };
-    if (data.length === 0) break;
+    // Pages until the app has nothing newer, whatever its page size. An app that
+    // ignores `after` would send the same page forever: stop when no seq is new.
+    if (data.length === 0 || Math.max(...data.map((snapshot) => snapshot.seq)) <= after) break;
     await inTransaction(async (client) => {
       for (const snapshot of data) {
         await client.query(
@@ -77,7 +79,6 @@ async function loadApp(appId: string): Promise<number> {
       );
     });
     loaded += data.length;
-    if (data.length < 100) break;
   }
   if (loaded) console.log(`[warehouse] loaded ${loaded} snapshot(s) from ${appId}.`);
   return loaded;
