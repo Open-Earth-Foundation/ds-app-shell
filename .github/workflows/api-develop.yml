@@ -30,8 +30,8 @@ jobs:
       run:
         working-directory: ./api
     env:
-      DATABASE_URL: "postgres://ds_shell:ds_shell@postgres:5432/ds_shell"
-      TEST_DATABASE_URL: "postgres://ds_shell:ds_shell@postgres:5432/ds_shell"
+      DATABASE_URL: "postgres://ds_shell:ds_shell@localhost:5432/ds_shell"
+      TEST_DATABASE_URL: "postgres://ds_shell:ds_shell@localhost:5432/ds_shell"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
