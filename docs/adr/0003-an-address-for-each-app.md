@@ -32,7 +32,7 @@ Option 2, with one rule: **the Digital Service address is the app's only public 
 ## Ideas that go with it
 
 - **Check an app when it is registered**, not only its manifest: that its health check answers, that its OAuth client exists in the identity service, that it signs in silently (the CC-1187 matrix, run by the shell).
-- **Teams ask, admins approve.** A team submits its address and subdomain; an OEF admin approves. Today the admin types the address.
+- **Teams ask, admins approve.** A developer already asks to put their app on the home with its address, and the Tech Team approves it (README, "Developers register their own apps"). The subdomain would be one more field in that request.
 - **Locally, `*.localhost`** resolves to the laptop in most browsers, so `app2.localhost` could stand in for the subdomain in the demo, behind a small proxy.
 
 ## Open questions

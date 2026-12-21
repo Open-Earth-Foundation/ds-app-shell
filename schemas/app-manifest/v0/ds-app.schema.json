@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Open-Earth-Foundation/ds-app-shell/schemas/app-manifest/v0/ds-app.schema.json",
   "title": "ds-app.json (v0)",
-  "description": "What a Digital Service app tells the App Shell about itself. Each app serves it at /.well-known/ds-app.json. Installing an app means an OEF admin registers that URL in the App Registry, which fetches and validates it. v0 is a proposal for review (docs/adr/0001-how-apps-plug-into-the-shell.md): it can change without a deprecation window until v1.",
+  "description": "What a Digital Service app tells the App Shell about itself. Each app serves it at /.well-known/ds-app.json. Installing an app means the Digital Service Tech Team, or an approved developer, registers that URL in the App Registry, which fetches and validates it. v0 follows ADR 0001 (docs/adr/0001-how-apps-plug-into-the-shell.md): it can change without a deprecation window until v1.",
   "type": "object",
   "required": [
     "manifestVersion",

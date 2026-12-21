@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased: App Shell v0 (branch `pablo/app-shell-v0`, 20 December 2026)
+## Unreleased: App Shell v0 (branch `pablo/app-shell-v0`, 20 and 21 December 2026)
 
-A proposal for review. Nothing here is deployed.
+Runs locally with `./scripts/dev.sh`. Nothing here is deployed.
 
 ### Added
 
@@ -24,7 +24,7 @@ A proposal for review. Nothing here is deployed.
 - **App admin in OpenEarth Identity**, on the same branch: `/admin/apps/` to register an app, change its name, logo and redirect URIs, make a new secret (shown once) and delete it, with a preview of its sign-in page. The shell's own app (`ds-shell`) is protected: it can't be deleted or given a new secret. Proposal 5 in `docs/identity-proposals-for-cephas.md`.
 - **Developers register their own apps** (with the identity branch `pablo/ds-sign-in`): **Your apps** (`/developers/apps`) registers an app's sign-in, in testing (only its developer can sign in), shows the secret once, makes a new one and deletes the app; **Ask to put it on the home** reads the manifest, which must name the developer's client ID. The Tech Team reviews at the top of **Manage apps**: approve (the app goes on the home, everyone may sign in, the developer is approved), decline with a reason, and take down what an approved developer published. API: `/developer/apps…` and `/developer/requests…`, with the `publish_request` table. A demo developer and an example partner app (`examples/partner-app`, port 3103) in `dev.sh`, reset by `reset-demo`.
 - **Docker**: `scripts/docker-build.sh` builds the UI and API images with Milan's Dockerfiles. The UI image takes the App SDK and GDS from source as named build contexts, with `output: "standalone"`.
-- **Tests**: manifest validation and fetching, the registry and "view as" API end to end, the SDK, and in Playwright the demo script step by step plus a smoke test (`e2e/`). Screenshots in `docs/screenshots/`.
+- **Tests**: manifest validation and fetching, the registry and "view as" API end to end, the SDK, the warehouse's contract mapping, and in Playwright the demo script step by step, developers' own apps and a smoke test (`e2e/`). Screenshots in `docs/screenshots/`.
 
 ### Changed
 
@@ -33,7 +33,6 @@ A proposal for review. Nothing here is deployed.
 - The landing page shows the five steps of the journey in one row; Other (example apps) is on the signed-in home only. The home shows **From the data warehouse** only when there is something in it.
 - The shell's "Signing you out" page has the Digital Service header and look.
 - `scripts/lib/ensure-env.sh` adds missing keys to an existing `.env`; `dev.sh` removes containers of databases the compose file no longer has.
-
 - `api/`: added `dev`, `db:migrate`, `db:seed` and `schema:sync` scripts (the README's `npm run dev` had no script), `@Public()` on `GET /` so the existing e2e test still passes, and env for the e2e tests.
 - `ui/`: replaced the create-next-app page with the shell; `.npmrc` copies the local SDK package (`install-links`).
 - `ui/package-lock.json` is in step with `package.json` again (it lacked the App SDK, so `npm ci` stopped). The API image installs with `npm ci` and leaves `.env` out. The SDK's `getSession` reads cookies before its settings, so `next build` needs no `DS_*` variables.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://github.com/Open-Earth-Foundation/ds-app-shell/schemas/app-manifest/v0/ds-app.schema.json",
+  "manifestVersion": "0",
+  "id": "dummy",
+  "name": "Dummy app",
+  "tagline": "An example app with example data, to show how apps work in Digital Service",
+  "stage": "Other",
+  "workstream": "App Shell",
+  "ownerSquad": "App Shell",
+  "icon": "grid",
+  "version": "0.1.0",
+  "status": "live",
+  "launch": { "mode": "link" },
+  "auth": { "oidcClientId": "dummy-app", "requiredPermission": "view-app" },
+  "entryUrl": "http://localhost:3101/",
+  "healthUrl": "http://localhost:3101/api/health",
+  "frontchannelLogoutUrl": "http://localhost:3101/auth/frontchannel-logout",
+  "records": {
+    "snapshotsUrl": "http://localhost:3101/api/records/snapshots",
+    "contract": "dummy-to-warehouse"
+  }
+}

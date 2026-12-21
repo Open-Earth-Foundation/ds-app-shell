@@ -1,6 +1,6 @@
 # Proposals for the identity service (for Cephas)
 
-From building the App Shell v0 demo against `core-identity-service` develop (commit d773166, 20 December 2026). Nothing here was changed in the identity service.
+From building the App Shell v0 demo against `core-identity-service` develop (commit d773166, 20 December 2026). Nothing here changes `develop`. Where a proposal is also code, the code is on the branch `pablo/ds-sign-in`, with no pull request, for Cephas to decide on.
 
 ## What the identity service already covers
 
@@ -53,7 +53,7 @@ None of the points below blocks the demo: the shell works around each one today.
 
 **Proposal:** let a service call the client API with a service key, as `/api/internal/users` already allows. The shell's "Register an app" could then register the app's client in the same step. Nice to have: registering clients by hand is fine while there are few apps.
 
-**Admin pages, proposed as code** on the same branch as proposal 7 (`pablo/ds-sign-in`, two more commits). Registering by hand had no pages, and a client could not be changed without deleting it, which changes its id. Modelled on CityCatalyst's OAuth client admin, in the GDS app shell:
+**Admin pages, proposed as code** on the same branch as proposal 7 (`pablo/ds-sign-in`, three more commits). Registering by hand had no pages, and a client could not be changed without deleting it, which changes its id. Modelled on CityCatalyst's OAuth client admin, in the GDS app shell:
 
 - `feat(clients)`: `PATCH /api/admin/clients/{clientId}/` changes name, description, logo, redirect URIs and the trusted setting, keeping the id and the secret. `POST /api/admin/clients/{clientId}/secret/` makes a new secret, returns it once and keeps only the hash; registration can make one too (`generateSecret`). Changes from a browser must come from the identity service's own pages (an `Origin` from another site gets 403); scripts send no `Origin` and still need an admin's session.
 - `feat(admin)`: `/admin/apps/` for the addresses in `IDENTITY_ADMIN_EMAILS`. The list (logo, client ID, server or browser app, trusted, where it returns to, registered); register an app, with its secret shown once and a Copy button; an app's page with the same fields, a preview of its sign-in page, what its developers need (client ID, issuer, discovery), a new secret and delete, each behind a dialog. A signed-in person without admin rights is told so. Apps listed in `IDENTITY_PROTECTED_CLIENTS` (locally `ds-shell`) can't be deleted or given a new secret: the page shows a "Protected app" note instead and the API answers 409, so nobody breaks the platform's own sign-in by mistake.

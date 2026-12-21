@@ -4,34 +4,33 @@ Main application shell connecting all of the apps for the GCoM Digital Service.
 
 The shell is what makes the apps one product: one sign-in, one home that lists every app by step of the journey, one apps menu, and an App Registry that OEF admins add apps to. Each app stays its own project: its own repository, stack, database and deploy. How apps plug in, and why: [ADR 0001](docs/adr/0001-how-apps-plug-into-the-shell.md) (Proposed).
 
-> **Branch `pablo/app-shell-v0`** is a proposal for review. It keeps Milan's `ui/` and `api/` layout and adds folders next to them.
-
 ## What's here
 
 ```
-ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Apps admin page, View as someone, For app teams
-api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as"
+ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Manage apps, View as someone, For app teams, Your apps
+api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as", developers' apps and their review
 packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar
 schemas/app-manifest/v0/  ds-app.json, the manifest every app serves (JSON Schema)
 examples/app-template/    the app a squad copies
 examples/dummy-app/       Dummy app: example data, Ready to Report, data to the warehouse (registered, port 3101)
 examples/dummy-app-2/     Dummy app 2: from the template, not registered, for the live install (port 3102)
+examples/partner-app/     Tree planting tracker: a developer's own app, in testing (port 3103)
 services/records/         LOCAL STAND-IN for core-records: loads the local data warehouse, serves its marts (port 3200)
 docker-compose.yml        Postgres per app and for the warehouse, and the identity service from core-identity-service develop
-scripts/dev.sh            one command for all of it
-e2e/                      Playwright: the demo script step by step, a smoke test, screenshots
+scripts/                  dev.sh (one command for all of it), new-app.mjs, docker-build.sh
+e2e/                      Playwright: the demo script step by step, developers' own apps, a smoke test, screenshots
 docs/                     ADRs, demo script, proposals for the identity service
 ```
 
 ## Run the demo
 
-You need Docker (with Compose v2), Node 22 or later, and `git`. Then:
+You need Docker (with Compose v2), Node 22 or later (with nvm installed, `dev.sh` switches to Node 22 itself), and `git`. Then:
 
 ```bash
 ./scripts/dev.sh
 ```
 
-The first run takes a few minutes: it builds the identity service from `core-identity-service` (develop) and installs everything. Later runs take under a minute. When it's ready it prints the addresses and two local test users (an OEF admin and a city user) with their passwords. Ctrl-C stops the apps; `./scripts/dev.sh stop` stops the containers.
+The first run takes a few minutes: it builds the identity service from `core-identity-service` (develop) and installs everything. Later runs take under a minute. When it's ready it prints the addresses and three local test users (an OEF admin, a city user and a developer) with their passwords. Ctrl-C stops the apps; `./scripts/dev.sh stop` stops the containers.
 
 | | |
 | --- | --- |
@@ -40,13 +39,14 @@ The first run takes a few minutes: it builds the identity service from `core-ide
 | Identity service | http://localhost:4000 |
 | Dummy app | http://localhost:3101 |
 | Dummy app 2 (register it live) | http://localhost:3102 |
+| Partner app (a developer's own app) | http://localhost:3103 |
 | Records service (data warehouse) | http://localhost:3200 |
 
-What it does, in order: makes `.env` with local secrets (the first run; later runs only add keys a newer version needs; never committed), starts the databases and the identity service in Docker, registers the three OAuth clients and the two test users in it, installs dependencies, builds the App SDK, writes each app's env file, migrates and seeds the App Registry, then runs the shell, the two apps and the records service on your machine. Logs go to `.dev/logs/`.
+What it does, in order: makes `.env` with local secrets (the first run; later runs only add keys a newer version needs; never committed), starts the databases and the identity service in Docker, registers the four OAuth clients and the three test users in it, installs dependencies, builds the App SDK, writes each app's env file, migrates and seeds the App Registry, runs the shell UI and API, the three example apps and the records service on your machine, then loads the demo data. Logs go to `.dev/logs/`.
 
 The App Registry starts with the nine Prototype Lab apps, all **in design** (none is built yet), and the **Dummy app**, live, under **Other**: an example app with example data from the Prototype Lab (Riverton is a simulated city).
 
-Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address, puts the seeded apps back as they were, ends any "view as", and puts back the test users' demo data (the city user's two Ready to Report inventories in the Dummy app, loaded into the warehouse; nothing for the admin). The walkthrough, as the OEF admin from start to finish, is in [docs/demo-script.md](docs/demo-script.md).
+Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address, puts the seeded apps back as they were, ends any "view as", and puts back the test users' demo data: the city user's two Ready to Report inventories in the Dummy app, loaded into the warehouse; nothing for the admin; the developer's example partner app in testing, with nothing asked or approved. The walkthrough, as the OEF admin from start to finish, is in [docs/demo-script.md](docs/demo-script.md).
 
 **The data warehouse slice.** When an inventory is made Ready to Report in the Dummy app, the app writes a snapshot of the values its contract lists (`examples/dummy-app/contracts/dummy-to-warehouse.yaml`). The records service reads it through the app's API, loads it into the warehouse's raw, staging and marts (`warehouse-db`, port 5438), and the home shows it under **From the data warehouse**, read back with row-level security. All local: a stand-in for core-records and the warehouse. Why: [ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md).
 
@@ -58,7 +58,7 @@ Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address,
 
 The apps menu in the top bar uses GDS's `Drawer`. It is on `gds-ds` main (merged 11 December 2026) but in no published release yet: the latest on GitHub Packages, 0.1.2 (18 November), has no `Drawer`. So `dev.sh` builds GDS from the public `gds-ds` repository at the commit in `scripts/lib/gds-ref` (`2d119d7`, main on 20 December), once, into `.cache/gds/`, and installs that. `package.json` files still name the published packages and are restored after each install, so git stays clean. You don't need a GitHub token for this.
 
-To build another GDS commit: `GDS_REF=<branch, tag or commit> ./scripts/dev.sh`. Once a GDS release with `Drawer` is published, raise the GDS version in `package.json` and install from GitHub Packages with `DS_GDS_FROM_REGISTRY=1 ./scripts/dev.sh` (needs `gh auth refresh -h github.com -s read:packages`); then lockfiles can pin it.
+To build another GDS version: `GDS_REF=<branch, tag or full commit> ./scripts/dev.sh`. A branch or tag is built once and kept under its name in `.cache/gds/`; delete that folder to build it again. Once a GDS release with `Drawer` is published, raise the GDS version in `package.json` and install from GitHub Packages with `DS_GDS_FROM_REGISTRY=1 ./scripts/dev.sh` (needs `gh auth refresh -h github.com -s read:packages`); then lockfiles can pin it.
 
 ### The sign-in pages proposal
 
@@ -80,10 +80,10 @@ The same branch has OpenEarth Identity's admin pages for apps: http://localhost:
 
 With the same branch, a developer registers their app themselves, at http://localhost:3000/developers/apps (**Your apps**, linked from `/developers`), signed in with their OpenEarth account:
 
-1. **Register**: the app's name and address. They get its client ID and secret at once, shown once. The app is **in testing**: only they can sign in to it; anyone else is sent back with "This app is in testing".
+1. **Register**: the app's name and address. They get its client ID and secret at once, shown once. The app is **in testing**: only they can sign in to it. The identity service sends anyone else back to the app without signing them in.
 2. **Ask to put it on the home**: its address and step of the journey, and the first time, who is behind it and what it does for cities. The shell reads the app's manifest, which must name the developer's own client ID.
 3. **The Tech Team reviews** it at the top of **Manage apps**: **Approve** (with the step) puts the app on the home, lets everyone sign in to it, and approves the developer; **Decline** sends a reason the developer sees.
-4. **An approved developer's** next apps go on the home as soon as they publish them. The Tech Team sees them under **Put on the home by developers** and can **Take down** one: it leaves the home and goes back to testing, and comes back to them to be published again.
+4. **An approved developer's** next apps go on the home as soon as they publish them. The Tech Team sees them under **Put on the home by developers** and can **Take down** one, with a reason the developer sees: it leaves the home and goes back to testing. To put it back, the developer asks again and the Tech Team reviews it.
 
 Every call to the identity service carries the person's own token from the shell (`IDENTITY_DEVELOPER_PORTALS: ds-shell` in `docker-compose.yml`), so the shell holds no key for it. The shell keeps the requests (`publish_request`); the identity service keeps each app's developer, its test mode and who is approved. Locally, the example partner app (`examples/partner-app`, http://localhost:3103) belongs to the demo developer, in testing; `dev.sh` prints their email and password, and `reset-demo` puts everything back.
 
@@ -101,7 +101,7 @@ It builds `ds-shell-ui:local` and `ds-shell-api:local` with `ui/Dockerfile` and 
 DS_DEV_FAKE_LOGIN=true ./scripts/dev.sh
 ```
 
-DEV ONLY: no identity service; "Sign in" signs in a fixed test user (`dev.user@example.org`, an admin) in the shell and every app. The shell API accepts that user only while the same flag is on, and refuses to start with it in production. The other way round is to point everything at a shared identity service (for example identity.openearth.dev) by setting `DS_OIDC_ISSUER`; its clients would have to be registered there first.
+DEV ONLY: no identity service; "Sign in" signs in a fixed test user (`dev.user@example.org`, an admin) in the shell and every app. The shell API accepts that user only while the same flag is on, and refuses to start with it in production. Without the identity service there is no "view as" demo data and no developers' own apps.
 
 ## Plug in a new app
 
@@ -117,7 +117,7 @@ What a squad does to add an app to Digital Service. The reasons are in the [ADR]
 
    Stages: Plan, Implement, Monitor, Report, Across the journey, Other. The stage is the app's proposal; the OEF admin chooses when registering it. Use the id from `ds-data-architecture` when the app has one (`ghgi`, `crva`, `cap`, `report`). A team with its own repository copies `examples/app-template` there instead.
 
-2. **Register its OAuth client** in the identity service: first-party, confidential, redirect URIs `http://localhost:3104/auth/callback` and `http://localhost:3104/`. Locally, add it to `scripts/identity/clients.local.json` and its secret to `.env` as `MY_APP_CLIENT_SECRET`, then run `docker compose up identity-seed`. In a shared environment, ask Cephas; the secret travels through 1Password.
+2. **Register its OAuth client** in the identity service: first-party, confidential, redirect URIs `http://localhost:3104/auth/callback` and `http://localhost:3104/`. Locally, add it to `scripts/identity/clients.local.json` and its secret to `.env` as `MY_APP_CLIENT_SECRET` (16 characters or more), then run `docker compose up identity-seed`. In a shared environment, ask Cephas; the secret travels through 1Password.
 
 3. **Give it a database.** Locally, copy a `*-db` service in `docker-compose.yml`. The app owns it; no other app reads it.
 
@@ -135,11 +135,13 @@ What a squad does to add an app to Digital Service. The reasons are in the [ADR]
 
 From then on the app is the squad's: change its manifest and version, and an admin can move it to another step, mark it live or in design, or remove it, on the same page.
 
+A developer outside the Tech Team does steps 2 and 6 themselves, on **Your apps**: see [Developers register their own apps](#developers-register-their-own-apps).
+
 To hand data to the data warehouse as well, copy what the Dummy app does: a contract, a snapshot table written when data is final, `/api/records/snapshots`, and `recordsPath` in the manifest ([ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md)). The rules every app follows are also on the shell's **For app teams** page (`/developers`).
 
 ## Quick start, piece by piece
 
-`./scripts/dev.sh` does all of this. To run one part on its own:
+`./scripts/dev.sh` does all of this. To run one part on its own, first make the root `.env` that `docker-compose.yml` reads, if `dev.sh` hasn't already: `scripts/lib/ensure-env.sh`.
 
 ### API
 
@@ -152,7 +154,7 @@ npm run db:migrate && npm run db:seed
 npm run dev
 ```
 
-Endpoints: `GET /apps` and `GET /apps/:id` (public), `GET /me`, and for OEF admins `POST /apps` (`{ "manifestUrl": …, "stage"?: … }`), `PATCH /apps/:id` (`{ "status"?: "live" | "in-design", "stage"?: … }`), `DELETE /apps/:id`. Admins are the emails in `SHELL_ADMIN_EMAILS` until the `oef-admin` role exists (CC-1428).
+Endpoints: `GET /health`, `GET /apps` and `GET /apps/:id` (public); `GET /me`; for OEF admins `POST /apps` (`{ "manifestUrl": …, "stage"?: … }`), `PATCH /apps/:id` (`{ "status"?: "live" | "in-design", "stage"?: … }`), `DELETE /apps/:id`, `GET /people`, and `POST` and `DELETE /me/view-as`; for developers `/developer/apps…`, and for the Tech Team's review `/developer/requests…`. Admins are the emails in `SHELL_ADMIN_EMAILS` until the `oef-admin` role exists (CC-1428).
 
 ### UI
 
@@ -172,10 +174,15 @@ cd api && npm test              # manifest validation and fetching (unit)
 cd api && npm run test:e2e      # the registry API end to end, on a test database (needs shell-db running)
 cd packages/app-sdk && npm test # SDK: redirects, cookies, config, the manifest, the theme script
 cd services/records && npm test # the warehouse's contract mapping and keys
-cd e2e && npm install && npm test   # Playwright, on the running demo: the demo script step by step, and a smoke test
+cd e2e && npm install && npm test   # Playwright, on the running demo (below)
 ```
 
-The tests drive the Google Chrome installed on your machine (`PW_CHANNEL=chromium` after `npx playwright install chromium` otherwise). `demo-script.spec.ts` follows [docs/demo-script.md](docs/demo-script.md) as the OEF admin; run `./scripts/dev.sh reset-demo` before and after it. `smoke.spec.ts` signs in as the city user. `SCREENSHOTS=1 npx playwright test screenshots` retakes `docs/screenshots/`; run `./scripts/dev.sh reset-demo` after it.
+The Playwright tests drive the Google Chrome installed on your machine (`PW_CHANNEL=chromium` after `npx playwright install chromium` otherwise). Run `./scripts/dev.sh reset-demo` before and after them.
+
+- `demo-script.spec.ts` follows [docs/demo-script.md](docs/demo-script.md) as the OEF admin.
+- `self-service.spec.ts` follows [Developers register their own apps](#developers-register-their-own-apps). It needs the identity service from the branch `pablo/ds-sign-in` (above). With `develop`, run the others only: `npx playwright test demo-script smoke`.
+- `smoke.spec.ts` signs in as the city user.
+- `SCREENSHOTS=1 npx playwright test screenshots` retakes `docs/screenshots/`.
 
 ## Licence
 

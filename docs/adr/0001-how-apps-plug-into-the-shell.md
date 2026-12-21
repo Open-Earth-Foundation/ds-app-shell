@@ -66,10 +66,10 @@ We revisit embedding when three things are true: the name and domain are settled
 1. **A manifest.** Serve `ds-app.json` at `/.well-known/ds-app.json` (JSON Schema: `schemas/app-manifest/v0/`): id, name, tagline, journey stage, workstream, owner squad, status, version, entry address, launch mode, OAuth client id, the permission it will require (`view-app`, not enforced yet), icon, health check address, front-channel logout address.
 2. **An OAuth client.** One per app, confidential, first-party, registered in the identity service with redirect URIs `<app>/auth/callback` and `<app>/` (where sign-out lands). The secret travels through 1Password, never Slack or email.
 3. **The App SDK** (`packages/app-sdk`, a seed for CC-1186): sign in, silent sign-in, token refresh, sign-out through the shell, and `/auth/frontchannel-logout`.
-4. **The DS top bar** (`DsTopBar` from the SDK, on GDS): the lockup ("Inventory, part of Digital Service") that goes home, the person's avatar with "Sign out", and the apps menu.
+4. **The DS top bar** (`DsTopBar` from the SDK, on GDS): the lockup ("Inventory, part of Digital Service") that goes to the app's start page, the person's avatar with "Sign out", and the apps menu with "Back to your home".
 5. **A health check** at the address in the manifest.
-6. **Its own database.** No app reads another's. Data reaches the warehouse later through APIs (CC-1427). Roles and permissions come later (CC-1428): today every signed-in person can open every live app.
-7. **Ask an OEF admin** to register the app's address on the shell's Apps page. The shell reads the manifest, checks it against the schema and shows the app on everyone's home.
+6. **Its own database.** No app reads another's. Data reaches the warehouse through the app's own API ([ADR 0002](0002-data-from-apps-to-the-warehouse.md), CC-1427). Roles and permissions aren't built yet (CC-1428): today every signed-in person can open every live app.
+7. **Ask an OEF admin** to register the app's address on the shell's Apps page. The shell reads the manifest, checks it against the schema and shows the app on everyone's home. With the identity service's branch `pablo/ds-sign-in`, a developer can instead register the client and ask to put the app on the home themselves, and the Tech Team reviews it (README, "Developers register their own apps").
 
 `examples/app-template` does 1 and 3 to 6 already; `node scripts/new-app.mjs` copies it. The template is Next.js because most squads already use it and the SDK's first adapter is for it; the SDK's core has no framework code, so another stack needs only a small adapter.
 
@@ -84,7 +84,7 @@ sequenceDiagram
     participant S as Shell UI :3000
     participant A as Shell API :3001
     participant I as Identity service :4000
-    participant G as Inventory app :3101
+    participant G as Dummy app :3101
 
     P->>S: Open Digital Service, choose "Sign in"
     S->>P: Redirect to /oauth/authorize (client ds-shell, PKCE S256, state, nonce)
@@ -102,14 +102,14 @@ sequenceDiagram
     A-->>S: Apps by journey, "is an OEF admin"
     S-->>P: Home: All of Digital Service
 
-    P->>G: Open Inventory (a link)
-    G->>P: No session here: redirect to /oauth/authorize (client ghgi-demo, prompt=none)
+    P->>G: Open the Dummy app (a link)
+    G->>P: No session here: redirect to /oauth/authorize (client dummy-app, prompt=none)
     P->>I: Authorize, silently
     I->>P: Identity session found: redirect with code, no page shown
     P->>G: /auth/callback?code
     G->>I: Exchange code (client secret)
-    I-->>G: Tokens for Inventory
-    G-->>P: Inventory, signed in, with the DS top bar
+    I-->>G: Tokens for the Dummy app
+    G-->>P: The Dummy app, signed in, with the DS top bar
 ```
 
 Signing out from any app goes to the shell's `/auth/logout`. It loads each registered app's front-channel logout address in a hidden frame (each app clears its own cookie), then sends the browser to the identity service's end-session, which ends the identity session and returns to the landing page.
@@ -136,7 +136,7 @@ flowchart LR
         next["Next app…"]
     end
 
-    warehouse["Warehouse APIs<br/>later: CC-1427"]
+    warehouse["Data warehouse<br/>ADR 0002, CC-1427"]
 
     person -->|"signs in, browses"| shellui
     person -->|"opens, works in"| ghgi
@@ -146,8 +146,8 @@ flowchart LR
     shellapi --> registrydb
     shellapi -->|"JWKS, userinfo"| identity
     shellapi -->|"reads /.well-known/ds-app.json<br/>when an admin registers an app"| ghgi
-    ghgi -->|"OIDC client ghgi-demo"| identity
-    crva -->|"OIDC client crva-demo"| identity
+    ghgi -->|"its own OIDC client"| identity
+    crva -->|"its own OIDC client"| identity
     ghgi -->|"GET /apps for the apps menu"| shellapi
     ghgi --> ghgidb
     crva --> crvadb
@@ -159,7 +159,7 @@ flowchart LR
 ## Security notes
 
 - **Tokens stay on servers.** Each app, the shell included, is a backend-for-frontend: the browser holds one encrypted (JWE, A256GCM), HttpOnly, SameSite=Lax cookie per app, Secure under https. JavaScript in the page never sees a token.
-- **Cookies are per app.** Browsers ignore ports, so on localhost every app shares one cookie jar: each app prefixes its cookie names (`ghgi_demo_session`). On real domains each app's own host keeps them apart.
+- **Cookies are per app.** Browsers ignore ports, so on localhost every app shares one cookie jar: each app prefixes its cookie names (`dummy_app_session`). On real domains each app's own host keeps them apart.
 - **Silent sign-in is a top-level redirect**, so it doesn't depend on third-party cookies. State, nonce and PKCE are checked on every callback; `returnTo` only accepts paths on the same app.
 - **Content Security Policy.** Link-out lets each app keep a strict CSP and `frame-ancestors 'none'`. The one exception is `/auth/frontchannel-logout`, which the shell loads in a hidden frame; it sets cookies only and needs `frame-ancestors` to allow the shell.
 - **Registering an app is a server-side fetch**, so it is guarded: only OEF admins (an email allowlist until `oef-admin`, CC-1428), only addresses on an allowlist of origins, no redirects, no credentials in the address, a 5-second timeout and a 64 KB limit. The manifest must pass the schema (unknown fields refused, `x-` extensions allowed).
