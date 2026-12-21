@@ -64,7 +64,7 @@ jobs:
         with:
           platforms: linux/amd64
           context: ./api
-          target: release
+          # target: release
           push: true
           tags: |
             ghcr.io/open-earth-foundation/ds-app-shell-api:${{ github.sha }}
