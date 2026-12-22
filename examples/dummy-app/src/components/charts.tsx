@@ -5,7 +5,7 @@
 // render safely on the server (a placeholder and the data table) and draw in
 // the browser.
 import { seriesColor } from '@open-earth-foundation/gds-charts';
-import { ChartDataTable, LineChart, StackedBarChart, useColorScheme } from '@open-earth-foundation/gds-charts/react';
+import { ChartDataTable, LineChart, StackedBarChart } from '@open-earth-foundation/gds-charts/react';
 import { Card, SegmentedControl } from '@open-earth-foundation/gds-react';
 import type { SeriesOptionsType } from 'highcharts';
 import Link from 'next/link';
@@ -34,7 +34,6 @@ export interface ChartInventory {
 /** Emissions by sector for each of the person's inventories, as a stacked bar or a table. */
 export function SectorChartCard({ inventories }: { inventories: ChartInventory[] }) {
   const { preferences, unit, scale, format } = useUnit();
-  const mode = useColorScheme();
   const [view, setView] = useState<'chart' | 'table'>('chart');
 
   const years = inventories.map((inventory) => inventory.year).sort((a, b) => a - b);
@@ -52,7 +51,7 @@ export function SectorChartCard({ inventories }: { inventories: ChartInventory[]
     type: 'column',
     name: sector.label,
     data: [...series[i].data],
-    color: seriesColor(SECTORS.findIndex((s) => s.code === sector.code) + 1, mode),
+    color: seriesColor(SECTORS.findIndex((s) => s.code === sector.code) + 1),
   }));
   const span = years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0]);
   const title = `Emissions by sector, ${span}`;

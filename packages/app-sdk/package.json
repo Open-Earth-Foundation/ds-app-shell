@@ -1,6 +1,6 @@
 {
   "name": "@open-earth-foundation/ds-app-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Seed of the Digital Service App SDK: Sign in with DS (OIDC + PKCE, silent SSO, refresh, logout), the app manifest, and the DS top bar (CC-1186).",
   "private": true,
   "type": "module",
@@ -33,7 +33,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@open-earth-foundation/gds-react": "^0.1.2",
+    "@open-earth-foundation/gds-react": "^1.0.0",
     "next": ">=16",
     "react": "^19"
   },
@@ -47,8 +47,8 @@
     "openid-client": "^6.9.1"
   },
   "devDependencies": {
-    "@open-earth-foundation/gds-react": "^0.1.2",
-    "@open-earth-foundation/gds-tokens": "^0.1.2",
+    "@open-earth-foundation/gds-react": "^1.0.0",
+    "@open-earth-foundation/gds-tokens": "^1.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "next": "16.5.3",

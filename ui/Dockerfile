@@ -8,49 +8,24 @@ ARG NODE_VERSION=24.13.0-slim
 # ============================================
 # Inputs from outside ui/
 # ============================================
-# The UI uses two things that live outside ui/. They come in as named build
-# contexts, and scripts/docker-build.sh passes both (run it from the repo root):
+# The UI uses the App SDK, which lives outside ui/ (package.json:
+# "file:../packages/app-sdk"). It comes in as a named build context, and
+# scripts/docker-build.sh passes it (run it from the repo root):
 #
 #   docker buildx build --load \
 #     --build-context app-sdk=packages/app-sdk \
-#     --build-context gds=.cache/gds/$(cat scripts/lib/gds-ref) \
+#     --secret id=github_token,env=GITHUB_TOKEN \
 #     -t ds-shell-ui ui
 #
-# - app-sdk: the App SDK (package.json: "file:../packages/app-sdk").
-# - gds: GDS built from gds-ds at the commit in scripts/lib/gds-ref, as
-#   tarballs (scripts/gds-from-source.sh makes them). The UI and the App SDK use
-#   GDS's Drawer, and no published GDS release has it yet. Once one does, drop
-#   this context and the GDS steps below and let npm ci install GDS from GitHub
-#   Packages, with the token as a BuildKit secret (never an ARG or ENV).
+# GDS comes from GitHub Packages, private to the OEF organisation, so npm needs
+# a token with read:packages. It comes in as a BuildKit secret, mounted only
+# for the npm steps: never an ARG or ENV, so it stays out of the image and its
+# history.
 #
-# A named context replaces the stage of the same name, so the two stages below
-# only run, and stop the build, when a context is missing.
+# A named context replaces the stage of the same name, so the stage below only
+# runs, and stops the build, when the context is missing.
 FROM node:${NODE_VERSION} AS app-sdk
 RUN echo "Missing --build-context app-sdk=packages/app-sdk. See scripts/docker-build.sh." && exit 1
-
-FROM node:${NODE_VERSION} AS gds
-RUN echo "Missing --build-context gds=.cache/gds/<commit>. See scripts/docker-build.sh." && exit 1
-
-# Points a package.json's GDS dependencies at the tarballs in /gds, with an
-# override so GDS's own dependency on gds-tokens uses the tarball too. The same
-# swap scripts/lib/install-deps.mjs makes for scripts/dev.sh.
-FROM scratch AS gds-swap
-COPY <<'EOF' /use-gds-tarballs.cjs
-const fs = require('node:fs');
-const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-const tarballs = fs.readdirSync('/gds').filter((file) => file.endsWith('.tgz'));
-if (tarballs.length === 0) throw new Error('No GDS tarballs in /gds: check --build-context gds=...');
-pkg.overrides ??= {};
-for (const file of tarballs) {
-  const name = file.replace(/^open-earth-foundation-(.+)-\d+\.\d+\.\d+.*\.tgz$/, '@open-earth-foundation/$1');
-  const spec = `file:/gds/${file}`;
-  pkg.overrides[name] = spec;
-  for (const field of ['dependencies', 'devDependencies']) {
-    if (pkg[field]?.[name]) pkg[field][name] = spec;
-  }
-}
-fs.writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
-EOF
 
 # ============================================
 # Stage 0: Build the App SDK (its dist/ is not in git)
@@ -60,14 +35,12 @@ FROM node:${NODE_VERSION} AS app-sdk-build
 
 WORKDIR /packages/app-sdk
 
-COPY --from=gds / /gds/
-COPY --from=gds-swap /use-gds-tarballs.cjs /usr/local/lib/
-COPY --from=app-sdk package.json .npmrc tsconfig.json tsconfig.build.json ./
+COPY --from=app-sdk package.json package-lock.json .npmrc tsconfig.json tsconfig.build.json ./
 COPY --from=app-sdk src ./src
 
 RUN --mount=type=cache,target=/root/.npm \
-  node /usr/local/lib/use-gds-tarballs.cjs \
-  && npm install --no-audit --no-fund \
+  --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=true \
+  npm ci --no-audit --no-fund \
   && npm run build
 
 # ============================================
@@ -82,22 +55,18 @@ WORKDIR /app
 # Copy package-related files first to leverage Docker's caching mechanism
 COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
 
-# The App SDK at ../packages/app-sdk, as npm packs it (package.json "files"),
-# and the GDS tarballs.
+# The App SDK at ../packages/app-sdk, as npm packs it (package.json "files").
 COPY --from=app-sdk package.json README.md /packages/app-sdk/
 COPY --from=app-sdk styles /packages/app-sdk/styles
 COPY --from=app-sdk-build /packages/app-sdk/dist /packages/app-sdk/dist
-COPY --from=gds / /gds/
-COPY --from=gds-swap /use-gds-tarballs.cjs /usr/local/lib/
 
-# Install project dependencies from the lockfile. GDS comes from the tarballs,
-# so npm install (not npm ci) changes only the GDS entries; every other package
-# stays at the version in package-lock.json. No registry token is needed.
+# Install project dependencies from the lockfile.
 RUN --mount=type=cache,target=/root/.npm \
   --mount=type=cache,target=/usr/local/share/.cache/yarn \
   --mount=type=cache,target=/root/.local/share/pnpm/store \
+  --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=true \
   if [ -f package-lock.json ]; then \
-  node /usr/local/lib/use-gds-tarballs.cjs && npm install --no-audit --no-fund; \
+  npm ci --no-audit --no-fund; \
   elif [ -f yarn.lock ]; then \
   corepack enable yarn && yarn install --frozen-lockfile --production=false; \
   elif [ -f pnpm-lock.yaml ]; then \

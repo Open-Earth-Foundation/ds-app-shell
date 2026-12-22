@@ -83,11 +83,11 @@ for port in 3000 3001 3101 3102 3103 3200; do
   fi
 done
 
-# Only DS_GDS_FROM_REGISTRY=1 reads GitHub Packages (needs read:packages). Only then, use
-# the gh token if none is set, so the token doesn't reach every process started below.
-if [ -n "${DS_GDS_FROM_REGISTRY:-}" ] && [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
-  GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
-  export GITHUB_TOKEN
+# GDS comes from GitHub Packages, private to the OEF organisation (read:packages). The
+# token goes to the installs only (install_deps), not to the processes started below.
+NPM_TOKEN="${GITHUB_TOKEN:-}"
+if [ -z "$NPM_TOKEN" ] && command -v gh >/dev/null 2>&1; then
+  NPM_TOKEN="$(gh auth token 2>/dev/null || true)"
 fi
 
 # ---- 1. Local secrets (.env, once)
@@ -111,14 +111,13 @@ docker compose up "${UP_FLAGS[@]}" "${SERVICES[@]}" >"$LOGS/compose.log" 2>&1 &
 COMPOSE_PID=$!
 
 # ---- 3. Dependencies: the SDK first (the others copy it), then the rest in parallel
-GDS_PIN="${GDS_REF:-$(tr -d '[:space:]' <scripts/lib/gds-ref)}"
 stamp() {
   local files=("$1/package.json")
   [ -f "$1/package-lock.json" ] && files+=("$1/package-lock.json")
-  { cat "${files[@]}"; echo "gds:$GDS_PIN registry:${DS_GDS_FROM_REGISTRY:-}"; } | shasum | cut -c1-40
+  cat "${files[@]}" | shasum | cut -c1-40
 }
-# Installs a project's dependencies unless its package files, the GDS pin and the
-# registry choice are the same as at its last install.
+# Installs a project's dependencies unless its package files are the same as at
+# its last install.
 install_deps() {
   local dir="$1"
   local mark="$dir/node_modules/.ds-dev-stamp"
@@ -127,16 +126,14 @@ install_deps() {
   if [ -f "$mark" ] && [ "$(cat "$mark")" = "$(stamp "$dir")" ]; then
     return 0
   fi
-  node "$ROOT/scripts/lib/install-deps.mjs" "$dir" >"$log" 2>&1 || { cat "$log"; return 1; }
+  if [ -z "$NPM_TOKEN" ] && grep -q '"@open-earth-foundation/gds-' "$dir/package.json"; then
+    echo "$dir uses GDS, which is on GitHub Packages: sign in with gh auth login, then" \
+      "gh auth refresh -h github.com -s read:packages (or set GITHUB_TOKEN)." >&2
+    return 1
+  fi
+  GITHUB_TOKEN="$NPM_TOKEN" node "$ROOT/scripts/lib/install-deps.mjs" "$dir" >"$log" 2>&1 || { cat "$log"; return 1; }
   stamp "$dir" >"$mark"
 }
-# GDS is built from gds-ds at a pinned commit (see scripts/gds-from-source.sh):
-# once, before the parallel installs, so they don't race to build it.
-if [ -z "${DS_GDS_FROM_REGISTRY:-}" ] && ! ls ".cache/gds/$GDS_PIN/"*gds-charts*.tgz >/dev/null 2>&1; then
-  say "Building GDS from gds-ds ${GDS_PIN:0:7} (first run only, logs in .dev/logs)"
-  GDS_REF="$GDS_PIN" scripts/gds-from-source.sh >"$LOGS/gds-from-source.log" 2>&1 ||
-    { cat "$LOGS/gds-from-source.log"; die "Building GDS from source failed."; }
-fi
 say "Installing dependencies (logs in .dev/logs)"
 install_deps packages/app-sdk || die "Installing packages/app-sdk failed."
 (cd packages/app-sdk && npm run build --silent) || die "Building the App SDK failed."
