@@ -193,4 +193,7 @@ The Playwright tests drive the Google Chrome installed on your machine (`PW_CHAN
 
 ## Licence
 
-This repository is private and won't be open source (Pablo, 20 December 2026). It has no licence file, and this branch doesn't add one. One question is open: the App SDK and the manifest schema are what other teams' apps build on, and those apps may be open source. See the ADR's open questions.
+This repository won't be open source (Pablo, 20 December 2026). It has no licence file, and this branch doesn't add one. Two questions are open:
+
+- The repository is public on GitHub. Should it stay public, given that it won't be open source?
+- The App SDK and the manifest schema are what other teams' apps build on, and those apps may be open source. See the ADR's open questions. On 22 December the team leaned towards open source, or at least a free package, for the identity service and the libraries; Joaquin is checking the legal side.
