@@ -6,7 +6,7 @@
 // component can't reach into a client module's objects.
 import { Table } from '@open-earth-foundation/gds-react';
 
-export { Alert, Badge, Button, Card, Footer, KeyFigure, TextField } from '@open-earth-foundation/gds-react';
+export { Alert, Badge, Banner, Button, Card, Footer, KeyFigure, Tag, TextField } from '@open-earth-foundation/gds-react';
 
 export const TableRoot = Table.Root;
 export const TableHead = Table.Head;

@@ -283,3 +283,131 @@ export function takeDownRequest(token: string, id: string, reason: string): Prom
     body: JSON.stringify(reason ? { reason } : {}),
   });
 }
+
+// ---- Teams and roles (/team/*): the MVP proposal for roles, permissions and stages.
+
+export type CityRole = 'city-manager' | 'city-user';
+export type OrganisationRole = 'support-group-manager' | 'organisation-admin';
+export type Role = CityRole | OrganisationRole;
+/** The Plan apps a City User is given. Report is always visible to the city's team. */
+export type PlanApp = 'ghgi' | 'crva' | 'cap';
+export const PLAN_APPS: PlanApp[] = ['ghgi', 'crva', 'cap'];
+
+export interface PersonRef {
+  sub: string | null;
+  name: string | null;
+  email: string | null;
+}
+
+export interface NetworkRef {
+  id: string;
+  name: string;
+}
+
+export interface TeamOverview {
+  you: {
+    sub: string;
+    name: string | null;
+    email: string | null;
+    oefAdmin: boolean;
+    roles: { role: Role; scope: { kind: 'city' | 'organisation'; id: string; name: string }; applications: PlanApp[] }[];
+  };
+  cities: { id: string; name: string; country: string; networks: NetworkRef[]; members: number; invited: number }[];
+  organisations: { id: string; name: string; kind: string; members: number }[];
+}
+
+export interface TeamMember {
+  assignmentId: string;
+  person: PersonRef & { lastSeenAt: string | null };
+  role: Role;
+  applications: PlanApp[];
+  since: string;
+  addedBy: PersonRef | null;
+  you: boolean;
+}
+
+export interface TeamInvitation {
+  id: string;
+  email: string;
+  role: Role;
+  applications: PlanApp[];
+  invitedAt: string;
+  invitedBy: PersonRef | null;
+}
+
+export interface TeamChange {
+  id: string;
+  at: string;
+  actor: PersonRef | null;
+  subject: PersonRef;
+  action: string;
+  detail: Record<string, unknown>;
+}
+
+export interface Supporter {
+  person: PersonRef;
+  role: OrganisationRole;
+  organisation: NetworkRef;
+}
+
+export interface CityTeam {
+  city: { id: string; name: string; country: string; networks: NetworkRef[] };
+  standings: ('oef-admin' | 'organisation-admin' | 'support-group-manager' | 'city-manager' | 'city-user')[];
+  can: { invite: CityRole[]; changeRole: boolean; setApps: boolean; remove: boolean; manageStageViewers: boolean };
+  members: TeamMember[];
+  invitations: TeamInvitation[];
+  stageViewers: { person: PersonRef; organisation: NetworkRef | null; addedAt: string; addedBy: PersonRef | null }[];
+  stageViewerCandidates: Supporter[];
+  supporters: Supporter[];
+  changes: TeamChange[];
+}
+
+export interface OrganisationTeam {
+  organisation: { id: string; name: string; kind: string };
+  standings: ('oef-admin' | 'organisation-admin' | 'support-group-manager')[];
+  can: { invite: OrganisationRole[]; remove: OrganisationRole[]; changeRole: boolean };
+  members: TeamMember[];
+  invitations: TeamInvitation[];
+  cities: { id: string; name: string; country: string }[];
+  changes: TeamChange[];
+}
+
+export function getTeam(token: string): Promise<TeamOverview> {
+  return call<TeamOverview>('/team', { token });
+}
+
+export function getCityTeam(token: string, id: string): Promise<CityTeam> {
+  return call<CityTeam>(`/team/cities/${encodeURIComponent(id)}`, { token });
+}
+
+export function getOrganisationTeam(token: string, id: string): Promise<OrganisationTeam> {
+  return call<OrganisationTeam>(`/team/organisations/${encodeURIComponent(id)}`, { token });
+}
+
+export function inviteToCity(token: string, cityId: string, input: { email: string; role: CityRole; applications: PlanApp[] }): Promise<TeamInvitation> {
+  return call<TeamInvitation>(`/team/cities/${encodeURIComponent(cityId)}/invitations`, { method: 'POST', token, body: JSON.stringify(input) });
+}
+
+export function inviteToOrganisation(token: string, organisationId: string, input: { email: string; role: OrganisationRole }): Promise<TeamInvitation> {
+  return call<TeamInvitation>(`/team/organisations/${encodeURIComponent(organisationId)}/invitations`, { method: 'POST', token, body: JSON.stringify(input) });
+}
+
+export function withdrawInvitation(token: string, id: string): Promise<void> {
+  return call<void>(`/team/invitations/${encodeURIComponent(id)}`, { method: 'DELETE', token });
+}
+
+export function changeAssignment(token: string, id: string, input: { role?: Role; applications?: PlanApp[] }): Promise<TeamMember> {
+  return call<TeamMember>(`/team/assignments/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: JSON.stringify(input) });
+}
+
+export function removeAssignment(token: string, id: string): Promise<void> {
+  return call<void>(`/team/assignments/${encodeURIComponent(id)}`, { method: 'DELETE', token });
+}
+
+export function addStageViewer(token: string, cityId: string, sub: string): Promise<void> {
+  return call<void>(`/team/cities/${encodeURIComponent(cityId)}/stage-viewers`, { method: 'POST', token, body: JSON.stringify({ sub }) });
+}
+
+export function removeStageViewer(token: string, cityId: string, sub: string): Promise<void> {
+  return call<void>(`/team/cities/${encodeURIComponent(cityId)}/stage-viewers/${encodeURIComponent(sub)}`, { method: 'DELETE', token });
+}

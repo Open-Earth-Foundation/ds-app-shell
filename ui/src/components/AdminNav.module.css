@@ -1,0 +1,33 @@
+/* The Tech Team's pages: a row of links on the light pane. */
+.nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--gds-size-control-sm);
+  padding: 0 var(--gds-space-inset-sm);
+  border-radius: var(--gds-radius-full);
+  color: var(--gds-color-interactive-item-fg);
+  font: var(--gds-type-body-s-strong);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: var(--gds-color-interactive-item-bg-hover);
+}
+
+.nav a[aria-current="page"] {
+  background: var(--gds-color-interactive-item-bg-selected);
+}
+
+.nav a:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+}

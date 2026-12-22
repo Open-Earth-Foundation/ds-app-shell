@@ -1,0 +1,403 @@
+/* Teams and roles: the cities and networks on the side, a team on the right.
+   Below 64rem the side list moves above the team; below 48rem (a tablet held
+   upright) the team's header and the facts stack too. */
+
+.back {
+  justify-self: start;
+  font: var(--gds-type-body-s);
+}
+
+.proposal {
+  margin-block: var(--gds-space-gap-sm);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr);
+  gap: var(--gds-space-gap-xl);
+  align-items: start;
+}
+
+.content {
+  display: grid;
+  gap: var(--gds-space-gap-xl);
+  min-width: 0;
+}
+
+/* ---- The side: your roles, the cities and the networks. */
+
+.side {
+  display: grid;
+  gap: var(--gds-space-gap-lg);
+}
+
+.side section {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+}
+
+.you ul,
+.sideList,
+.people,
+.cards,
+.access {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.you {
+  max-width: 40rem;
+}
+
+.you ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gds-space-gap-xs) var(--gds-space-gap-lg);
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-default-base);
+}
+
+.you li,
+.sideList a {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.you b,
+.sideList b {
+  font: var(--gds-type-body-s-strong);
+}
+
+.you span,
+.sideList span {
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
+}
+
+.sideList {
+  display: grid;
+  gap: var(--gds-space-gap-hairline);
+}
+
+.sideList a {
+  padding: var(--gds-space-inset-xs) var(--gds-space-inset-sm);
+  border-radius: var(--gds-radius-control);
+  color: var(--gds-color-content-default-primary);
+  text-decoration: none;
+}
+
+.sideList a:hover {
+  background: var(--gds-color-interactive-item-bg-hover);
+}
+
+.sideList a[aria-current="page"] {
+  background: var(--gds-color-interactive-item-bg-selected);
+}
+
+.sideList a:focus-visible,
+.card:focus-visible,
+.cityLink:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline-offset: var(--gds-focus-ring-offset);
+}
+
+/* ---- The overview's cards. */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--gds-space-gap-md);
+}
+
+.card {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  height: 100%;
+  padding: var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-default-base);
+  color: var(--gds-color-content-default-primary);
+  text-decoration: none;
+}
+
+.card:hover {
+  background: var(--gds-color-interactive-item-bg-hover);
+}
+
+.cardHead {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.cardHead b {
+  font: var(--gds-type-subtitle);
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-xs);
+  font: var(--gds-type-body-s);
+}
+
+.access {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+}
+
+.access li {
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-default-base);
+}
+
+/* ---- A team. */
+
+.city {
+  display: grid;
+  gap: var(--gds-space-gap-xl);
+}
+
+.cityHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-md);
+}
+
+.cityTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gds-space-gap-sm);
+}
+
+.cityTitle h2 {
+  margin: 0;
+  font: var(--gds-type-title);
+}
+
+.invite {
+  display: grid;
+  justify-items: end;
+  gap: var(--gds-space-gap-xs);
+  max-width: 22rem;
+  text-align: end;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-border-default);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-default-base);
+}
+
+.facts div {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  align-content: start;
+}
+
+.facts dt {
+  font: var(--gds-type-label);
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+  font: var(--gds-type-body-s);
+}
+
+.section {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+.section h2,
+.sectionHead h3 {
+  margin: 0;
+  font: var(--gds-type-subtitle);
+}
+
+.sectionHead {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  max-width: 60rem;
+}
+
+.sectionHead p {
+  margin: 0;
+}
+
+.tableScroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.person {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.person b {
+  font: var(--gds-type-body-s-strong);
+}
+
+.added {
+  display: grid;
+  gap: 0.125rem;
+  font: var(--gds-type-body-s);
+}
+
+.added > :first-child {
+  white-space: nowrap;
+}
+
+.added > :last-child:not(:first-child) {
+  color: var(--gds-color-content-default-secondary);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-xs);
+}
+
+.when {
+  white-space: nowrap;
+  font: var(--gds-type-body-s);
+}
+
+.people {
+  display: grid;
+  border-top: 1px solid var(--gds-color-border-default);
+}
+
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gds-space-gap-sm);
+  padding-block: var(--gds-space-inset-sm);
+  border-bottom: 1px solid var(--gds-color-border-default);
+}
+
+.cityLink {
+  display: grid;
+  gap: 0.125rem;
+  color: var(--gds-color-content-default-primary);
+}
+
+.rowActions {
+  display: grid;
+  justify-items: end;
+  gap: var(--gds-space-gap-xs);
+  max-width: 12rem;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.rowButtons {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--gds-space-gap-xs);
+}
+
+.addViewer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gds-space-gap-sm);
+}
+
+.viewerSelect {
+  min-width: 18rem;
+}
+
+.dialogForm {
+  display: grid;
+  gap: var(--gds-space-gap-md);
+}
+
+.appChoice {
+  display: grid;
+  gap: var(--gds-space-gap-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.appChoice legend {
+  margin-bottom: var(--gds-space-gap-xs);
+  font: var(--gds-type-body-s-strong);
+}
+
+.hint {
+  margin: 0;
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
+}
+
+.said {
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
+}
+
+.empty {
+  margin: 0;
+  max-width: 60rem;
+  color: var(--gds-color-content-default-secondary);
+}
+
+@media (max-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 48rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .invite {
+    justify-items: start;
+    text-align: start;
+  }
+
+  .viewerSelect {
+    min-width: 0;
+    flex: 1 1 14rem;
+  }
+
+  /* When someone was added is in the log below: the table keeps who, what and the buttons. */
+  .addedColumn {
+    display: none;
+  }
+
+  .rowButtons {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}

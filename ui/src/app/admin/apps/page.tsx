@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Alert, Badge, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/components/gds";
+import { AdminNav } from "@/components/AdminNav";
 import { ShellFrame, ShellLoading } from "@/components/ShellFrame";
 import { getMe, getReviewQueue, listApps, pageViewer, STAGES } from "@/lib/api";
 import { ds } from "@/lib/ds";
@@ -51,6 +52,7 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
         <h1>Apps</h1>
         <p>The apps of Digital Service, as everyone sees them on their home and in the apps menu.</p>
       </div>
+      {viewer.isAdmin ? <AdminNav current="/admin/apps" /> : null}
       {!viewer.isAdmin ? (
         viewer.actor ? (
           <Alert kind="info" title="You are viewing as someone, which is read only">

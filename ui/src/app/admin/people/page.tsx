@@ -12,6 +12,7 @@ import {
   TableRoot,
   TableRow,
 } from "@/components/gds";
+import { AdminNav } from "@/components/AdminNav";
 import { ShellFrame, ShellLoading } from "@/components/ShellFrame";
 import { getMe, listApps, listPeople, pageViewer, type Person } from "@/lib/api";
 import { ds } from "@/lib/ds";
@@ -54,6 +55,7 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin/people
           minutes. Every view is recorded.
         </p>
       </div>
+      {viewer.isAdmin ? <AdminNav current="/admin/people" /> : null}
       {!viewer.isAdmin ? (
         viewer.actor ? (
           <Alert kind="info" title="You are viewing as someone already">
