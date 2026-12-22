@@ -1,7 +1,8 @@
 /**
  * Seeds the App Registry (npm run db:seed): the nine Prototype Lab apps and
  * the Dummy app. Seeded rows are brought back to the seed, so it is safe to
- * run again; apps an admin registered are left alone.
+ * run again; apps an admin registered are left alone. Then the example teams
+ * and roles (seed-team.ts), once, on a database that has none.
  */
 import { envSchema } from '../config/env.ts';
 import { validateManifest } from '../registry/manifest.ts';
@@ -10,6 +11,7 @@ import { eq, sql } from 'drizzle-orm';
 import { createDatabase } from './drizzle.ts';
 import { apps } from './schema.ts';
 import { seedApps } from './seed-apps.ts';
+import { seedTeam } from './seed-team.ts';
 
 const env = envSchema
   .pick({ DATABASE_URL: true, DUMMY_APP_URL: true })
@@ -60,4 +62,8 @@ const written = await db
   })
   .returning({ id: apps.id });
 console.log(`Registry seed: ${written.length} seeded app(s) written.`);
+// The local City user, as scripts/lib/ensure-env.sh writes it to the root .env.
+console.log(
+  await seedTeam(db, process.env.DEMO_USER_EMAIL ?? 'elena.vidal@example.org'),
+);
 await db.$client.end();
