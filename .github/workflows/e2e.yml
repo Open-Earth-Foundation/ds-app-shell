@@ -1,0 +1,88 @@
+name: E2E
+
+permissions:
+  contents: read
+  packages: read
+
+on:
+  push:
+    branches: [develop]
+    paths-ignore:
+      - "**.md"
+      - docs/**
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - docs/**
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The Playwright tests in e2e/ walk through the demo as people do, so they
+  # run against all of it, as on a laptop: scripts/dev.sh starts the databases
+  # and the identity service in Docker (built from core-identity-service, which
+  # is public) and the shell, its API, the example apps and the records service
+  # on the runner. The tests use the runner's Google Chrome, one at a time
+  # (they share the identity service's sessions).
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Installs GDS from GitHub Packages (packages: read). dev.sh passes it to the installs only.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Developers registering their own apps needs the identity service's branch
+      # pablo/ds-sign-in, not on develop yet (README, "The sign-in pages proposal").
+      IDENTITY_BUILD_CONTEXT: https://github.com/Open-Earth-Foundation/core-identity-service.git#pablo/ds-sign-in
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # dev.sh keeps running; the step waits for its "running" line. Its output
+      # stays on the runner: it lists the test users, made up for this run.
+      - name: Start the demo
+        run: |
+          mkdir -p .dev
+          nohup ./scripts/dev.sh > .dev/dev.out 2>&1 &
+          echo $! > .dev/dev.pid
+          for _ in $(seq 1 1200); do
+            if grep -q "Digital Service is running." .dev/dev.out; then exit 0; fi
+            if ! kill -0 "$(cat .dev/dev.pid)" 2>/dev/null; then
+              grep -v "@example.org" .dev/dev.out | tail -80
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "The demo didn't start in 20 minutes."
+          grep -v "@example.org" .dev/dev.out | tail -80
+          exit 1
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: npm ci --no-audit --no-fund
+
+      - name: Run the tests
+        working-directory: e2e
+        run: npx playwright test --reporter=list,html
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+
+      - name: Upload the demo's logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-logs
+          path: .dev/logs/
+          retention-days: 14

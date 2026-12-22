@@ -9,148 +9,87 @@ on:
     branches: [develop]
     paths:
       - ui/**
+      - packages/app-sdk/**
       - .github/workflows/ui-develop.yml
   pull_request:
     paths:
       - ui/**
+      - packages/app-sdk/**
       - .github/workflows/ui-develop.yml
 
 jobs:
-  # Playwright runs in its own job, in parallel with runTests, on the official
-  # Playwright image. The image already has the browsers and their system
-  # dependencies, so the job skips `npx playwright install --with-deps`, which
-  # sometimes hangs for 30 minutes on hosted runners.
-  # Keep the image tag equal to the @playwright/test version in app/package-lock.json.
-  # Each browser project runs in its own jobs, in parallel. Firefox is slower per test, so it gets two shards.
-  e2eTests:
+  # Lint, typecheck and build the shell UI. The UI uses the App SDK from
+  # packages/app-sdk ("file:../packages/app-sdk", copied in: ui/.npmrc has
+  # install-links), so the SDK is built first: before, `npm ci` in ui/ copied an
+  # SDK with no dist/ and the build couldn't resolve ds-app-sdk/next and /react.
+  # GDS comes from GitHub Packages: every .npmrc reads GITHUB_TOKEN, which can
+  # read the organisation's packages (packages: read).
+  # The Playwright tests run against the whole demo, in e2e.yml.
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: chromium
-            shard: 1/1
-          - project: firefox
-            shard: 1/2
-          - project: firefox
-            shard: 2/2
-    container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
-      # Run as the runner user so files in the checked-out workspace stay writable.
-      options: --user 1001
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: ds_shell
-          POSTGRES_PASSWORD: ds_shell
-          POSTGRES_DB: ds_shell
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    timeout-minutes: 15
     env:
-      NODE_ENV: test
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # Stub identity OP for the login CTA / NextAuth provider (authorize not hit in CI).
-      IDENTITY_ISSUER: "http://localhost:3001"
-      IDENTITY_CLIENT_ID: "e2e-playwright-client"
-      IDENTITY_CLIENT_SECRET: "e2e-playwright-secret"
-      NEXT_PUBLIC_IDENTITY_ISSUER: "http://localhost:3001"
-      NEXT_PUBLIC_IDENTITY_CLIENT_ID: "e2e-playwright-client"
-      # Inside a container job the database is reached by its service name.
-      # Process env wins over the DATABASE_HOST="localhost" copied from env.example.
-      DATABASE_HOST: postgres
-      DATABASE_URL: "postgres://ds_shell:ds_shell@postgres:5432/ds_shell"
-    defaults:
-      run:
-        working-directory: ./ui
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
-        id: node
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            packages/app-sdk/package-lock.json
+            ui/package-lock.json
 
-      # node_modules for this exact lockfile, Node version and job image; npm ci only on a miss.
-      - name: Restore node_modules
-        id: node_modules
-        uses: actions/cache@v4
-        with:
-          path: ui/node_modules
-          key: node-modules-playwright-${{ steps.node.outputs.node-version }}-${{ hashFiles('app/package-lock.json') }}
+      - name: Build and test the App SDK
+        working-directory: packages/app-sdk
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm test
 
       - name: Install UI dependencies
-        if: steps.node_modules.outputs.cache-hit != 'true'
-        run: npm ci
+        working-directory: ui
+        run: npm ci --no-audit --no-fund
 
-      - name: Install API dependencies
-        working-directory: ./api
-        run: npm ci
+      - name: Lint
+        working-directory: ui
+        run: npm run lint
 
-      - name: Build API
-        working-directory: ./api
-        run: npm run build
-
-      - name: Set up database
-        working-directory: ./api
+      # PageProps and LayoutProps are Next's generated route types.
+      - name: Typecheck
+        working-directory: ui
         run: |
-          cp env.example .env
-          npm run db:migrate
-          npm run db:seed
+          npx next typegen
+          npx tsc --noEmit
 
-      - name: Setup Environment Variables
-        run: |
-          echo "IDENTITY_ISSUER=http://localhost:3001" >> .env && \
-          echo "IDENTITY_CLIENT_ID=e2e-playwright-client" >> .env && \
-          echo "IDENTITY_CLIENT_SECRET=e2e-playwright-secret" >> .env && \
-          echo "NEXT_PUBLIC_IDENTITY_ISSUER=http://localhost:3001" >> .env && \
-          echo "NEXT_PUBLIC_IDENTITY_CLIENT_ID=e2e-playwright-client" >> .env
-      # Turbopack and TypeScript keep incremental state in .next/cache. PRs start from the latest develop build.
+      # Turbopack keeps incremental state in .next/cache. PRs start from the latest develop build.
       - name: Restore Next.js build cache
         uses: actions/cache/restore@v4
         with:
           path: ui/.next/cache
-          key: nextjs-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
-          restore-keys: nextjs-${{ hashFiles('ui/package-lock.json') }}-
+          key: nextjs-${{ hashFiles('ui/package-lock.json', 'packages/app-sdk/package-lock.json') }}-${{ github.sha }}
+          restore-keys: nextjs-${{ hashFiles('ui/package-lock.json', 'packages/app-sdk/package-lock.json') }}-
 
-      - name: Run NextJS build
+      - name: Build
+        working-directory: ui
         run: npm run build
 
       # Only develop saves the cache, so PR runs pay no upload.
       - name: Save Next.js build cache
-        if: github.ref == 'refs/heads/develop' && matrix.project == 'chromium'
+        if: github.ref == 'refs/heads/develop'
         uses: actions/cache/save@v4
         with:
           path: ui/.next/cache
-          key: nextjs-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
-
-      - name: Run Playwright tests
-        working-directory: ./e2e
-        run: |
-          # Run API
-          cd ../api && npm run start:prod
-          cd ../e2e && npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report-${{ matrix.project }}-${{ strategy.job-index }}
-          path: e2e/playwright-report/
-          retention-days: 30
+          key: nextjs-${{ hashFiles('ui/package-lock.json', 'packages/app-sdk/package-lock.json') }}-${{ github.sha }}
 
   pushToGHCR:
-    needs: [e2eTests]
+    needs: [build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/develop'
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    defaults:
-      run:
-        working-directory: ./ui
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - uses: actions/checkout@v4
@@ -165,19 +104,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The App SDK comes in as a named build context (it lives outside ui/), and
+      # the token that installs GDS as a build secret, so it is in no layer of
+      # the image (a build arg would be). See the top of ui/Dockerfile.
       - name: Build and push full image
         uses: docker/build-push-action@v5
         with:
           platforms: linux/amd64
           context: ./ui
-          # target: release
+          build-contexts: |
+            app-sdk=./packages/app-sdk
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           push: true
           tags: |
             ghcr.io/open-earth-foundation/ds-app-shell-ui:${{ github.sha }}
             ghcr.io/open-earth-foundation/ds-app-shell-ui:latest
-          # Set env vars required for the build here
-          build-args: |
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Inline cache rides along with the pushed image, so there is no separate cache upload
           # (the old gha mode=max export took 2-5 min per run). Reuses the npm layers when package*.json is unchanged.
           cache-from: type=registry,ref=ghcr.io/open-earth-foundation/ds-app-shell-ui:latest
