@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   if (!viewer) {
     return (
-      <main id="main" className="page">
+      <>
         <div className="page-top">
           <PageHeader title={APP.name} subtitle={APP.tagline} />
           <ExampleNote />
@@ -80,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </Button>
           </div>
         </Card>
-      </main>
+      </>
     );
   }
 
@@ -90,7 +90,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const latest = inventories[0];
 
   return (
-    <main id="main" className="page">
+    <>
       <div className="page-top">
         <PageHeader
           title={APP.name}
@@ -138,7 +138,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <dd>Built with the Digital Service design system: its components, its charts and its tokens.</dd>
         </dl>
       </Card>
-    </main>
+    </>
   );
 }
 

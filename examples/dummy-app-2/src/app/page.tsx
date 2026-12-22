@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   if (!viewer) {
     return (
-      <main id="main" className="page">
+      <>
         <div className="page-head">
           <h1>{APP.name}</h1>
           <p>{APP.tagline}</p>
@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </Button>
           </div>
         </Card>
-      </main>
+      </>
     );
   }
 
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const { user, readOnly } = viewer;
   const record = await readRecord(user.sub);
   return (
-    <main id="main" className="page">
+    <>
       <div className="page-head">
         <h1>{APP.name}</h1>
         <p>{APP.tagline}</p>
@@ -91,6 +91,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
         </Card>
       </div>
-    </main>
+    </>
   );
 }

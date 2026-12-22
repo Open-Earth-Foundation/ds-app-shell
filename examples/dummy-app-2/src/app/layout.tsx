@@ -1,7 +1,8 @@
 import { fetchDsCatalogue } from "@open-earth-foundation/ds-app-sdk";
-import { DsTopBar } from "@open-earth-foundation/ds-app-sdk/react";
+import { DsFrame } from "@open-earth-foundation/ds-app-sdk/react";
 import type { Metadata } from "next";
 import "@open-earth-foundation/gds-tokens/css";
+import "@open-earth-foundation/gds-tokens/fonts.css";
 import "@open-earth-foundation/gds-react/styles.css";
 import "@open-earth-foundation/ds-app-sdk/top-bar.css";
 import "./globals.css";
@@ -17,21 +18,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The viewer is the signed-in person, or the person an OEF admin is viewing as.
   const [viewer, apps] = await Promise.all([ds.getViewer(), fetchDsCatalogue(process.env.DS_SHELL_API_URL)]);
   return (
-    // Light only, like GDS 1.0: GDS follows the device's dark setting unless data-theme says light.
-    <html lang="en" data-theme="light">
+    <html lang="en">
       <body>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <DsTopBar
+        <DsFrame
           current={{ id: APP.id, name: APP.name, icon: APP.icon }}
           homeUrl={`${shellUrl}/home`}
           apps={apps}
           user={viewer ? { name: viewer.user.name, email: viewer.user.email } : null}
           actor={viewer?.actor}
           stopViewingUrl={ds.stopViewingUrl}
-        />
-        {children}
+          paneClassName="page"
+        >
+          {children}
+        </DsFrame>
       </body>
     </html>
   );

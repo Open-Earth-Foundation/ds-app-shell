@@ -1,13 +1,15 @@
-/* Base styles for the app. Every value comes from GDS tokens. Light only, like
-   GDS 1.0: data-theme="light" on <html> (layout.tsx) keeps GDS light. */
+/* Base styles for the app. Every value comes from GDS tokens. The frame (the
+   ground, the top bar, the content pane, the footer) is DsFrame, in layout.tsx. */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+/* The page is the Digital Service ground (GDS AppShell), so scrolling past either end shows it too */
 html {
   height: 100%;
+  background: var(--gds-nav-bg);
 }
 
 body {
@@ -15,14 +17,13 @@ body {
   margin: 0;
   display: flex;
   flex-direction: column;
-  font: var(--gds-type-text-md);
-  color: var(--gds-color-text-primary);
-  background: var(--gds-color-surface-base);
+  font: var(--gds-type-body-m);
+  color: var(--gds-color-content-default-primary);
   -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--gds-color-text-link);
+  color: var(--gds-color-content-default-primary);
 }
 
 /* A link drawn as a GDS Button (render={<a … />}) */
@@ -30,8 +31,9 @@ a.button-link {
   text-decoration: none;
 }
 
+/* GDS's ring: on the tool ground it takes the ground's text colour (--focus-ring-on-layer) */
 :focus-visible {
-  outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
+  outline: var(--gds-focus-ring-width) solid var(--focus-ring-on-layer, var(--gds-focus-ring-color));
   outline-offset: var(--gds-focus-ring-offset);
 }
 
@@ -42,8 +44,8 @@ a.button-link {
   z-index: var(--gds-z-toast);
   padding: var(--gds-space-inset-xs) var(--gds-space-inset-sm);
   border-radius: var(--gds-radius-control);
-  background: var(--gds-color-surface-inverse);
-  color: var(--gds-color-text-inverse);
+  background: var(--gds-color-surface-inverse-base);
+  color: var(--gds-color-content-on-inverse-primary);
 }
 
 .skip-link:focus {
@@ -59,26 +61,15 @@ a.button-link {
   white-space: nowrap;
 }
 
-/* A page under the top bar */
+/* A page's content pane (DsFrame's AppShell.Main): GDS sets its width, padding and corners */
 .page {
-  width: 100%;
-  max-width: var(--gds-size-layout-content-max);
-  margin: 0 auto;
-  padding: var(--gds-space-inset-xl) var(--gds-space-inset-lg);
-  display: grid;
   gap: var(--gds-space-gap-xl);
-  align-content: start;
 }
 
-@media (max-width: 700px) {
-  .page {
-    padding: var(--gds-space-inset-lg) var(--gds-space-inset-md);
-  }
-}
 
 .muted {
   margin: 0;
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .form {
@@ -94,7 +85,7 @@ a.button-link {
 }
 
 .facts dt {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .facts dd {
@@ -143,8 +134,8 @@ a.button-link {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gds-space-gap-sm);
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .tab-panel {
@@ -155,11 +146,11 @@ a.button-link {
 
 .section-title {
   margin: 0;
-  font: var(--gds-type-display-sm);
+  font: var(--gds-type-subtitle);
 }
 
 .panel-intro {
-  max-width: var(--gds-size-reading-width);
+  max-width: var(--gds-size-measure-text);
 }
 
 .stack-lg {
@@ -169,8 +160,8 @@ a.button-link {
 
 .card-note {
   margin: 0;
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .key-figures {
@@ -200,11 +191,11 @@ a.button-link {
 
 .figure-line {
   margin: 0;
-  font: var(--gds-type-text-lg);
+  font: var(--gds-type-body-m);
 }
 
 .figure-line strong {
-  font: var(--gds-type-display-sm);
+  font: var(--gds-type-subtitle);
 }
 
 /* A <div> around a dt and its dd keeps the two-column grid of .facts */
@@ -221,7 +212,7 @@ a.button-link {
 }
 
 .sector-links__label {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .actions--form {
@@ -242,7 +233,7 @@ a.button-link {
 }
 
 .summary dt {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .summary dd {
@@ -252,12 +243,12 @@ a.button-link {
 
 .summary__total {
   padding-top: var(--gds-space-gap-xs);
-  border-top: var(--gds-border-default) solid var(--gds-color-border-subtle);
-  font: var(--gds-type-label-md);
+  border-top: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
+  font: var(--gds-type-body-m-strong);
 }
 
 .total-row td {
-  font-weight: var(--gds-type-label-md-font-weight);
+  font-weight: var(--gds-type-body-m-strong-font-weight);
 }
 
 /* A row with a button lines its text up with the button */
@@ -272,12 +263,12 @@ tr:has(> .cell-action) > td {
 }
 
 .cell-note {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .drawer-heading {
   margin: 0;
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .source-row {
@@ -287,7 +278,7 @@ tr:has(> .cell-action) > td {
 
 .source-row__label {
   margin: 0;
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .settings {
@@ -301,8 +292,8 @@ tr:has(> .cell-action) > td {
   margin: 0;
   padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
   border-radius: var(--gds-radius-control);
-  background: var(--gds-color-surface-subtle);
-  font: var(--gds-type-text-sm);
+  background: var(--gds-color-surface-default-subtle);
+  font: var(--gds-type-body-s);
 }
 
 .fieldset {
@@ -317,5 +308,5 @@ tr:has(> .cell-action) > td {
 .fieldset legend {
   padding: 0;
   margin-bottom: var(--gds-space-gap-xs);
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
