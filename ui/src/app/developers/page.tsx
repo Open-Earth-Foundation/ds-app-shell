@@ -15,12 +15,12 @@ import { Sequence } from "./Sequence";
 export const metadata: Metadata = {
   title: "For app teams",
   description:
-    "How to build an app for Digital Service: sign-in, the manifest, the look, your own data, the data warehouse and the App Registry API.",
+    "How to build an app for Digital Service: sign-in, the manifest, the look, your own data, the data warehouse and the App Registry API. And how an app that already exists joins.",
 };
 
 // For app teams: how to build an app for Digital Service, as an API reference.
 // Every fact here is true of this repository today, or labelled Proposed
-// (ADR 0002 and 0003). Sources: README.md, packages/app-sdk, schemas/,
+// (ADR 0002, 0003 and 0004). Sources: README.md, packages/app-sdk, schemas/,
 // docs/adr, api/src/registry, examples/, services/records. The code and
 // payloads are in samples.ts; the manifest's fields in manifest-fields.ts.
 
@@ -46,6 +46,7 @@ const NAV: NavItem[] = [
   },
   { id: "get-registered", label: "Get registered" },
   { id: "checklist", label: "Checklist" },
+  { id: "existing-apps", label: "Already have an app?", proposed: true },
 ];
 
 const SHELL_API = "http://localhost:3001";
@@ -72,6 +73,7 @@ export default function Developers() {
           <RegistryApi />
           <GetRegistered />
           <Checklist />
+          <ExistingApps />
         </div>
       </div>
     </PublicFrame>
@@ -190,6 +192,10 @@ function Overview() {
         <p>
           The home links to your app; nothing is embedded. Your app draws the Digital Service top bar, so going from one
           app to another feels like one service.
+        </p>
+        <p>
+          This guide is for a new app. If your app already exists, with its own sign-in and its own users, you don’t have
+          to rebuild it: see <a href="#existing-apps">Already have an app?</a>
         </p>
       </div>
       <h3>The rules every app follows</h3>
@@ -1349,6 +1355,268 @@ function Checklist() {
           <li key={index}>{item}</li>
         ))}
       </ul>
+    </Section>
+  );
+}
+
+const ADR_0004 =
+  "https://github.com/Open-Earth-Foundation/ds-app-shell/blob/develop/docs/adr/0004-apps-that-already-exist.md";
+
+type WayState = "today" | "not-built" | "proposed";
+
+const WAY_STATE: Record<WayState, { kind: "good" | "neutral" | "warning"; label: string }> = {
+  today: { kind: "good", label: "Works today" },
+  "not-built": { kind: "neutral", label: "Not built yet" },
+  proposed: { kind: "warning", label: "Proposed" },
+};
+
+const WAYS: {
+  id: string;
+  title: string;
+  state: WayState;
+  summary: ReactNode;
+  change: ReactNode;
+  see: ReactNode;
+  accounts: ReactNode;
+}[] = [
+  {
+    id: "way-link",
+    title: "A link on the home",
+    state: "not-built",
+    summary: "Your app stays as it is. Its tile on the home opens it, and it keeps its own sign-in.",
+    change: "Nothing in your app. You write a manifest, or send it to the Digital Service Tech Team.",
+    see: "Your app on their home, marked as having its own sign-in. They sign in again, with your app’s account.",
+    accounts: "Stay with your app.",
+  },
+  {
+    id: "way-sign-in",
+    title: "Sign in with Digital Service, beside your own",
+    state: "today",
+    summary: (
+      <>
+        A “Sign in with Digital Service” button on your sign-in page. Your own sign-in stays, for everyone else.
+      </>
+    ),
+    change: (
+      <>
+        Your sign-in page: the button and an OpenID Connect client, with a client from{" "}
+        <a href="/developers/apps">Your apps</a>.
+      </>
+    ),
+    see: "From their home, they land in your app signed in. The first time, Digital Service asks them to allow it.",
+    accounts: "Stay with your app.",
+  },
+  {
+    id: "way-linked",
+    title: "Linked accounts",
+    state: "today",
+    summary:
+      "Someone with an account in your app and one in Digital Service ends up with one account in your app, which opens both ways.",
+    change: "A link step after Sign in with Digital Service, with proof that the old account is theirs.",
+    see: "One account. They prove once that the old one is theirs.",
+    accounts: "Stay with your app, or move into OpenEarth Identity where that is allowed.",
+  },
+  {
+    id: "way-move",
+    title: "A full move",
+    state: "today",
+    summary: "Your app becomes a Digital Service app like a new one, and its own passwords go.",
+    change: (
+      <>
+        Sign-in, the look (<code>DsFrame</code> and GDS), the manifest, a health check and sign-out: everything on this
+        page.
+      </>
+    ),
+    see: "An app like every other app in Digital Service.",
+    accounts: "In OpenEarth Identity, moved or linked first.",
+  },
+];
+
+const WAY_DATA = {
+  id: "way-data",
+  title: "Data only, at any step",
+  state: "proposed" as WayState,
+  summary:
+    "Your app hands data to the data warehouse through a contract, so other apps can use it. It goes with any of the four, and doesn’t touch sign-in.",
+  change: (
+    <>
+      A contract, a snapshot table and an endpoint, as in <a href="#warehouse">Hand data to the warehouse</a>.
+    </>
+  ),
+  see: "Your app’s data in other Digital Service apps, as your contract says.",
+  accounts: "Stay with your app.",
+};
+
+const COMPARE_HEADS = ["1. A link", "2. Sign in with Digital Service", "3. Linked accounts", "4. A full move", "5. Data only"];
+
+const COMPARE: [string, string[]][] = [
+  ["One account", ["No", "Yes, for people who use the button", "Yes", "Yes", "Doesn’t apply"]],
+  ["Your accounts", ["Stay yours", "Stay yours", "Stay yours, or move", "Move to OpenEarth Identity", "Stay yours"]],
+  ["Top bar and apps menu", ["No", "If you add them", "As in 2", "Yes", "No"]],
+  ["Sign out of everything", ["No", "On the same site", "As in 2", "Yes", "Doesn’t apply"]],
+  ["Your data in other apps", ["No", "No", "No", "With 5", "Yes"]],
+  ["Works today", ["No", "Yes", "Yes", "Yes", "Proposed"]],
+];
+
+const PICK: { when: string; way: string; label: string }[] = [
+  { when: "You can’t change your app yet.", way: "way-link", label: "1. A link on the home" },
+  {
+    when: "You want one account for people, and to keep your own users.",
+    way: "way-sign-in",
+    label: "2. Sign in with Digital Service, with 3",
+  },
+  {
+    when: "You are rebuilding your app, or moving it into Digital Service.",
+    way: "way-move",
+    label: "4. A full move",
+  },
+  { when: "Other apps need your data.", way: "way-data", label: "5. Data only, with any of the others" },
+];
+
+function WayCard({ way, number, aside }: { way: (typeof WAYS)[number]; number: number; aside?: boolean }) {
+  const state = WAY_STATE[way.state];
+  return (
+    <li id={way.id} className={aside ? `${styles.way} ${styles.wayAside}` : styles.way} tabIndex={-1}>
+      <div className={styles.wayHead}>
+        <span className={styles.wayNumber} aria-hidden="true">
+          {number}
+        </span>
+        <h3 className={styles.wayTitle}>
+          <span className="visually-hidden">{number}. </span>
+          {way.title}
+        </h3>
+        <Badge kind={state.kind}>{state.label}</Badge>
+      </div>
+      <p className={styles.waySummary}>{way.summary}</p>
+      <dl className={styles.wayFacts}>
+        <div>
+          <dt>You change</dt>
+          <dd>{way.change}</dd>
+        </div>
+        <div>
+          <dt>People see</dt>
+          <dd>{way.see}</dd>
+        </div>
+        <div>
+          <dt>Accounts</dt>
+          <dd>{way.accounts}</dd>
+        </div>
+      </dl>
+    </li>
+  );
+}
+
+function ExistingApps() {
+  return (
+    <Section id="existing-apps" title="Already have an app?" proposed>
+      <Alert kind="warning" title="Proposed, not decided">
+        This is ADR 0004, for the team to decide. Ways 2, 3 and 4 work with Digital Service as it is today. Ways 1 and 5
+        need changes in Digital Service that aren’t built yet.
+      </Alert>
+      <div className={styles.prose}>
+        <p>
+          Your app may already have its own sign-in, its own users and its own data, and people who use it every day. You
+          don’t have to rebuild it to join Digital Service.
+        </p>
+        <p>
+          There are five ways in, from a link on the home to a full move. Most apps take them one at a time: each one
+          brings your app a little closer to the rest of Digital Service.
+        </p>
+      </div>
+      <ol className={styles.ways} aria-label="Five ways in, from the least change to the most">
+        {WAYS.map((way, index) => (
+          <WayCard key={way.id} way={way} number={index + 1} />
+        ))}
+        <WayCard way={WAY_DATA} number={5} aside />
+      </ol>
+
+      <h3>How they compare</h3>
+      <div
+        className={`${styles.tableWrap} ${styles.tableScroll}`}
+        role="region"
+        aria-label="How the five ways compare"
+        tabIndex={0}
+      >
+        <table className={`${styles.table} ${styles.compareTable}`}>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="visually-hidden">What</span>
+              </th>
+              {COMPARE_HEADS.map((head) => (
+                <th key={head} scope="col">
+                  {head}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARE.map(([row, cells]) => (
+              <tr key={row}>
+                <th scope="row">{row}</th>
+                {cells.map((cell, index) => (
+                  <td key={index} data-answer={cell === "Yes" ? "yes" : cell === "No" ? "no" : undefined}>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Which way is yours</h3>
+      <ul className={styles.pick}>
+        {PICK.map((item) => (
+          <li key={item.way}>
+            <span>{item.when}</span>
+            <a href={`#${item.way}`}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+
+      <h3>Link accounts safely</h3>
+      <div className={styles.prose}>
+        <p>
+          With ways 2 and 3, someone may already have an account in your app when they first sign in with Digital
+          Service. Linking the two is where accounts get taken over when it is done carelessly. The rules:
+        </p>
+      </div>
+      <ul className={styles.list}>
+        <li>
+          <b>Never link on the email alone.</b> Ask for proof that the old account is theirs: its password, once, or a
+          link sent to its email. Anyone can sign up somewhere with someone else’s address.
+        </li>
+        <li>
+          <b>Keep the pending link on your server</b>, in the person’s session. Never in a URL or a form field.
+        </li>
+        <li>
+          <b>Store the Digital Service user id on the account</b>: <code>sub</code>, in a column of its own, unique. From
+          then on, find people by <code>sub</code>. An email can change; the <code>sub</code> doesn’t.
+        </li>
+        <li>
+          <b>Two accounts with the same email?</b> Show both, and let the person pick one. Leave the others as they are.
+        </li>
+        <li>
+          <b>Let people unlink</b> Digital Service in their account settings.
+        </li>
+      </ul>
+      <CodeBlock title="One column on your users table" lang="sql" code={code.LINK_SQL} />
+      <CodeBlock title="Sign in, link, or make an account" lang="ts" code={code.LINK_TS} />
+
+      <aside className={styles.proposal} aria-labelledby="adr-0004">
+        <p className={styles.proposalHead}>
+          <Badge kind="warning">Proposed</Badge>
+          <b id="adr-0004">Apps that already exist (ADR 0004)</b>
+        </p>
+        <p>
+          The five ways in detail: what Digital Service would add for each, moving accounts into OpenEarth Identity, and
+          the open questions. Tell the Digital Service Tech Team which way you want before you start.
+        </p>
+        <p>
+          <a href={ADR_0004}>Read ADR 0004 on GitHub</a>
+        </p>
+      </aside>
     </Section>
   );
 }

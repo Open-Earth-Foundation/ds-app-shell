@@ -402,3 +402,37 @@ export const PATCH_RESPONSE = `{
 export const DELETE_REQUEST = `curl -X DELETE http://localhost:3001/apps/my-app \\
   -H "Authorization: Bearer $ACCESS_TOKEN"`;
 export const DELETE_RESPONSE = `HTTP/1.1 204 No Content`;
+
+// Already have an app: linking an existing account to a Digital Service one (ADR 0004).
+export const LINK_SQL = `-- Your users table, as it is, plus one column:
+-- the Digital Service user id (the OIDC sub) that the account is linked to.
+ALTER TABLE users ADD COLUMN ds_sub text UNIQUE;`;
+
+export const LINK_TS = `// A sketch: users, signIn, askToLink and showSignIn are your app's own.
+
+// After Sign in with Digital Service, once the ID token is checked.
+export async function afterDigitalServiceSignIn({ sub, email }: Claims, session: Session) {
+  // Linked already: sign them in. From now on, find people by sub, never by email.
+  const linked = await users.findByDsSub(sub);
+  if (linked) return signIn(session, linked);
+
+  // Accounts with the same email: ask them to prove that one is theirs.
+  // Never link on the email alone.
+  const matches = email ? await users.findAllByEmail(email) : [];
+  if (matches.length > 0) {
+    session.pendingLink = { sub }; // on your server, never in a URL or a form
+    return askToLink(matches); // their old password, once, or a link sent to that email
+  }
+
+  // No account yet: make one, linked from the start.
+  return signIn(session, await users.create({ email, dsSub: sub }));
+}
+
+// Once they have proved that the account is theirs.
+export async function afterProof(accountId: string, session: Session) {
+  const pending = session.pendingLink;
+  if (!pending) return showSignIn();
+  delete session.pendingLink;
+  await users.update(accountId, { dsSub: pending.sub });
+  return signIn(session, await users.find(accountId));
+}`;

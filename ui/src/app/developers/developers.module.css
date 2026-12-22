@@ -1176,6 +1176,183 @@
   border-radius: var(--gds-radius-1);
 }
 
+/* Already have an app: five ways in, from the least change to the most */
+.ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gds-space-gap-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (min-width: 44rem) {
+  .ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wayAside {
+    grid-column: 1 / -1;
+  }
+}
+
+.way {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: var(--gds-space-gap-sm);
+  align-content: start;
+  padding: var(--gds-space-inset-lg);
+  border: 1px solid var(--gds-color-line-border-subtle);
+  border-radius: var(--gds-radius-container);
+  background: var(--gds-color-surface-default-base);
+}
+
+.way:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Data only sits beside the four, at any step: a dashed card across the row */
+.wayAside {
+  border-style: dashed;
+  border-color: var(--gds-color-line-border-strong);
+  background: var(--gds-color-surface-default-subtle);
+}
+
+.wayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gds-space-gap-sm);
+}
+
+.wayNumber {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--gds-size-control-sm);
+  height: var(--gds-size-control-sm);
+  border-radius: var(--gds-radius-full);
+  background: var(--gds-color-surface-inverse-base);
+  color: var(--gds-color-content-on-inverse-primary);
+  font: var(--gds-type-body-s-strong);
+}
+
+.wayTitle {
+  flex: 1 1 12rem;
+  margin: 0;
+  font: var(--gds-type-body-m-strong);
+}
+
+.waySummary {
+  margin: 0;
+  font: var(--gds-type-body-s);
+}
+
+.wayFacts {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  align-content: start;
+  margin: 0;
+  padding-top: var(--gds-space-gap-sm);
+  border-top: 1px solid var(--gds-color-line-border-subtle);
+}
+
+.wayFacts > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--gds-space-gap-sm);
+  align-content: start;
+}
+
+.wayFacts dt {
+  padding-top: 0.15em;
+  font: var(--gds-type-label);
+  text-transform: uppercase;
+  color: var(--gds-color-content-default-secondary);
+}
+
+.wayFacts dd {
+  margin: 0;
+  font: var(--gds-type-body-s);
+}
+
+@container (min-width: 44rem) {
+  .wayAside .wayFacts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wayAside .wayFacts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gds-space-1);
+  }
+}
+
+/* The comparison scrolls sideways inside its frame on a narrow pane; the frame can take focus for the keyboard */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.compareTable {
+  min-width: 44rem;
+}
+
+/* Words stay whole: a narrow pane scrolls the table instead of breaking them */
+.compareTable th,
+.compareTable td {
+  overflow-wrap: normal;
+}
+
+.compareTable thead th:first-child,
+.compareTable tbody th {
+  width: 11rem;
+}
+
+.compareTable td[data-answer="yes"] {
+  color: var(--gds-color-status-good-fg);
+  font-weight: var(--gds-font-weight-medium);
+}
+
+.compareTable td[data-answer="no"] {
+  color: var(--gds-color-content-default-secondary);
+}
+
+/* Which way is yours: a situation, and the way that fits it */
+.pick {
+  display: grid;
+  gap: var(--gds-space-gap-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  gap: var(--gds-space-gap-md);
+  align-items: center;
+  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
+  border: 1px solid var(--gds-color-line-border-subtle);
+  border-radius: var(--gds-radius-control);
+  background: var(--gds-color-surface-default-base);
+  font: var(--gds-type-body-s);
+}
+
+.pick a {
+  font: var(--gds-type-body-s-strong);
+}
+
+.pick a::before {
+  content: "→ ";
+  content: "→ " / "";
+}
+
+@container (max-width: 36rem) {
+  .pick li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gds-space-1);
+  }
+}
+
 /* Narrow screens: the navigation becomes a strip under the header */
 @media (max-width: 1023px) {
   .hero {
@@ -1228,6 +1405,10 @@
   }
 
   .endpoint {
+    scroll-margin-top: calc(var(--gds-size-control-sm) + var(--gds-space-gap-lg) * 2);
+  }
+
+  .way {
     scroll-margin-top: calc(var(--gds-size-control-sm) + var(--gds-space-gap-lg) * 2);
   }
 }
