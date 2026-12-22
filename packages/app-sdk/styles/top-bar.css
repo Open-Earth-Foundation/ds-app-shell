@@ -1,22 +1,20 @@
 /*
- * The DS top bar and apps menu. Layout only, every value from GDS tokens
- * (@open-earth-foundation/gds-tokens/css must be loaded first).
- * Follows the Prototype Lab's frame v2.
+ * The DS frame, top bar and apps menu. Layout only, every value from GDS
+ * tokens (@open-earth-foundation/gds-tokens/css and gds-react/styles.css must
+ * be loaded first). The bar is GDS 1.0's TopBar on the Digital Service ground.
  */
-.ds-topbar {
-  position: sticky;
-  top: 0;
-  z-index: var(--gds-z-sticky);
-  height: var(--gds-size-layout-topbar);
-  min-height: var(--gds-size-layout-topbar);
+.ds-frame {
+  flex: 1 0 auto;
+  min-height: 100vh;
 }
 
+/* In an app: the app's own lockup at the start of the bar */
 .ds-lockup {
   display: flex;
   align-items: center;
-  gap: var(--gds-space-gap-sm);
+  gap: var(--gds-space-gap-control);
   min-width: 0;
-  color: var(--gds-color-text-primary);
+  color: var(--gds-color-content-on-tool-primary);
   text-decoration: none;
   border-radius: var(--gds-radius-control);
 }
@@ -27,16 +25,22 @@
 }
 
 .ds-lockup__text b {
-  font: var(--gds-type-display-xs);
+  font: var(--gds-type-wordmark);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* At full colour: GDS draws this line at 72% opacity, under 4.5:1 on the ground (figma-parity, 18) */
 .ds-lockup__text span {
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-label-s);
+  text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* White, not GDS's off-white inverse text, which is 4.17:1 on the Digital Service ground (figma-parity, 16) */
+.ds-topbar__sign-in {
+  color: var(--gds-color-content-on-tool-primary);
 }
 
 .ds-tile {
@@ -45,12 +49,11 @@
   flex: none;
   width: var(--gds-size-control-lg);
   height: var(--gds-size-control-lg);
-  border: 1px solid var(--gds-color-border-default);
+  border: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-control);
-  background: var(--gds-color-surface-base);
-  color: var(--gds-color-text-primary);
-  font: var(--gds-type-label-sm);
-  font-weight: var(--gds-font-weight-bold);
+  background: var(--gds-color-surface-default-base);
+  color: var(--gds-color-content-default-primary);
+  font: var(--gds-type-body-s-strong);
 }
 
 .ds-tile svg {
@@ -58,17 +61,16 @@
   height: var(--gds-size-icon-md);
 }
 
+/* The app's tile in the bar: white on the Digital Service ground */
 .ds-tile--mark {
-  width: var(--gds-size-control-sm);
-  height: var(--gds-size-control-sm);
-  border-color: var(--gds-color-surface-inverse);
-  background: var(--gds-color-surface-inverse);
-  color: var(--gds-color-text-inverse);
+  width: var(--gds-size-avatar);
+  height: var(--gds-size-avatar);
+  border-color: var(--gds-color-surface-default-base);
 }
 
 .ds-tile--mark svg {
-  width: var(--gds-size-icon-sm);
-  height: var(--gds-size-icon-sm);
+  width: var(--gds-size-icon-md);
+  height: var(--gds-size-icon-md);
 }
 
 /* Account */
@@ -76,22 +78,32 @@
   position: relative;
 }
 
-.ds-avatar {
-  display: grid;
-  place-items: center;
-  width: var(--gds-size-touch-target);
-  height: var(--gds-size-touch-target);
+.ds-account__trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--gds-space-gap-control);
+  min-height: var(--gds-size-touch-target);
   padding: 0;
   border: 0;
-  border-radius: var(--gds-radius-full);
-  background: var(--gds-color-surface-muted);
-  color: var(--gds-color-text-primary);
-  font: var(--gds-type-label-sm);
+  border-radius: var(--gds-radius-pill);
+  background: none;
+  color: var(--gds-color-content-on-tool-primary);
+  font: var(--gds-type-body-m);
   cursor: pointer;
 }
 
-.ds-avatar:hover {
-  background: var(--gds-color-surface-emphasized);
+.ds-account__label {
+  max-width: calc(var(--gds-size-avatar) * 5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* GDS's TopBar hides the name beside the avatar under 64rem: so does this one */
+@media (max-width: 64rem) {
+  .ds-account__label {
+    display: none;
+  }
 }
 
 .ds-account__panel {
@@ -101,13 +113,15 @@
   z-index: var(--gds-z-popover);
   display: grid;
   gap: var(--gds-space-gap-xs);
-  min-width: calc(var(--gds-size-layout-topbar) * 4.5);
-  max-width: min(90vw, calc(var(--gds-size-layout-topbar) * 6));
+  min-width: calc(var(--gds-size-bar-top) * 4.5);
+  max-width: min(90vw, calc(var(--gds-size-bar-top) * 6));
   padding: var(--gds-space-inset-md);
-  border: 1px solid var(--gds-color-border-subtle);
+  border: 1px solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
-  box-shadow: var(--gds-elevation-overlay);
+  background: var(--gds-color-surface-default-base);
+  box-shadow: var(--gds-elevation-float);
+  color: var(--gds-color-content-default-primary);
+  text-align: start;
 }
 
 .ds-account__panel[hidden] {
@@ -121,12 +135,12 @@
 }
 
 .ds-account__name {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .ds-account__email {
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .ds-account form {
@@ -135,29 +149,13 @@
 
 .ds-account__note {
   margin: var(--gds-space-gap-xs) 0 0;
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
-/* "Viewing as": an OEF admin sees Digital Service as someone, read only */
-.ds-viewing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gds-space-gap-sm);
-  padding: var(--gds-space-inset-sm) var(--gds-space-inset-md);
-  border-bottom: 1px solid var(--gds-color-status-warning-border);
-  background: var(--gds-color-status-warning-bg);
-  color: var(--gds-color-status-warning-fg);
-}
-
-.ds-viewing__text {
-  margin: 0;
-  font: var(--gds-type-text-sm);
-}
-
-.ds-viewing__stop {
+/* "Viewing as": an OEF admin sees Digital Service as someone, read only (GDS Banner) */
+.ds-viewing .ds-viewing__stop,
+.ds-viewing a {
   text-decoration: none;
 }
 
@@ -173,6 +171,7 @@
   border: 0;
   border-radius: var(--gds-radius-control);
   background: none;
+  color: var(--gds-color-content-on-tool-primary);
   cursor: pointer;
 }
 
@@ -180,16 +179,22 @@
   width: var(--gds-space-2);
   height: var(--gds-space-2);
   border-radius: var(--gds-radius-1);
-  background: var(--gds-color-text-primary);
+  background: currentColor;
 }
 
-.ds-waffle:hover {
-  background: var(--gds-color-surface-muted);
+.ds-waffle:hover,
+.ds-waffle[data-popup-open] {
+  background: var(--gds-color-surface-on-tool-selected);
 }
 
+/* On the tool ground the focus ring takes the ground's text colour, as in GDS's TopBar */
 .ds-lockup:focus-visible,
-.ds-avatar:focus-visible,
-.ds-waffle:focus-visible,
+.ds-account__trigger:focus-visible,
+.ds-waffle:focus-visible {
+  outline: var(--gds-focus-ring-width) solid var(--gds-top-bar-focus-ring);
+  outline-offset: var(--gds-focus-ring-offset);
+}
+
 .ds-menu__card:focus-visible,
 .ds-menu__home:focus-visible {
   outline: var(--gds-focus-ring-width) solid var(--gds-focus-ring-color);
@@ -198,7 +203,7 @@
 
 /* The apps menu, in the GDS drawer */
 .ds-menu {
-  width: min(calc(100% - var(--gds-space-inset-xl)), calc(var(--gds-size-layout-topbar) * 10));
+  width: min(calc(100% - var(--gds-space-inset-xl)), calc(var(--gds-size-bar-top) * 10));
 }
 
 .ds-menu__cards {
@@ -223,18 +228,18 @@
   padding: var(--gds-space-inset-sm);
   border: 1px solid transparent;
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-subtle);
-  color: var(--gds-color-text-primary);
+  background: var(--gds-color-surface-default-subtle);
+  color: var(--gds-color-content-default-primary);
   text-decoration: none;
 }
 
 a.ds-menu__card:hover,
 .ds-menu__card.is-current {
-  border-color: var(--gds-color-border-strong);
+  border-color: var(--gds-color-line-border-strong);
 }
 
 .ds-menu__card.is-current {
-  background: var(--gds-color-surface-base);
+  background: var(--gds-color-surface-default-base);
 }
 
 .ds-menu__top {
@@ -245,22 +250,22 @@ a.ds-menu__card:hover,
 }
 
 .ds-menu__card b {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .ds-menu__card > span:last-child {
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .ds-menu__card.is-soon b {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .ds-menu__empty {
   margin: 0 0 var(--gds-space-gap-lg);
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .ds-menu__home {
@@ -268,8 +273,8 @@ a.ds-menu__card:hover,
   align-items: center;
   gap: var(--gds-space-gap-sm);
   padding-top: var(--gds-space-inset-sm);
-  border-top: 1px solid var(--gds-color-border-subtle);
-  color: var(--gds-color-text-primary);
+  border-top: 1px solid var(--gds-color-line-border-subtle);
+  color: var(--gds-color-content-default-primary);
   text-decoration: none;
 }
 
@@ -286,12 +291,12 @@ a.ds-menu__card:hover,
 }
 
 .ds-menu__home b {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .ds-menu__home > span > span {
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 a.ds-menu__home:hover b {
@@ -308,8 +313,7 @@ a.ds-menu__home:hover b {
   }
 }
 
-/* Digital Service is light only, like GDS 1.0: data-theme="light" on <html>
-   keeps GDS light on a device set to dark. */
-:root[data-theme='light'] {
+/* GDS 1.0 has no dark mode: native controls stay light too */
+:root {
   color-scheme: light;
 }

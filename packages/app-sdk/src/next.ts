@@ -323,9 +323,10 @@ export function healthRoute(check?: () => Promise<void>) {
  * The shell's "Signing you out" page: plain HTML, as it loads each app's
  * front-channel sign-out in a hidden frame and, with `moveOnTo`, moves on by
  * itself, with no script. Without `moveOnTo` it reports that signing out
- * didn't finish. It has no GDS stylesheet, so its colours repeat GDS 0.1.2's
- * light tokens (surface base, subtle, border subtle, text primary and
- * secondary, link, focus ring); change them with GDS.
+ * didn't finish. It has no GDS stylesheet, so its colours repeat GDS 1.0's
+ * tokens (the Digital Service ground and its text, the pane, surface base,
+ * border subtle, content primary and secondary, the focus ring); change them
+ * with GDS.
  */
 function signingOutPage(page: {
   title: string;
@@ -338,26 +339,26 @@ function signingOutPage(page: {
   const title = escapeHtml(page.title);
   const refresh = page.moveOnTo ? `<meta http-equiv="refresh" content="2;url=${escapeHtml(page.moveOnTo)}">` : '';
   return `<!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 ${refresh}<title>${title}</title>
 <style>
 :root{color-scheme:light}
-body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr;background:#fcfcfc;color:#202020;font:400 1rem/1.5 ${font}}
-header{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 24px;border-bottom:1px solid #d9d9d9;box-sizing:border-box}
-.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#202020;color:#fcfcfc}
+body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr;gap:24px;padding:24px 16px 16px;box-sizing:border-box;background:#006dff;color:#1b1b1b;font:400 1rem/1.5 ${font}}
+header{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;color:#ffffff}
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff;color:#1b1b1b}
 .mark svg{width:18px;height:18px}
 .name{display:grid}
-.name b{font:600 1rem/1.25 ${font}}
-.name span{font:400 .75rem/1.5 ${font};color:#646464}
-main{display:grid;place-items:center;padding:24px}
-.card{display:grid;justify-items:center;gap:12px;width:min(100%,26rem);box-sizing:border-box;padding:40px 32px;border:1px solid #d9d9d9;border-radius:12px;background:#f9f9f9;text-align:center}
-.spinner{width:32px;height:32px;margin-bottom:8px;border:3px solid #d9d9d9;border-top-color:#202020;border-radius:50%;animation:spin .9s linear infinite}
+.name b{font:500 .9375rem/1.3 ${font}}
+.name span{font:400 .625rem/1.3 ${font};text-transform:uppercase;opacity:.7}
+main{display:grid;place-items:center;padding:24px;border-radius:32px;background:#f7f5f2}
+.card{display:grid;justify-items:center;gap:12px;width:min(100%,26rem);box-sizing:border-box;padding:40px 32px;border:1px solid #dcdad7;border-radius:14px;background:#ffffff;text-align:center}
+.spinner{width:32px;height:32px;margin-bottom:8px;border:3px solid #dcdad7;border-top-color:#1b1b1b;border-radius:50%;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
-h1{margin:0;font:600 1.2rem/1.25 ${font}}
-p{margin:0;color:#646464}
-a{color:#0d74ce}
-a:focus-visible{outline:2px solid #0090ff;outline-offset:2px;border-radius:4px}
+h1{margin:0;font:500 1.25rem/1.3 ${font}}
+p{margin:0;color:#525251}
+a{color:#1b1b1b}
+a:focus-visible{outline:2px solid #006dff;outline-offset:2px;border-radius:4px}
 iframe{display:none}
 </style></head>
 <body>

@@ -44,19 +44,27 @@ const viewer = await ds.getViewer(); // whose data to show: see "View as someone
 
 `examples/app-template` is a complete app built this way.
 
-### The top bar
+### The frame and the top bar
 
 ```tsx
 // src/app/layout.tsx
-import { DsTopBar } from '@open-earth-foundation/ds-app-sdk/react';
+import { DsFrame } from '@open-earth-foundation/ds-app-sdk/react';
+import '@open-earth-foundation/gds-tokens/css';
+import '@open-earth-foundation/gds-tokens/fonts.css';
+import '@open-earth-foundation/gds-react/styles.css';
+import '@open-earth-foundation/ds-app-sdk/top-bar.css';
 
-{/* Light only, like GDS 1.0: without data-theme="light", GDS follows a device set to dark. */}
-<html lang="en" data-theme="light">
+<html lang="en">
   <body>
-    <DsTopBar current={{ id, name, icon }} homeUrl={`${shellUrl}/home`} apps={apps} user={user} />
+    <a className="skip-link" href="#main">Skip to content</a>
+    <DsFrame current={{ id, name, icon }} homeUrl={`${shellUrl}/home`} apps={apps} user={user} actor={actor}>
+      {children}
+    </DsFrame>
 ```
 
-In an app, the lockup ("My app, part of Digital Service") goes to the app's own start page (`appHomeUrl`, default `/`); the way back to the Digital Service home is **Back to your home** in the apps menu. Digital Service is light only: GDS 1.0 has no dark mode.
+`DsFrame` is GDS 1.0's page (`AppShell`): the Digital Service ground, `DsTopBar`, the content pane (`<main id="main">`, so pages render their content with no `<main>` of their own) and the footer. `paneClassName` styles the pane, `footerLinks` and `footerCopyright` fill the footer, and `tool` sets another tool's ground (GDS `data-gds-tool`).
+
+`DsTopBar` alone is GDS's `TopBar` on the Digital Service ground; put it in `AppShell.Top`. On the shell, it starts with the GCoM Digital Service logo, which leads home. In an app, it starts with the app's lockup ("My app, part of Digital Service"), which goes to the app's own start page (`appHomeUrl`, default `/`); the way back to the Digital Service home is **Back to your home** in the apps menu. With `user={null}` it is the public bar: `links`, and **Sign in** when you pass `signInUrl`. GDS 1.0 has no dark mode.
 
 ### Data for the warehouse
 
