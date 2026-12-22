@@ -84,6 +84,23 @@ test('screenshots of the walkthrough', async ({ page }) => {
   await page.goto(`${SHELL}/developers`);
   await shot(page, '13-for-app-teams');
 
+  await page.goto(`${SHELL}/developers#existing-apps`);
+  await expect(page.getByRole('heading', { level: 2, name: /Already have an app\?/ })).toBeInViewport();
+  await shot(page, '15-existing-apps');
+
+  await page.goto(`${SHELL}/admin/team`);
+  await expect(page.getByRole('heading', { name: 'Every city' })).toBeVisible();
+  await shot(page, '16-teams-and-roles');
+  await page.getByRole('link', { name: /^Riverton/ }).first().click();
+  await expect(page.getByRole('region', { name: 'Riverton’s team' })).toBeVisible();
+  await shot(page, '17-city-team', true);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto(`${SHELL}/home`);
+  await expect(page.getByText('All of Digital Service')).toBeVisible();
+  await shot(page, '18-home-tablet');
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   await page.goto(`${SHELL}/home`);
   await page.getByRole('button', { name: /account/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
