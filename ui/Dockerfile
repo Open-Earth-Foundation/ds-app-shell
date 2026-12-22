@@ -18,9 +18,9 @@ ARG NODE_VERSION=24.13.0-slim
 #     -t ds-shell-ui ui
 #
 # GDS comes from GitHub Packages, private to the OEF organisation, so npm needs
-# a token with read:packages. It comes in as a BuildKit secret, mounted only
-# for the npm steps: never an ARG or ENV, so it stays out of the image and its
-# history.
+# a token with read:packages. It comes in as a BuildKit secret, a file mounted
+# only for the npm steps and read into npm's environment there: never an ARG or
+# ENV, so it stays out of the image and its history.
 #
 # A named context replaces the stage of the same name, so the stage below only
 # runs, and stops the build, when the context is missing.
@@ -39,8 +39,8 @@ COPY --from=app-sdk package.json package-lock.json .npmrc tsconfig.json tsconfig
 COPY --from=app-sdk src ./src
 
 RUN --mount=type=cache,target=/root/.npm \
-  --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=true \
-  npm ci --no-audit --no-fund \
+  --mount=type=secret,id=github_token,required=true \
+  GITHUB_TOKEN="$(cat /run/secrets/github_token)" npm ci --no-audit --no-fund \
   && npm run build
 
 # ============================================
@@ -64,7 +64,8 @@ COPY --from=app-sdk-build /packages/app-sdk/dist /packages/app-sdk/dist
 RUN --mount=type=cache,target=/root/.npm \
   --mount=type=cache,target=/usr/local/share/.cache/yarn \
   --mount=type=cache,target=/root/.local/share/pnpm/store \
-  --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=true \
+  --mount=type=secret,id=github_token,required=true \
+  export GITHUB_TOKEN="$(cat /run/secrets/github_token)" && \
   if [ -f package-lock.json ]; then \
   npm ci --no-audit --no-fund; \
   elif [ -f yarn.lock ]; then \
