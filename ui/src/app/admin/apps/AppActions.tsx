@@ -50,7 +50,7 @@ export function AppActions({
           </a>
         ) : (
           <Dialog.Root open={open} onOpenChange={setOpen}>
-            <Dialog.Trigger render={<Button variant="ghost" size="sm" disabled={pending} />}>Remove</Dialog.Trigger>
+            <Dialog.Trigger render={<Button variant="tertiary" size="sm" disabled={pending} />}>Remove</Dialog.Trigger>
             <Dialog.Popup
               title={`Remove ${app.name}?`}
               description="It leaves everyone’s home and the apps menu. You can register it again from its address."

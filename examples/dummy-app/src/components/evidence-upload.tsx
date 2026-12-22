@@ -64,7 +64,7 @@ export function EvidenceUpload({ readOnly }: { readOnly: boolean }) {
             <FileUpload.Item key={file.id} name={file.name} meta={formatFileSize(file.size, 'en-GB')} error={file.error}>
               {file.error ? null : <Badge kind="neutral">Not uploaded</Badge>}
               <Button
-                variant="ghost"
+                variant="tertiary"
                 size="sm"
                 iconOnly
                 aria-label={`Remove ${file.name}`}

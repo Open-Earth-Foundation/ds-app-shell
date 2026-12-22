@@ -13,7 +13,7 @@ export function Help({ label, children }: { label: string; children: string }) {
   return (
     <>
       <Tooltip content={children}>
-        <Button variant="ghost" size="sm" iconOnly aria-label={label} aria-describedby={id}>
+        <Button variant="tertiary" size="sm" iconOnly aria-label={label} aria-describedby={id}>
           <InfoIcon />
         </Button>
       </Tooltip>

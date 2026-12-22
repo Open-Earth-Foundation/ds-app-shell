@@ -55,7 +55,7 @@ export function SectorDetails({
 
   return (
     <DrawerRoot>
-      <DrawerTrigger render={<Button variant={trigger === "name" ? "secondary" : "ghost"} size="sm" />}>
+      <DrawerTrigger render={<Button variant={trigger === "name" ? "secondary" : "tertiary"} size="sm" />}>
         {trigger === "name" ? (
           sector.label
         ) : (

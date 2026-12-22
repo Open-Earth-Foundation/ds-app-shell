@@ -225,7 +225,7 @@ export function ManifestExplorer() {
                   </Button>
                 )}
                 {phase !== "done" ? (
-                  <Button size="sm" variant="ghost" className={s.controlGhost} onClick={() => setPhase("done")}>
+                  <Button size="sm" variant="tertiary" className={s.controlGhost} onClick={() => setPhase("done")}>
                     Show it all
                   </Button>
                 ) : null}

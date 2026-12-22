@@ -42,7 +42,7 @@ export function ReviewActions({ id, name, stage }: { id: string; name: string; s
           </Button>
         </form>
         <Dialog.Root open={open} onOpenChange={setOpen}>
-          <Dialog.Trigger render={<Button variant="ghost" size="sm" disabled={busy} />}>Decline</Dialog.Trigger>
+          <Dialog.Trigger render={<Button variant="tertiary" size="sm" disabled={busy} />}>Decline</Dialog.Trigger>
           <Dialog.Popup
             title={`Decline ${name}?`}
             description="The developer sees your reason on their apps page, and can ask again once it is fixed."
@@ -79,7 +79,7 @@ export function TakeDown({ id, name }: { id: string; name: string }) {
   return (
     <div className={styles.actions}>
       <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger render={<Button variant="ghost" size="sm" disabled={pending} />}>Take down</Dialog.Trigger>
+        <Dialog.Trigger render={<Button variant="tertiary" size="sm" disabled={pending} />}>Take down</Dialog.Trigger>
         <Dialog.Popup
           title={`Take ${name} off the home?`}
           description="It leaves everyone’s home and goes back to testing: only its developer can sign in. To be on the home again, it comes back to you."

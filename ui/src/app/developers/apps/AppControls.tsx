@@ -143,7 +143,7 @@ export function DeleteApp({ clientId, name, onHome, disabled }: { clientId: stri
   return (
     <div className={styles.control}>
       <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger render={<Button variant="ghost" size="sm" disabled={pending || disabled} />}>Delete the app</Dialog.Trigger>
+        <Dialog.Trigger render={<Button variant="tertiary" size="sm" disabled={pending || disabled} />}>Delete the app</Dialog.Trigger>
         <Dialog.Popup
           title={`Delete ${name}?`}
           description={
