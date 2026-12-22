@@ -24,6 +24,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "nest build && node --env-file-if-exists=.env dist/db/seed.js",
+    "db:reset-team": "node --env-file-if-exists=.env src/db/reset-team.ts",
     "schema:sync": "cp ../schemas/app-manifest/v0/ds-app.schema.json src/registry/ds-app.schema.v0.json"
   },
   "dependencies": {

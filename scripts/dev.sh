@@ -4,8 +4,9 @@
 #   ./scripts/dev.sh          start everything (Ctrl-C stops the apps; the containers keep running)
 #   ./scripts/dev.sh stop     stop the containers too
 #   ./scripts/dev.sh reset-demo   before a demo: remove apps registered by address, reset the seeded apps,
-#                                 end any "view as", put back the test users' demo data and the
+#                                 end any "view as", put back the test users' demo data, the
 #                                 developer's apps (the partner app in testing, nothing asked or approved)
+#                                 and the example teams and roles
 #
 # It starts Postgres for the shell, each example app and the data warehouse,
 # the identity service (core-identity-service, develop) with its own database,
@@ -53,6 +54,11 @@ case "${1:-}" in
     if [ "${DS_DEV_FAKE_LOGIN:-false}" != "true" ]; then
       scripts/lib/demo-data.sh || die "Resetting the demo data failed (above)."
     fi
+    # After demo-data.sh, which puts the city user in the people list: the
+    # example teams give them their role in Riverton straight away.
+    (cd api && set -a && . ./.env && set +a && npm run --silent db:reset-team) ||
+      die "Resetting the example teams failed (above)."
+    say "Example teams and roles reset: four cities, two networks, the changes log as seeded."
     say "Reload the home."
     exit 0
     ;;
