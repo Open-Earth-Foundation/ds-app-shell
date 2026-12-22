@@ -1,10 +1,10 @@
 import { DsAppTile } from "@open-earth-foundation/ds-app-sdk/react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Alert, Badge } from "@/components/gds";
+import { Alert, Badge, Button } from "@/components/gds";
 import { groupByStage, listApps, type ShellApp, STAGE_TEXT, type Stage, stageHeading } from "@/lib/api";
 import styles from "./page.module.css";
-import { Lockup, PublicHeader, SIGN_IN, Soon } from "./PublicHeader";
+import { PublicFrame, SIGN_IN } from "./PublicFrame";
 
 // The landing page: Prototype Lab landing v1 (Michael Reuss's v3.3 landing,
 // rebuilt on GDS). The words are the lab's.
@@ -13,14 +13,11 @@ const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 
 export default function Landing() {
   return (
-    <div className={styles.landing}>
-      <PublicHeader home />
-      <main id="main">
-        <Suspense fallback={<Hero count={null} />}>
-          <LandingContent />
-        </Suspense>
-      </main>
-    </div>
+    <PublicFrame paneClassName={styles.landing}>
+      <Suspense fallback={<Hero count={null} />}>
+        <LandingContent />
+      </Suspense>
+    </PublicFrame>
   );
 }
 
@@ -39,12 +36,10 @@ function Hero({ count }: { count: number | null }) {
         {lead} apps, one guided path, so working with and reporting
         on your city’s climate action is easy to do and easy to trust.
       </p>
-      <div>
-        {/* A route handler: a plain link, so a full page load and never a prefetch. */}
-        <a className={styles.cta} href={SIGN_IN}>
-          Sign in
-        </a>
-      </div>
+      {/* The main next step: Primary. A route handler, so a plain link: a full page load, never a prefetch. */}
+      <Button nativeButton={false} size="lg" render={<a href={SIGN_IN} className="button-link" role="link" />}>
+        Sign in
+      </Button>
     </section>
   );
 }
@@ -84,12 +79,6 @@ function Field({ stage, apps }: { stage: Stage; apps: ShellApp[] }) {
   );
 }
 
-/** The copyright year, cached: reading the clock while prerendering is an error with cacheComponents. */
-async function thisYear() {
-  "use cache";
-  return new Date().getFullYear();
-}
-
 async function LandingContent() {
   // The landing shows the journey: five steps, in one row. Other (example apps) is only on the signed-in home.
   const apps = await listApps()
@@ -97,7 +86,6 @@ async function LandingContent() {
     .catch(() => null);
   const named = (id: string) => apps?.find((app) => app.id === id)?.name;
   const ownApps = [named("ghgi"), named("cap"), named("crva")].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1");
-  const year = await thisYear();
 
   return (
     <>
@@ -109,11 +97,9 @@ async function LandingContent() {
           ))}
         </section>
       ) : (
-        <div className={styles.notice}>
-          <Alert kind="warning" title="The apps can’t be shown right now">
-            Try again in a moment.
-          </Alert>
-        </div>
+        <Alert kind="warning" title="The apps can’t be shown right now">
+          Try again in a moment.
+        </Alert>
       )}
       <section className={styles.how}>
         <div className={styles.howHead}>
@@ -164,23 +150,6 @@ async function LandingContent() {
           <Link href="/developers">How to build an app for Digital Service</Link>
         </p>
       </section>
-      <footer className={styles.foot}>
-        <div className={styles.footRow}>
-          <Lockup sub={false} />
-          <nav className={styles.nav} aria-label="About Digital Service">
-            <Soon>Contact</Soon>
-            <Soon>Methodology</Soon>
-            <Soon>About</Soon>
-            <Link className={styles.signIn} href="/developers">
-              For app teams
-            </Link>
-          </nav>
-        </div>
-        <p>
-          © {year} Digital Service. All rights reserved. A service of Global Covenant of Mayors, supported by C40 Cities Climate
-          Leadership Group.
-        </p>
-      </footer>
     </>
   );
 }

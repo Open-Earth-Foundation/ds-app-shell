@@ -1,6 +1,6 @@
 .back {
   justify-self: start;
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
 }
 
 .register,
@@ -18,7 +18,7 @@
 .register h2,
 .list h2 {
   margin: 0;
-  font: var(--gds-type-display-sm);
+  font: var(--gds-type-subtitle);
 }
 
 .registerRow {
@@ -39,25 +39,25 @@
   flex: 0 1 16rem;
 }
 
-/* A native select, drawn like a GDS text field (GDS 0.1.2 has no select yet). */
+/* A native select, drawn like a GDS text field. */
 .stageField label {
-  font: var(--gds-type-label-md);
-  color: var(--gds-color-text-primary);
+  font: var(--gds-type-body-m-strong);
+  color: var(--gds-color-content-default-primary);
 }
 
 .required {
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-tertiary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .stageField select {
   height: var(--gds-input-height);
   padding: 0 var(--gds-input-padding-x);
-  border: var(--gds-border-default) solid var(--gds-input-border);
+  border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius);
   background: var(--gds-input-bg);
   color: var(--gds-input-fg);
-  font: var(--gds-type-text-md);
+  font: var(--gds-type-body-m);
 }
 
 .stageField select:hover {
@@ -72,8 +72,8 @@
 
 .stageField p {
   margin: 0;
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 /* Moving an app to another step, in its row */
@@ -93,11 +93,11 @@
   height: var(--gds-size-control-sm);
   min-width: 9rem;
   padding: 0 var(--gds-space-inset-xs);
-  border: var(--gds-border-default) solid var(--gds-input-border);
+  border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius);
   background: var(--gds-input-bg);
   color: var(--gds-input-fg);
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
 }
 
 .stepForm select:hover {
@@ -111,7 +111,7 @@
 }
 
 .registerRow > button {
-  margin-top: calc(var(--gds-type-label-md-font-size) * 1.5 + var(--gds-space-gap-xs));
+  margin-top: calc(var(--gds-type-body-m-strong-font-size) * 1.5 + var(--gds-space-gap-xs));
 }
 
 .appCell {
@@ -127,8 +127,8 @@
 }
 
 .muted {
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -140,7 +140,7 @@
 
 .takeDownLink {
   align-self: center;
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
 }
 
 .actionRow {
@@ -176,7 +176,7 @@
 .empty {
   margin: 0;
   max-width: 60rem;
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .requests {
@@ -191,9 +191,9 @@
   display: grid;
   gap: var(--gds-space-gap-md);
   padding: var(--gds-space-inset-lg);
-  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  border: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
+  background: var(--gds-color-surface-default-base);
 }
 
 .requestHead {
@@ -212,11 +212,11 @@
   grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--gds-space-gap-xs) var(--gds-space-gap-md);
   margin: 0;
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
 }
 
 .requestFacts dt {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .requestFacts dd {
@@ -242,16 +242,16 @@
 }
 
 .reasonForm label {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .reasonForm textarea {
   padding: var(--gds-space-inset-xs) var(--gds-input-padding-x);
-  border: var(--gds-border-default) solid var(--gds-input-border);
+  border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius);
   background: var(--gds-input-bg);
   color: var(--gds-input-fg);
-  font: var(--gds-type-text-md);
+  font: var(--gds-type-body-m);
   resize: vertical;
 }
 
@@ -267,7 +267,7 @@
   align-items: center;
   gap: var(--gds-space-gap-md);
   padding: var(--gds-space-inset-sm) 0;
-  border-bottom: var(--gds-border-default) solid var(--gds-color-border-default);
+  border-bottom: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
 }
 
 @media (max-width: 760px) {

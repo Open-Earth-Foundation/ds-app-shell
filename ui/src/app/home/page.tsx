@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Alert, Badge, Button, KeyFigure } from "@/components/gds";
-import { ShellTopBar } from "@/components/ShellTopBar";
+import { ShellFrame, ShellLoading } from "@/components/ShellFrame";
 import { getMe, groupByStage, listApps, pageViewer, type ShellApp, STAGE_TEXT, type Stage, stageHeading } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import { myWarehouseInventories, type WarehouseInventory } from "@/lib/records";
@@ -16,7 +16,7 @@ const stageId = (stage: Stage) => `stage-${stage.toLowerCase().replaceAll(" ", "
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<p className="loading">Loading your home…</p>}>
+    <Suspense fallback={<ShellLoading>Loading your home…</ShellLoading>}>
       <Home />
     </Suspense>
   );
@@ -105,50 +105,47 @@ async function Home() {
   const firstName = (viewer.user.name ?? "").split(" ")[0];
 
   return (
-    <>
-      <ShellTopBar viewer={viewer} apps={apps ?? []} />
-      <main id="main" className="page">
-        <div className="page-head page-head__row">
-          <h1>{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
-          {viewer.isAdmin ? (
-            <div className={styles.adminActions}>
-              <Button variant="secondary" nativeButton={false} render={<a href="/admin/apps" className="button-link" role="link" />}>
-                Manage apps
-              </Button>
-              <Button variant="secondary" nativeButton={false} render={<a href="/admin/people" className="button-link" role="link" />}>
-                View as someone
-              </Button>
-            </div>
-          ) : null}
-        </div>
-        <FromTheWarehouse inventories={inventories} apps={apps ?? []} />
-        <section className={styles.section} aria-labelledby="all-apps">
-          <p className="kicker" id="all-apps">
-            All of Digital Service
-          </p>
-          {apps ? (
-            <div className={styles.fields}>
-              {groupByStage(apps).map(({ stage, apps: list }) => (
-                <section key={stage} className={styles.field} aria-labelledby={stageId(stage)}>
-                  <h2 id={stageId(stage)}>{stageHeading(stage)}</h2>
-                  <p>{STAGE_TEXT[stage]}</p>
-                  <ul className={styles.apps}>
-                    {list.map((app) => (
-                      <li key={app.id}>
-                        <AppRow app={app} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <Alert kind="warning" title="The apps can’t be shown right now">
-              Try again in a moment.
-            </Alert>
-          )}
-        </section>
-      </main>
-    </>
+    <ShellFrame viewer={viewer} apps={apps ?? []}>
+      <div className="page-head page-head__row">
+        <h1>{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
+        {viewer.isAdmin ? (
+          <div className={styles.adminActions}>
+            <Button variant="secondary" nativeButton={false} render={<a href="/admin/apps" className="button-link" role="link" />}>
+              Manage apps
+            </Button>
+            <Button variant="secondary" nativeButton={false} render={<a href="/admin/people" className="button-link" role="link" />}>
+              View as someone
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      <FromTheWarehouse inventories={inventories} apps={apps ?? []} />
+      <section className={styles.section} aria-labelledby="all-apps">
+        <p className="kicker" id="all-apps">
+          All of Digital Service
+        </p>
+        {apps ? (
+          <div className={styles.fields}>
+            {groupByStage(apps).map(({ stage, apps: list }) => (
+              <section key={stage} className={styles.field} aria-labelledby={stageId(stage)}>
+                <h2 id={stageId(stage)}>{stageHeading(stage)}</h2>
+                <p>{STAGE_TEXT[stage]}</p>
+                <ul className={styles.apps}>
+                  {list.map((app) => (
+                    <li key={app.id}>
+                      <AppRow app={app} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <Alert kind="warning" title="The apps can’t be shown right now">
+            Try again in a moment.
+          </Alert>
+        )}
+      </section>
+    </ShellFrame>
   );
 }

@@ -1,6 +1,6 @@
 .back {
   justify-self: start;
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
 }
 
 /* Register, try it, put it on the home */
@@ -18,24 +18,24 @@
   display: grid;
   gap: var(--gds-space-1);
   padding: var(--gds-space-inset-md);
-  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  border: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
+  background: var(--gds-color-surface-default-base);
   counter-increment: step;
 }
 
 .steps b {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .steps b::before {
   content: counter(step) ". ";
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .steps span {
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 @media (max-width: 760px) {
@@ -49,9 +49,9 @@
   display: grid;
   gap: var(--gds-space-gap-md);
   padding: var(--gds-space-inset-lg);
-  border: var(--gds-border-default) solid var(--gds-color-border-default);
+  border: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
+  background: var(--gds-color-surface-default-base);
 }
 
 .panelHead {
@@ -62,19 +62,19 @@
 .panelHead h2,
 .list h2 {
   margin: 0;
-  font: var(--gds-type-display-sm);
+  font: var(--gds-type-subtitle);
 }
 
 .panelHead p,
 .mutedText {
   margin: 0;
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .muted {
   margin: 0;
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .form,
@@ -86,12 +86,12 @@
 
 .publish {
   padding-top: var(--gds-space-gap-md);
-  border-top: var(--gds-border-default) solid var(--gds-color-border-default);
+  border-top: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
 }
 
 .publish h4 {
   margin: 0;
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .formRow {
@@ -111,11 +111,11 @@
 }
 
 .required {
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-tertiary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
-/* A native textarea and select, drawn like a GDS text field (GDS 0.1.2 has neither). */
+/* A native textarea and select, drawn like a GDS text field (GDS has no textarea). */
 .textareaField,
 .selectField {
   display: grid;
@@ -128,17 +128,17 @@
 
 .textareaField label,
 .selectField label {
-  font: var(--gds-type-label-md);
-  color: var(--gds-color-text-primary);
+  font: var(--gds-type-body-m-strong);
+  color: var(--gds-color-content-default-primary);
 }
 
 .textareaField textarea,
 .selectField select {
-  border: var(--gds-border-default) solid var(--gds-input-border);
+  border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius);
   background: var(--gds-input-bg);
   color: var(--gds-input-fg);
-  font: var(--gds-type-text-md);
+  font: var(--gds-type-body-m);
 }
 
 .textareaField textarea {
@@ -166,8 +166,8 @@
 .textareaField p,
 .selectField p {
   margin: 0;
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .mono {
@@ -176,8 +176,8 @@
 
 .more summary {
   cursor: pointer;
-  font: var(--gds-type-label-md);
-  color: var(--gds-color-text-primary);
+  font: var(--gds-type-body-m-strong);
+  color: var(--gds-color-content-default-primary);
 }
 
 .more[open] summary {
@@ -203,7 +203,7 @@
 }
 
 .copyField label {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .copyRow {
@@ -216,11 +216,11 @@
   min-width: 0;
   height: var(--gds-input-height);
   padding: 0 var(--gds-input-padding-x);
-  border: var(--gds-border-default) solid var(--gds-input-border);
+  border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius);
-  background: var(--gds-color-surface-subtle);
+  background: var(--gds-color-surface-default-subtle);
   color: var(--gds-input-fg);
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
   font-family: var(--gds-font-family-mono);
 }
 
@@ -238,11 +238,11 @@
   flex: none;
   height: var(--gds-input-height);
   padding: 0 var(--gds-space-inset-md);
-  border: var(--gds-border-default) solid var(--gds-input-border);
+  border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius);
-  background: var(--gds-color-surface-base);
-  color: var(--gds-color-text-primary);
-  font: var(--gds-type-label-md);
+  background: var(--gds-color-surface-default-base);
+  color: var(--gds-color-content-default-primary);
+  font: var(--gds-type-body-m-strong);
   cursor: pointer;
 }
 
@@ -273,9 +273,9 @@
 .markLetter {
   display: grid;
   place-items: center;
-  border: var(--gds-border-default) solid var(--gds-color-border-default);
-  background: var(--gds-color-surface-subtle);
-  font: var(--gds-type-label-md);
+  border: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
+  background: var(--gds-color-surface-default-subtle);
+  font: var(--gds-type-body-m-strong);
 }
 
 .appTitle {
@@ -285,7 +285,7 @@
 
 .appTitle h3 {
   margin: 0;
-  font: var(--gds-type-display-xs);
+  font: var(--gds-type-body-m-strong);
 }
 
 .badges {
@@ -312,11 +312,11 @@
   grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--gds-space-gap-xs) var(--gds-space-gap-md);
   margin: 0;
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
 }
 
 .facts dt {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .facts dd {
@@ -332,7 +332,7 @@
   align-items: flex-start;
   gap: var(--gds-space-gap-sm);
   padding-top: var(--gds-space-gap-md);
-  border-top: var(--gds-border-default) solid var(--gds-color-border-default);
+  border-top: var(--gds-border-width-default) solid var(--gds-color-line-border-subtle);
 }
 
 .control {

@@ -15,19 +15,19 @@
   gap: var(--gds-space-gap-sm);
   align-content: start;
   padding: var(--gds-space-inset-lg);
-  border: 1px solid var(--gds-color-border-subtle);
+  border: 1px solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
+  background: var(--gds-color-surface-default-base);
 }
 
 .field h2 {
   margin: 0;
-  font: var(--gds-type-display-md);
+  font: var(--gds-type-title);
 }
 
 .field > p {
   margin: 0;
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .apps {
@@ -38,7 +38,7 @@
 }
 
 .apps li + li {
-  border-top: 1px solid var(--gds-color-border-subtle);
+  border-top: 1px solid var(--gds-color-line-border-subtle);
 }
 
 .app {
@@ -47,7 +47,7 @@
   gap: var(--gds-space-gap-sm);
   min-height: var(--gds-size-touch-target);
   padding: var(--gds-space-inset-sm) 0;
-  color: var(--gds-color-text-primary);
+  color: var(--gds-color-content-default-primary);
   text-decoration: none;
   border-radius: var(--gds-radius-control);
 }
@@ -60,17 +60,17 @@
 }
 
 .appText b {
-  font: var(--gds-type-label-md);
+  font: var(--gds-type-body-m-strong);
 }
 
 .appText span {
-  font: var(--gds-type-text-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .go {
   display: inline-flex;
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .go svg {
@@ -83,11 +83,11 @@ a.app:hover b {
 }
 
 a.app:hover .go {
-  color: var(--gds-color-text-primary);
+  color: var(--gds-color-content-default-primary);
 }
 
 .isSoon b {
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 @media (max-width: 900px) {
@@ -114,9 +114,9 @@ a.app:hover .go {
 
 .figure {
   padding: var(--gds-space-inset-lg);
-  border: 1px solid var(--gds-color-border-subtle);
+  border: 1px solid var(--gds-color-line-border-subtle);
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-base);
+  background: var(--gds-color-surface-default-base);
 
   /* The figure and its unit stay on one line: "1,477,300 t CO₂e". */
   & :global(.gds-key-figure__unit) {

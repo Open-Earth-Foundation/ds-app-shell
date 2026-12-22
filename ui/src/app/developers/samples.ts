@@ -147,8 +147,9 @@ export const GET = manifestRoute(manifest);`;
 
 export const LAYOUT_TSX = `// src/app/layout.tsx
 import { fetchDsCatalogue } from "@open-earth-foundation/ds-app-sdk";
-import { DsTopBar } from "@open-earth-foundation/ds-app-sdk/react";
+import { DsFrame } from "@open-earth-foundation/ds-app-sdk/react";
 import "@open-earth-foundation/gds-tokens/css";
+import "@open-earth-foundation/gds-tokens/fonts.css";
 import "@open-earth-foundation/gds-react/styles.css";
 import "@open-earth-foundation/ds-app-sdk/top-bar.css";
 import { APP } from "@/ds-app";
@@ -157,18 +158,20 @@ import { ds, shellUrl } from "@/lib/ds";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [viewer, apps] = await Promise.all([ds.getViewer(), fetchDsCatalogue(process.env.DS_SHELL_API_URL)]);
   return (
-    // Light only: GDS follows the device's dark setting unless data-theme says light
-    <html lang="en" data-theme="light">
+    <html lang="en">
       <body>
-        <DsTopBar
+        <a className="skip-link" href="#main">Skip to content</a>
+        {/* The ground, the top bar, the content pane (<main id="main">) and the footer */}
+        <DsFrame
           current={{ id: APP.id, name: APP.name, icon: APP.icon }}
           homeUrl={\`\${shellUrl}/home\`}
           apps={apps}
           user={viewer ? { name: viewer.user.name, email: viewer.user.email } : null}
           actor={viewer?.actor}
           stopViewingUrl={ds.stopViewingUrl}
-        />
-        {children}
+        >
+          {children}
+        </DsFrame>
       </body>
     </html>
   );

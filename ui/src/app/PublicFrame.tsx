@@ -1,53 +1,49 @@
-import { DsIcon } from "@open-earth-foundation/ds-app-sdk/react";
-import Link from "next/link";
-import styles from "./page.module.css";
+import { DsFrame } from "@open-earth-foundation/ds-app-sdk/react";
+import { type ReactNode, Suspense } from "react";
 
-// The header and lockup of the public pages: the landing and /developers.
+// The frame of the public pages (the landing and /developers): the Digital
+// Service ground, the public top bar with "Sign in", the content pane and the
+// footer. The words are the Prototype Lab's (landing v1). Its Contact,
+// Methodology and About links lead nowhere yet, so they are left out: on the
+// Digital Service ground a dimmed link can't be read (GDS figma-parity, 16).
 
 export const SIGN_IN = "/auth/login?returnTo=%2Fhome";
 
-export function Lockup({ sub = true }: { sub?: boolean }) {
+const LINKS = [{ label: "For app teams", href: "/developers" }];
+
+/** The copyright year, cached: reading the clock while prerendering is an error with cacheComponents. */
+async function thisYear() {
+  "use cache";
+  return new Date().getFullYear();
+}
+
+async function Copyright() {
+  const year = await thisYear();
   return (
-    <span className={styles.lockup}>
-      <span className="ds-tile ds-tile--mark" aria-hidden="true">
-        <DsIcon name="leaf" />
-      </span>
-      <span className={styles.lockupText}>
-        <b>Digital Service</b>
-        {sub ? <span>for city climate teams</span> : null}
-      </span>
-    </span>
+    <>
+      © {year} Digital Service. All rights reserved. A service of Global Covenant of Mayors, supported by C40 Cities Climate
+      Leadership Group.
+    </>
   );
 }
 
-/** A link that isn't there yet: shown dimmed, and read as "…, coming soon". */
-export function Soon({ children }: { children: string }) {
+export function PublicFrame({ children, paneClassName }: { children: ReactNode; paneClassName?: string }) {
   return (
-    <span className={styles.soon} title="Coming soon">
+    <DsFrame
+      homeUrl="/"
+      apps={[]}
+      user={null}
+      links={LINKS}
+      signInUrl={SIGN_IN}
+      footerLinks={LINKS}
+      footerCopyright={
+        <Suspense fallback={null}>
+          <Copyright />
+        </Suspense>
+      }
+      paneClassName={paneClassName}
+    >
       {children}
-      <span className="visually-hidden">, coming soon</span>
-    </span>
-  );
-}
-
-/** On the landing the lockup is plain; elsewhere it links to the landing. */
-export function PublicHeader({ home = false }: { home?: boolean }) {
-  return (
-    <header className={styles.top}>
-      {home ? (
-        <Lockup />
-      ) : (
-        <Link href="/" className={styles.lockupLink} aria-label="Digital Service. Go to the start page">
-          <Lockup />
-        </Link>
-      )}
-      <nav className={styles.nav} aria-label="Digital Service">
-        <Soon>Contact</Soon>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler: needs a full page load, never a prefetch */}
-        <a className={styles.signIn} href={SIGN_IN}>
-          Sign in
-        </a>
-      </nav>
-    </header>
+    </DsFrame>
   );
 }

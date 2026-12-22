@@ -15,7 +15,7 @@
 
   .cardStack {
     position: sticky;
-    top: calc(var(--gds-size-layout-topbar) + var(--gds-space-gap-lg));
+    top: var(--gds-space-gap-lg);
   }
 }
 
@@ -51,8 +51,8 @@
   min-width: 0;
   overflow: hidden;
   border-radius: var(--gds-radius-container);
-  background: var(--gds-color-surface-inverse);
-  color: var(--gds-color-text-inverse);
+  background: var(--gds-color-surface-inverse-base);
+  color: var(--gds-color-content-on-inverse-primary);
   box-shadow: var(--gds-elevation-raised);
 }
 
@@ -64,12 +64,12 @@
   gap: var(--gds-space-gap-sm);
   min-height: var(--gds-size-control-lg);
   padding: var(--gds-space-inset-xs) var(--gds-space-inset-xs) var(--gds-space-inset-xs) var(--gds-space-inset-md);
-  border-bottom: 1px solid var(--gds-color-interactive-hover);
+  border-bottom: 1px solid var(--gds-color-interactive-default-bg-hover);
 }
 
 .panelTitle {
-  font: var(--gds-type-code-md);
-  font-weight: var(--gds-font-weight-semibold);
+  font: var(--gds-type-label);
+  font-weight: var(--gds-font-weight-medium);
 }
 
 .controls {
@@ -81,8 +81,8 @@
 
 .status {
   margin-right: var(--gds-space-gap-xs);
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-disabled);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-interactive-disabled-fg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -94,17 +94,17 @@
 
 .controlGhost {
   flex: none;
-  color: var(--gds-color-text-inverse);
+  color: var(--gds-color-content-on-inverse-primary);
 }
 
 .controlGhost:hover {
-  background: var(--gds-color-interactive-hover);
-  color: var(--gds-color-interactive-fg);
+  background: var(--gds-color-interactive-default-bg-hover);
+  color: var(--gds-color-interactive-default-fg);
 }
 
 .progress {
   height: var(--gds-space-1);
-  background: var(--gds-color-interactive-hover);
+  background: var(--gds-color-interactive-default-bg-hover);
 }
 
 .progress span {
@@ -117,7 +117,7 @@
 
 .code {
   padding: var(--gds-space-inset-sm) var(--gds-space-inset-xs);
-  font: var(--gds-type-code-md);
+  font: var(--gds-type-label);
 }
 
 .lines {
@@ -143,8 +143,8 @@
 /* The field being explained: the panel's hover colour, white text, a bar on the left. */
 .option[aria-selected="true"],
 .line[data-selected] {
-  background: var(--gds-color-interactive-hover);
-  color: var(--gds-color-interactive-fg);
+  background: var(--gds-color-interactive-default-bg-hover);
+  color: var(--gds-color-interactive-default-fg);
 }
 
 .option[aria-selected="true"]::before {
@@ -182,7 +182,7 @@
   width: 6ch;
   height: 1em;
   vertical-align: -0.15em;
-  border-bottom: 1px dashed var(--gds-color-text-disabled);
+  border-bottom: 1px dashed var(--gds-color-interactive-disabled-fg);
 }
 
 .caret {
@@ -191,7 +191,7 @@
   height: 1.1em;
   margin-left: 1px;
   vertical-align: -0.2em;
-  background: var(--gds-color-text-inverse);
+  background: var(--gds-color-content-on-inverse-primary);
   animation: blink 1s steps(1) infinite;
 }
 
@@ -214,8 +214,8 @@
 .hint {
   margin: 0;
   padding: var(--gds-space-inset-xs) var(--gds-space-inset-md) var(--gds-space-inset-sm);
-  font: var(--gds-type-text-xs);
-  color: var(--gds-color-text-disabled);
+  font: var(--gds-type-body-s);
+  color: var(--gds-color-interactive-disabled-fg);
 }
 
 /* The explanation beside the code */
@@ -236,15 +236,15 @@
 }
 
 .cardEyebrow {
-  font: var(--gds-type-label-overline);
+  font: var(--gds-type-label);
   text-transform: uppercase;
-  color: var(--gds-color-text-secondary);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .cardPath code {
-  font: var(--gds-type-code-md);
-  font-size: var(--gds-type-display-sm-font-size);
-  font-weight: var(--gds-font-weight-semibold);
+  font: var(--gds-type-label);
+  font-size: var(--gds-type-subtitle-font-size);
+  font-weight: var(--gds-font-weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -255,7 +255,7 @@
 }
 
 .cardMeaning {
-  color: var(--gds-color-text-primary);
+  color: var(--gds-color-content-default-primary);
 }
 
 .cardFacts {
@@ -263,21 +263,21 @@
   gap: var(--gds-space-gap-sm);
   margin: var(--gds-space-gap-xs) 0 0;
   padding-top: var(--gds-space-gap-sm);
-  border-top: 1px solid var(--gds-color-border-subtle);
+  border-top: 1px solid var(--gds-color-line-border-subtle);
 }
 
 .cardFacts dt {
-  font: var(--gds-type-label-sm);
-  color: var(--gds-color-text-secondary);
+  font: var(--gds-type-body-s-strong);
+  color: var(--gds-color-content-default-secondary);
 }
 
 .cardFacts dd {
   margin: 0;
-  font: var(--gds-type-text-sm);
+  font: var(--gds-type-body-s);
   overflow-wrap: anywhere;
 }
 
 .cardFacts code {
-  font: var(--gds-type-code-md);
-  font-size: var(--gds-type-text-sm-font-size);
+  font: var(--gds-type-label);
+  font-size: var(--gds-type-body-s-font-size);
 }

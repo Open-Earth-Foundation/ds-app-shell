@@ -1,9 +1,8 @@
 import { DsTopBar } from "@open-earth-foundation/ds-app-sdk/react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Alert, Badge } from "@/components/gds";
-import landing from "../page.module.css";
-import { PublicHeader } from "../PublicHeader";
+import { Alert, Badge, Button } from "@/components/gds";
+import { PublicFrame } from "../PublicFrame";
 import { CodeBlock, Status } from "./CodeBlock";
 import styles from "./developers.module.css";
 import { DocsNav, type NavItem } from "./DocsNav";
@@ -58,27 +57,24 @@ const ADMIN_ERRORS = [
 
 export default function Developers() {
   return (
-    <div className={landing.landing}>
-      <PublicHeader />
-      <main id="main" className={styles.main}>
-        <Hero />
-        <div className={styles.docs}>
-          <DocsNav items={NAV} />
-          <div className={styles.content}>
-            <Overview />
-            <QuickStart />
-            <SignIn />
-            <Manifest />
-            <Look />
-            <OwnData />
-            <Warehouse />
-            <RegistryApi />
-            <GetRegistered />
-            <Checklist />
-          </div>
+    <PublicFrame paneClassName={styles.main}>
+      <Hero />
+      <div className={styles.docs}>
+        <DocsNav items={NAV} />
+        <div className={styles.content}>
+          <Overview />
+          <QuickStart />
+          <SignIn />
+          <Manifest />
+          <Look />
+          <OwnData />
+          <Warehouse />
+          <RegistryApi />
+          <GetRegistered />
+          <Checklist />
         </div>
-      </main>
-    </div>
+      </div>
+    </PublicFrame>
   );
 }
 
@@ -116,15 +112,15 @@ function Hero() {
           it work.
         </p>
         <div className={styles.heroLinks}>
-          <a className={styles.cta} href="/developers/apps">
+          <Button nativeButton={false} render={<a href="/developers/apps" className="button-link" role="link" />}>
             Register your app
-          </a>
-          <a className={styles.ctaSecondary} href="#quick-start">
+          </Button>
+          <Button nativeButton={false} variant="secondary" render={<a href="#quick-start" className="button-link" role="link" />}>
             Start with the template
-          </a>
-          <a className={styles.ctaSecondary} href="#manifest">
+          </Button>
+          <Button nativeButton={false} variant="secondary" render={<a href="#manifest" className="button-link" role="link" />}>
             See the manifest
-          </a>
+          </Button>
         </div>
         <ul className={styles.heroFacts}>
           <li>
@@ -162,7 +158,7 @@ const RULES: { id: string; title: string; text: string; proposed?: boolean }[] =
   {
     id: "look",
     title: "Look like Digital Service",
-    text: "The Digital Service top bar and GDS, the design system. Light only for now.",
+    text: "The Digital Service frame and top bar, and GDS 1.0, the design system.",
   },
   {
     id: "own-data",
@@ -731,7 +727,7 @@ function Look() {
           <b>Your app’s name and icon</b>, with “part of Digital Service”. They lead to your app’s start page.
         </li>
         <li>
-          <b>The person’s initials</b>, with Sign out, which signs them out of every app.
+          <b>The person’s name and initials</b>, with Sign out, which signs them out of every app.
         </li>
         <li>
           <b>The apps menu</b>, the nine squares: every Digital Service app, and Back to your home.
@@ -748,19 +744,17 @@ function Look() {
           your own.
         </li>
         <li>
-          <b>Light only, for now.</b> Set <code>data-theme=&quot;light&quot;</code> on <code>&lt;html&gt;</code>. Without
-          it, GDS follows the device’s dark setting.
-        </li>
-        <li>
-          <b>The top bar on every page</b>, above everything else.
+          <b>DsFrame around every page.</b> It is GDS 1.0’s page: the Digital Service ground, the top bar, the content
+          pane, which is the page’s <code>&lt;main id=&quot;main&quot;&gt;</code>, and the footer. Your pages render
+          their content only, with no <code>&lt;main&gt;</code> of their own.
         </li>
         <li>
           <b>Icons</b> come from the shared set in the SDK, until GDS ships icons.
         </li>
       </ul>
       <p className={styles.note}>
-        The apps menu uses GDS’s Drawer. It is on GDS main but in no published release yet (the latest is 0.1.2), so{" "}
-        <code>scripts/dev.sh</code> builds GDS from a pinned commit for the apps in this repository.
+        GDS 1.0 is on GitHub Packages, private to the Open Earth Foundation organisation. Installing it needs a GitHub
+        token that can read packages: <code>gh auth refresh -h github.com -s read:packages</code>.
       </p>
     </Section>
   );
@@ -1322,7 +1316,7 @@ const CHECKLIST: ReactNode[] = [
   "Signing out in your app signs you out of every app.",
   "/.well-known/ds-app.json passes schema v0.",
   "/api/health answers 200.",
-  "The top bar on every page, GDS for everything, and data-theme=\"light\".",
+  "DsFrame around every page, and GDS for everything.",
   "Your own database, with rows keyed by the person’s sub.",
   "getViewer() decides whose data to show, and nothing is saved while readOnly.",
 ];
