@@ -7,8 +7,8 @@ The shell is what makes the apps one product: one sign-in, one home that lists e
 ## What's here
 
 ```
-ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Manage apps, View as someone, For app teams, Your apps
-api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as", developers' apps and their review
+ui/                       Shell UI (Next.js 16): landing, sign-in, home, apps menu, Manage apps, Teams and roles, View as someone, For app teams, Your apps
+api/                      Shell API (NestJS 12): App Registry in Postgres, GET /me, people and "view as", developers' apps and their review, teams and roles
 packages/app-sdk/         App SDK seed (for CC-1186): Sign in with DS, silent SSO, the DS top bar
 schemas/app-manifest/v0/  ds-app.json, the manifest every app serves (JSON Schema)
 examples/app-template/    the app a squad copies
@@ -18,7 +18,7 @@ examples/partner-app/     Tree planting tracker: a developer's own app, in testi
 services/records/         LOCAL STAND-IN for core-records: loads the local data warehouse, serves its marts (port 3200)
 docker-compose.yml        Postgres per app and for the warehouse, and the identity service from core-identity-service develop
 scripts/                  dev.sh (one command for all of it), new-app.mjs, docker-build.sh
-e2e/                      Playwright: the demo script step by step, developers' own apps, a smoke test, screenshots
+e2e/                      Playwright: the demo script step by step, developers' own apps, teams and roles, a smoke test, screenshots
 docs/                     ADRs, demo script, proposals for the identity service
 ```
 
@@ -53,6 +53,8 @@ Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address,
 **GDS 1.0.** Every page is GDS 1.0's page (`AppShell`): the Digital Service ground, the top bar, the content pane and the footer. Apps get it from the App SDK's `DsFrame`; the shell wraps it as `ShellFrame` and `PublicFrame`. GDS 1.0 has no dark mode.
 
 **View as someone.** An OEF admin can see Digital Service as another person sees it, without their password: **View as someone** on the home, then **View as** on a person. Read only, for 30 minutes, and each view is recorded (`view_as` in the shell's database). Every page shows a banner with **Stop viewing**. Apps that use the SDK's `getViewer()` show that person's data and refuse to save; the shell API refuses App Registry changes until the admin stops viewing.
+
+**Teams and roles** (`/admin/team`, a proposal for roles v1). It follows the MVP proposal for roles, permissions and stages (Stefania, 18 December 2026), on the System and identity tables of `ds-data-architecture`. In each city, a City Manager invites City Managers and City Users, chooses a City User's apps, and decides which Support Group Managers see the city's stages. A network's Support Group Managers and Organisation Admins manage the teams of its cities, and every change goes into the city's log. The API checks every call against `api/src/team/team.rules.ts`. An invitation becomes a role the next time that email signs in, if the email can be trusted: when the identity service says it is verified, or outside production while it says nothing (`emailTrusted`). The example teams are four fictional cities in Meridia, two networks and ten people; the city user is a City Manager of Riverton. `reset-demo` puts them back. No email is sent, and no app reads these roles yet (CC-1428, CC-1429).
 
 ### GDS: from GitHub Packages
 
@@ -185,6 +187,7 @@ The Playwright tests drive the Google Chrome installed on your machine (`PW_CHAN
 
 - `demo-script.spec.ts` follows [docs/demo-script.md](docs/demo-script.md) as the OEF admin.
 - `self-service.spec.ts` follows [Developers register their own apps](#developers-register-their-own-apps). It needs the identity service from the branch `pablo/ds-sign-in` (above). With `develop`, run the others only: `npx playwright test demo-script smoke`.
+- `roles.spec.ts` follows Teams and roles as the OEF admin and as the city user, a City Manager of Riverton. It undoes its changes, but the log keeps them until `reset-demo`. `ROLES_SHOTS=<folder>` saves its screenshots.
 - `smoke.spec.ts` signs in as the city user.
 - `SCREENSHOTS=1 npx playwright test screenshots` retakes `docs/screenshots/`.
 
