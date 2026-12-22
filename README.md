@@ -2,7 +2,7 @@
 
 Main application shell connecting all of the apps for the GCoM Digital Service.
 
-The shell is what makes the apps one product: one sign-in, one home that lists every app by step of the journey, one apps menu, and an App Registry that OEF admins add apps to. Each app stays its own project: its own repository, stack, database and deploy. How apps plug in, and why: [ADR 0001](docs/adr/0001-how-apps-plug-into-the-shell.md) (Proposed).
+The shell is what makes the apps one product: one sign-in, one home that lists every app by step of the journey, one apps menu, and an App Registry that OEF admins add apps to. Each app stays its own project: its own repository, stack, database and deploy. How apps plug in, and why: [ADR 0001](docs/adr/0001-how-apps-plug-into-the-shell.md) (Proposed). An app that already exists, with its own sign-in: [ADR 0004](docs/adr/0004-apps-that-already-exist.md) (Proposed), and **Already have an app?** on `/developers`.
 
 ## What's here
 
@@ -66,7 +66,7 @@ Or set `GITHUB_TOKEN` to a token that has it. Every `.npmrc` here reads `GITHUB_
 
 ### The sign-in pages proposal
 
-The identity service's sign-in pages in the look of the app that asked ("Sign in to Digital Service", its logo, the code only for accounts with an authenticator) are on the branch `pablo/ds-sign-in` of `core-identity-service`, not on `develop` yet. To run them, add this line to `.env` and rebuild the identity service once:
+The identity service's sign-in pages in the Digital Service's look are on the branch `pablo/ds-sign-in` of `core-identity-service`, not on `develop` yet: GDS 1.0's frame on the blue ground, the app that asked in the bar ("Sign in to Digital Service", its logo), "Secured by OpenEarth Identity" with the OpenEarth logo under the form, and the code only for accounts with an authenticator. To run them, add this line to `.env` and rebuild the identity service once:
 
 ```bash
 IDENTITY_BUILD_CONTEXT=https://github.com/Open-Earth-Foundation/core-identity-service.git#pablo/ds-sign-in
