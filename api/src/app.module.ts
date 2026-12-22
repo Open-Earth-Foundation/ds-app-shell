@@ -11,6 +11,7 @@ import { createDatabase } from './db/drizzle.ts';
 import { HealthController } from './health/health.controller.ts';
 import { MeModule } from './me/me.module.ts';
 import { RegistryModule } from './registry/registry.module.ts';
+import { TeamModule } from './team/team.module.ts';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { RegistryModule } from './registry/registry.module.ts';
     RegistryModule,
     MeModule,
     DeveloperModule,
+    TeamModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

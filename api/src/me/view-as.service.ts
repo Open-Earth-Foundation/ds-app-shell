@@ -7,6 +7,7 @@ import {
 import { IdentityProfileService } from '../auth/identity-profile.service.ts';
 import type { ShellUser } from '../auth/shell-user.ts';
 import type { PersonRow, ViewAsRow } from '../db/schema.ts';
+import { TeamRepository } from '../team/team.repository.ts';
 import {
   type MeResponse,
   type PersonResponse,
@@ -28,6 +29,7 @@ export class ViewAsService {
   constructor(
     private readonly people: PeopleRepository,
     private readonly profiles: IdentityProfileService,
+    private readonly team: TeamRepository,
   ) {}
 
   async me(
@@ -36,6 +38,20 @@ export class ViewAsService {
   ): Promise<MeResponse> {
     const profile = await this.profiles.profile(user, authorization);
     await this.people.recordVisit(profile);
+    // Invitations to this email become roles (teams and roles). Like isAdmin,
+    // this trusts the identity service's email, which doesn't report
+    // email_verified yet: fine on a laptop, not before a shared environment.
+    if (profile.email) {
+      const accepted = await this.team.acceptInvitations({
+        sub: profile.sub,
+        email: profile.email,
+      });
+      if (accepted)
+        this.logger.log('Invitations accepted', {
+          email: profile.email,
+          accepted,
+        });
+    }
     const isAdmin = this.profiles.isAdmin(profile);
     // Only an OEF admin's view counts: one who lost the right sees themselves again.
     const open = isAdmin ? await this.people.openView(profile.sub) : null;

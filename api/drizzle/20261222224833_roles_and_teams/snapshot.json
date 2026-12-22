@@ -1,0 +1,2110 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "678e3562-c9d0-4bac-9d35-1969757c5133",
+  "prevIds": [
+    "1fc2c64c-5351-4944-83a1-3435258ee796"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_access"
+      ],
+      "writes": [
+        "s|tbl|public.app_access",
+        "n|tbl|public.app_access",
+        "e|tbl|public.app_access",
+        "n|rel|public.app_access",
+        "n|type|public.app_access",
+        "n|rel|public.app_access_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "city_record"
+      ],
+      "writes": [
+        "s|tbl|public.city_record",
+        "n|tbl|public.city_record",
+        "e|tbl|public.city_record",
+        "n|rel|public.city_record",
+        "n|type|public.city_record",
+        "n|rel|public.city_record_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitation"
+      ],
+      "writes": [
+        "s|tbl|public.invitation",
+        "n|tbl|public.invitation",
+        "e|tbl|public.invitation",
+        "n|rel|public.invitation",
+        "n|type|public.invitation",
+        "n|rel|public.invitation_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "network_membership"
+      ],
+      "writes": [
+        "s|tbl|public.network_membership",
+        "n|tbl|public.network_membership",
+        "e|tbl|public.network_membership",
+        "n|rel|public.network_membership",
+        "n|type|public.network_membership",
+        "n|rel|public.network_membership_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "organisation"
+      ],
+      "writes": [
+        "s|tbl|public.organisation",
+        "n|tbl|public.organisation",
+        "e|tbl|public.organisation",
+        "n|rel|public.organisation",
+        "n|type|public.organisation",
+        "n|rel|public.organisation_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "role_assignment"
+      ],
+      "writes": [
+        "s|tbl|public.role_assignment",
+        "n|tbl|public.role_assignment",
+        "e|tbl|public.role_assignment",
+        "n|rel|public.role_assignment",
+        "n|type|public.role_assignment",
+        "n|rel|public.role_assignment_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stage_viewer"
+      ],
+      "writes": [
+        "s|tbl|public.stage_viewer",
+        "n|tbl|public.stage_viewer",
+        "e|tbl|public.stage_viewer",
+        "n|rel|public.stage_viewer",
+        "n|type|public.stage_viewer",
+        "n|rel|public.stage_viewer_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "team_change"
+      ],
+      "writes": [
+        "s|tbl|public.team_change",
+        "n|tbl|public.team_change",
+        "e|tbl|public.team_change",
+        "n|rel|public.team_change",
+        "n|type|public.team_change",
+        "n|rel|public.team_change_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invitation",
+        "invitation_one_pending_per_city"
+      ],
+      "writes": [
+        "s|idx|public.invitation_one_pending_per_city",
+        "n|idx|public.invitation_one_pending_per_city",
+        "e|idx|public.invitation_one_pending_per_city",
+        "n|rel|public.invitation_one_pending_per_city"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|col|public.invitation.email",
+        "n|col|public.invitation.city_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invitation",
+        "invitation_one_pending_per_organisation"
+      ],
+      "writes": [
+        "s|idx|public.invitation_one_pending_per_organisation",
+        "n|idx|public.invitation_one_pending_per_organisation",
+        "e|idx|public.invitation_one_pending_per_organisation",
+        "n|rel|public.invitation_one_pending_per_organisation"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|col|public.invitation.email",
+        "n|col|public.invitation.organisation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invitation",
+        "invitation_pending_by_email"
+      ],
+      "writes": [
+        "s|idx|public.invitation_pending_by_email",
+        "n|idx|public.invitation_pending_by_email",
+        "e|idx|public.invitation_pending_by_email",
+        "n|rel|public.invitation_pending_by_email"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|col|public.invitation.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "role_assignment",
+        "role_assignment_one_per_city"
+      ],
+      "writes": [
+        "s|idx|public.role_assignment_one_per_city",
+        "n|idx|public.role_assignment_one_per_city",
+        "e|idx|public.role_assignment_one_per_city",
+        "n|rel|public.role_assignment_one_per_city"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|col|public.role_assignment.person_sub",
+        "n|col|public.role_assignment.city_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "role_assignment",
+        "role_assignment_one_per_organisation"
+      ],
+      "writes": [
+        "s|idx|public.role_assignment_one_per_organisation",
+        "n|idx|public.role_assignment_one_per_organisation",
+        "e|idx|public.role_assignment_one_per_organisation",
+        "n|rel|public.role_assignment_one_per_organisation"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|col|public.role_assignment.person_sub",
+        "n|col|public.role_assignment.organisation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "role_assignment",
+        "role_assignment_by_city"
+      ],
+      "writes": [
+        "s|idx|public.role_assignment_by_city",
+        "n|idx|public.role_assignment_by_city",
+        "e|idx|public.role_assignment_by_city",
+        "n|rel|public.role_assignment_by_city"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|col|public.role_assignment.city_record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "role_assignment",
+        "role_assignment_by_organisation"
+      ],
+      "writes": [
+        "s|idx|public.role_assignment_by_organisation",
+        "n|idx|public.role_assignment_by_organisation",
+        "e|idx|public.role_assignment_by_organisation",
+        "n|rel|public.role_assignment_by_organisation"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|col|public.role_assignment.organisation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "team_change",
+        "team_change_by_city"
+      ],
+      "writes": [
+        "s|idx|public.team_change_by_city",
+        "n|idx|public.team_change_by_city",
+        "e|idx|public.team_change_by_city",
+        "n|rel|public.team_change_by_city"
+      ],
+      "reads": [
+        "n|tbl|public.team_change",
+        "n|sch|public",
+        "n|col|public.team_change.city_record_id",
+        "n|col|public.team_change.at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "team_change",
+        "team_change_by_organisation"
+      ],
+      "writes": [
+        "s|idx|public.team_change_by_organisation",
+        "n|idx|public.team_change_by_organisation",
+        "e|idx|public.team_change_by_organisation",
+        "n|rel|public.team_change_by_organisation"
+      ],
+      "reads": [
+        "n|tbl|public.team_change",
+        "n|sch|public",
+        "n|col|public.team_change.organisation_id",
+        "n|col|public.team_change.at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_access"
+      ],
+      "writes": [
+        "s|fk|public.app_access.app_access_role_assignment_id_role_assignment_id_fkey",
+        "n|fk|public.app_access.app_access_role_assignment_id_role_assignment_id_fkey",
+        "e|fk|public.app_access.app_access_role_assignment_id_role_assignment_id_fkey",
+        "n|con|public.app_access.app_access_role_assignment_id_role_assignment_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_access",
+        "n|sch|public",
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|col|public.app_access.role_assignment_id",
+        "n|col|public.role_assignment.id",
+        "e|uniqueness|public.role_assignment.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitation"
+      ],
+      "writes": [
+        "s|fk|public.invitation.invitation_city_record_id_city_record_id_fkey",
+        "n|fk|public.invitation.invitation_city_record_id_city_record_id_fkey",
+        "e|fk|public.invitation.invitation_city_record_id_city_record_id_fkey",
+        "n|con|public.invitation.invitation_city_record_id_city_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|tbl|public.city_record",
+        "n|sch|public",
+        "n|col|public.invitation.city_record_id",
+        "n|col|public.city_record.id",
+        "e|uniqueness|public.city_record.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitation"
+      ],
+      "writes": [
+        "s|fk|public.invitation.invitation_organisation_id_organisation_id_fkey",
+        "n|fk|public.invitation.invitation_organisation_id_organisation_id_fkey",
+        "e|fk|public.invitation.invitation_organisation_id_organisation_id_fkey",
+        "n|con|public.invitation.invitation_organisation_id_organisation_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|tbl|public.organisation",
+        "n|sch|public",
+        "n|col|public.invitation.organisation_id",
+        "n|col|public.organisation.id",
+        "e|uniqueness|public.organisation.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitation"
+      ],
+      "writes": [
+        "s|fk|public.invitation.invitation_role_assignment_id_role_assignment_id_fkey",
+        "n|fk|public.invitation.invitation_role_assignment_id_role_assignment_id_fkey",
+        "e|fk|public.invitation.invitation_role_assignment_id_role_assignment_id_fkey",
+        "n|con|public.invitation.invitation_role_assignment_id_role_assignment_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|col|public.invitation.role_assignment_id",
+        "n|col|public.role_assignment.id",
+        "e|uniqueness|public.role_assignment.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "network_membership"
+      ],
+      "writes": [
+        "s|fk|public.network_membership.network_membership_city_record_id_city_record_id_fkey",
+        "n|fk|public.network_membership.network_membership_city_record_id_city_record_id_fkey",
+        "e|fk|public.network_membership.network_membership_city_record_id_city_record_id_fkey",
+        "n|con|public.network_membership.network_membership_city_record_id_city_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.network_membership",
+        "n|sch|public",
+        "n|tbl|public.city_record",
+        "n|sch|public",
+        "n|col|public.network_membership.city_record_id",
+        "n|col|public.city_record.id",
+        "e|uniqueness|public.city_record.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "network_membership"
+      ],
+      "writes": [
+        "s|fk|public.network_membership.network_membership_organisation_id_organisation_id_fkey",
+        "n|fk|public.network_membership.network_membership_organisation_id_organisation_id_fkey",
+        "e|fk|public.network_membership.network_membership_organisation_id_organisation_id_fkey",
+        "n|con|public.network_membership.network_membership_organisation_id_organisation_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.network_membership",
+        "n|sch|public",
+        "n|tbl|public.organisation",
+        "n|sch|public",
+        "n|col|public.network_membership.organisation_id",
+        "n|col|public.organisation.id",
+        "e|uniqueness|public.organisation.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "role_assignment"
+      ],
+      "writes": [
+        "s|fk|public.role_assignment.role_assignment_person_sub_person_sub_fkey",
+        "n|fk|public.role_assignment.role_assignment_person_sub_person_sub_fkey",
+        "e|fk|public.role_assignment.role_assignment_person_sub_person_sub_fkey",
+        "n|con|public.role_assignment.role_assignment_person_sub_person_sub_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|tbl|public.person",
+        "n|sch|public",
+        "n|col|public.role_assignment.person_sub",
+        "n|col|public.person.sub",
+        "e|uniqueness|public.person.sub"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "role_assignment"
+      ],
+      "writes": [
+        "s|fk|public.role_assignment.role_assignment_city_record_id_city_record_id_fkey",
+        "n|fk|public.role_assignment.role_assignment_city_record_id_city_record_id_fkey",
+        "e|fk|public.role_assignment.role_assignment_city_record_id_city_record_id_fkey",
+        "n|con|public.role_assignment.role_assignment_city_record_id_city_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|tbl|public.city_record",
+        "n|sch|public",
+        "n|col|public.role_assignment.city_record_id",
+        "n|col|public.city_record.id",
+        "e|uniqueness|public.city_record.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "role_assignment"
+      ],
+      "writes": [
+        "s|fk|public.role_assignment.role_assignment_organisation_id_organisation_id_fkey",
+        "n|fk|public.role_assignment.role_assignment_organisation_id_organisation_id_fkey",
+        "e|fk|public.role_assignment.role_assignment_organisation_id_organisation_id_fkey",
+        "n|con|public.role_assignment.role_assignment_organisation_id_organisation_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.role_assignment",
+        "n|sch|public",
+        "n|tbl|public.organisation",
+        "n|sch|public",
+        "n|col|public.role_assignment.organisation_id",
+        "n|col|public.organisation.id",
+        "e|uniqueness|public.organisation.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stage_viewer"
+      ],
+      "writes": [
+        "s|fk|public.stage_viewer.stage_viewer_city_record_id_city_record_id_fkey",
+        "n|fk|public.stage_viewer.stage_viewer_city_record_id_city_record_id_fkey",
+        "e|fk|public.stage_viewer.stage_viewer_city_record_id_city_record_id_fkey",
+        "n|con|public.stage_viewer.stage_viewer_city_record_id_city_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stage_viewer",
+        "n|sch|public",
+        "n|tbl|public.city_record",
+        "n|sch|public",
+        "n|col|public.stage_viewer.city_record_id",
+        "n|col|public.city_record.id",
+        "e|uniqueness|public.city_record.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stage_viewer"
+      ],
+      "writes": [
+        "s|fk|public.stage_viewer.stage_viewer_person_sub_person_sub_fkey",
+        "n|fk|public.stage_viewer.stage_viewer_person_sub_person_sub_fkey",
+        "e|fk|public.stage_viewer.stage_viewer_person_sub_person_sub_fkey",
+        "n|con|public.stage_viewer.stage_viewer_person_sub_person_sub_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stage_viewer",
+        "n|sch|public",
+        "n|tbl|public.person",
+        "n|sch|public",
+        "n|col|public.stage_viewer.person_sub",
+        "n|col|public.person.sub",
+        "e|uniqueness|public.person.sub"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "team_change"
+      ],
+      "writes": [
+        "s|fk|public.team_change.team_change_city_record_id_city_record_id_fkey",
+        "n|fk|public.team_change.team_change_city_record_id_city_record_id_fkey",
+        "e|fk|public.team_change.team_change_city_record_id_city_record_id_fkey",
+        "n|con|public.team_change.team_change_city_record_id_city_record_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.team_change",
+        "n|sch|public",
+        "n|tbl|public.city_record",
+        "n|sch|public",
+        "n|col|public.team_change.city_record_id",
+        "n|col|public.city_record.id",
+        "e|uniqueness|public.city_record.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "team_change"
+      ],
+      "writes": [
+        "s|fk|public.team_change.team_change_organisation_id_organisation_id_fkey",
+        "n|fk|public.team_change.team_change_organisation_id_organisation_id_fkey",
+        "e|fk|public.team_change.team_change_organisation_id_organisation_id_fkey",
+        "n|con|public.team_change.team_change_organisation_id_organisation_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.team_change",
+        "n|sch|public",
+        "n|tbl|public.organisation",
+        "n|sch|public",
+        "n|col|public.team_change.organisation_id",
+        "n|col|public.organisation.id",
+        "e|uniqueness|public.organisation.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_access",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "city_record",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "invitation",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "network_membership",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "organisation",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "role_assignment",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stage_viewer",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "team_change",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_access",
+        "name": "role_assignment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_access",
+        "name": "application",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_access",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_access",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "city_record",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "city_record",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "city_record",
+        "name": "country",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "city_record",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "city_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "organisation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "applications",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "role_assignment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_membership",
+        "name": "city_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_membership",
+        "name": "organisation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_membership",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organisation",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organisation",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organisation",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'network'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organisation",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "person_sub",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "city_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "organisation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "city_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "person_sub",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "added_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "added_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "actor_sub",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "city_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "organisation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "subject_sub",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "subject_email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "detail",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_one_pending_per_city",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "city_record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "status = 'pending' and city_record_id is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_one_pending_per_organisation",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "status = 'pending' and organisation_id is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_pending_by_email",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "status = 'pending'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_one_per_city",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "person_sub",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "city_record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "city_record_id is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_one_per_organisation",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "person_sub",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organisation_id is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_by_city",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "city_record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_by_organisation",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "team_change_by_city",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "city_record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "team_change_by_organisation",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organisation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_access",
+        "name": "app_access_role_assignment_id_role_assignment_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "role_assignment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "role_assignment",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_city_record_id_city_record_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "city_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "city_record",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_organisation_id_organisation_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisation",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_role_assignment_id_role_assignment_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "role_assignment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "role_assignment",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_membership",
+        "name": "network_membership_city_record_id_city_record_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "city_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "city_record",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_membership",
+        "name": "network_membership_organisation_id_organisation_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisation",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_person_sub_person_sub_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "person_sub"
+        ],
+        "schemaTo": "public",
+        "tableTo": "person",
+        "columnsTo": [
+          "sub"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_city_record_id_city_record_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "city_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "city_record",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_organisation_id_organisation_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisation",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "stage_viewer_city_record_id_city_record_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "city_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "city_record",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "stage_viewer_person_sub_person_sub_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "person_sub"
+        ],
+        "schemaTo": "public",
+        "tableTo": "person",
+        "columnsTo": [
+          "sub"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "team_change_city_record_id_city_record_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "city_record_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "city_record",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "team_change_organisation_id_organisation_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organisation_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organisation",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_access",
+        "name": "app_access_pkey",
+        "columns": [
+          "role_assignment_id",
+          "application"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_membership",
+        "name": "network_membership_pkey",
+        "columns": [
+          "city_record_id",
+          "organisation_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage_viewer",
+        "name": "stage_viewer_pkey",
+        "columns": [
+          "city_record_id",
+          "person_sub"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "city_record",
+        "name": "city_record_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "organisation",
+        "name": "organisation_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "team_change",
+        "name": "team_change_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_one_scope",
+        "value": "num_nonnulls(city_record_id, organisation_id) = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "role_assignment",
+        "name": "role_assignment_scope_fits_role",
+        "value": "(role in ('city-manager', 'city-user') and city_record_id is not null and organisation_id is null)\n        or (role in ('support-group-manager', 'organisation-admin') and organisation_id is not null and city_record_id is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
