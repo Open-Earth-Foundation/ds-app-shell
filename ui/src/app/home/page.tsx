@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Alert, Badge, Button, KeyFigure } from "@/components/gds";
 import { ShellFrame, ShellLoading } from "@/components/ShellFrame";
-import { getMe, groupByStage, listApps, pageViewer, type ShellApp, STAGE_TEXT, type Stage, stageHeading } from "@/lib/api";
+import { getMe, getTeam, groupByStage, listApps, pageViewer, type ShellApp, STAGE_TEXT, type Stage, stageHeading } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import { myWarehouseInventories, type WarehouseInventory } from "@/lib/records";
 import styles from "./home.module.css";
@@ -103,19 +103,31 @@ async function Home() {
   ]);
   const viewer = pageViewer(me, session.user);
   const firstName = (viewer.user.name ?? "").split(" ")[0];
+  // Teams and roles (the proposal for roles v1): the Tech Team, and anyone with
+  // a role in a city or a network. After /me, which turns invitations into roles.
+  const team =
+    me && !me.viewingAs && !viewer.isAdmin ? await getTeam(session.accessToken).catch(() => null) : null;
+  const managesTeams = viewer.isAdmin || Boolean(team?.you.roles.length);
 
   return (
     <ShellFrame viewer={viewer} apps={apps ?? []}>
       <div className="page-head page-head__row">
         <h1>{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
-        {viewer.isAdmin ? (
+        {managesTeams ? (
           <div className={styles.adminActions}>
-            <Button variant="secondary" nativeButton={false} render={<a href="/admin/apps" className="button-link" role="link" />}>
-              Manage apps
+            {viewer.isAdmin ? (
+              <Button variant="secondary" nativeButton={false} render={<a href="/admin/apps" className="button-link" role="link" />}>
+                Manage apps
+              </Button>
+            ) : null}
+            <Button variant="secondary" nativeButton={false} render={<a href="/admin/team" className="button-link" role="link" />}>
+              Teams and roles
             </Button>
-            <Button variant="secondary" nativeButton={false} render={<a href="/admin/people" className="button-link" role="link" />}>
-              View as someone
-            </Button>
+            {viewer.isAdmin ? (
+              <Button variant="secondary" nativeButton={false} render={<a href="/admin/people" className="button-link" role="link" />}>
+                View as someone
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
