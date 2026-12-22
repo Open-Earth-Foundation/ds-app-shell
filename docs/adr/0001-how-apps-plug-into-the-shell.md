@@ -13,7 +13,7 @@ The App Shell is the part that makes the apps one product. It has three jobs: kn
 What we have today:
 
 - **The identity service** (`core-identity-service`, develop): OpenID Connect with authorization code + PKCE, `prompt=none` for silent sign-in, end-session, published keys (JWKS). Clients marked first-party skip the consent screen.
-- **GDS**: tokens and React components (`@open-earth-foundation/gds-*`). The published release is 0.1.2; the shell builds `gds-ds` main at a pinned commit because the apps menu needs `Drawer`, which isn't published yet.
+- **GDS**: tokens and React components (`@open-earth-foundation/gds-*`), 1.0.0 from GitHub Packages. The SDK's `DsFrame` is GDS's `AppShell`: the ground, the top bar, the content pane and the footer.
 - **The Prototype Lab**: the agreed words and layout for the landing page, the top bar, the apps menu and the home.
 
 What we don't have yet: roles and permissions (CC-1428), warehouse APIs for app data (CC-1427), front-channel or back-channel logout in the identity service, a way to register OAuth clients other than by hand, a final name and domain, and the DS AWS account.

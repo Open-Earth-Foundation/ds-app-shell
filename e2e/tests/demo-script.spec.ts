@@ -40,12 +40,11 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    // Light only, like GDS 1.0, even on a device set to dark.
+    // GDS 1.0 has no dark mode: a device set to dark sees the same page.
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    const surface = () =>
-      page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gds-color-surface-base').trim());
-    expect(await surface()).not.toBe('#111111');
+    // The content pane keeps GDS's light ground (surface.default.subtle, #f7f5f2).
+    const pane = () => page.evaluate(() => getComputedStyle(document.querySelector('main')!).backgroundColor);
+    expect(await pane()).toBe('rgb(247, 245, 242)');
     await page.emulateMedia({ colorScheme: 'light' });
   });
 

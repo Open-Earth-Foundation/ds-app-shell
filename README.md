@@ -50,15 +50,19 @@ Before a demo, `./scripts/dev.sh reset-demo` removes apps registered by address,
 
 **The data warehouse slice.** When an inventory is made Ready to Report in the Dummy app, the app writes a snapshot of the values its contract lists (`examples/dummy-app/contracts/dummy-to-warehouse.yaml`). The records service reads it through the app's API, loads it into the warehouse's raw, staging and marts (`warehouse-db`, port 5438), and the home shows it under **From the data warehouse**, read back with row-level security. All local: a stand-in for core-records and the warehouse. Why: [ADR 0002](docs/adr/0002-data-from-apps-to-the-warehouse.md).
 
-**Light only.** Like GDS 1.0, which has no dark mode: `data-theme="light"` on every page keeps GDS light on a device set to dark.
+**GDS 1.0.** Every page is GDS 1.0's page (`AppShell`): the Digital Service ground, the top bar, the content pane and the footer. Apps get it from the App SDK's `DsFrame`; the shell wraps it as `ShellFrame` and `PublicFrame`. GDS 1.0 has no dark mode.
 
 **View as someone.** An OEF admin can see Digital Service as another person sees it, without their password: **View as someone** on the home, then **View as** on a person. Read only, for 30 minutes, and each view is recorded (`view_as` in the shell's database). Every page shows a banner with **Stop viewing**. Apps that use the SDK's `getViewer()` show that person's data and refuse to save; the shell API refuses App Registry changes until the admin stops viewing.
 
-### GDS: built from gds-ds, pinned
+### GDS: from GitHub Packages
 
-The apps menu in the top bar uses GDS's `Drawer`. It is on `gds-ds` main (merged 11 December 2026) but in no published release yet: the latest on GitHub Packages, 0.1.2 (18 November), has no `Drawer`. So `dev.sh` builds GDS from the public `gds-ds` repository at the commit in `scripts/lib/gds-ref` (`2d119d7`, main on 20 December), once, into `.cache/gds/`, and installs that. `package.json` files still name the published packages and are restored after each install, so git stays clean. You don't need a GitHub token for this.
+GDS 1.0.0 (`@open-earth-foundation/gds-tokens`, `gds-react`, and `gds-charts` in the Dummy app) is published on GitHub Packages, private to the Open Earth Foundation organisation. `dev.sh` installs it with your GitHub CLI's token, so give that token `read:packages` once:
 
-To build another GDS version: `GDS_REF=<branch, tag or full commit> ./scripts/dev.sh`. A branch or tag is built once and kept under its name in `.cache/gds/`; delete that folder to build it again. Once a GDS release with `Drawer` is published, raise the GDS version in `package.json` and install from GitHub Packages with `DS_GDS_FROM_REGISTRY=1 ./scripts/dev.sh` (needs `gh auth refresh -h github.com -s read:packages`); then lockfiles can pin it.
+```bash
+gh auth refresh -h github.com -s read:packages
+```
+
+Or set `GITHUB_TOKEN` to a token that has it. Every `.npmrc` here reads `GITHUB_TOKEN`; `dev.sh` hands it to the installs only, never to the processes it starts. The lockfiles pin GDS. The handoff for 1.0 (install, moving an app, old and new names) is [`docs/handoff-1.0.md` in gds-ds](https://github.com/Open-Earth-Foundation/gds-ds/blob/main/docs/handoff-1.0.md).
 
 ### The sign-in pages proposal
 
@@ -93,7 +97,7 @@ Every call to the identity service carries the person's own token from the shell
 scripts/docker-build.sh
 ```
 
-It builds `ds-shell-ui:local` and `ds-shell-api:local` with `ui/Dockerfile` and `api/Dockerfile`. The UI image takes the App SDK and GDS (built from gds-ds, as above) as named build contexts, so no registry token is needed. Run the API's migrations once with `docker run --rm -e DATABASE_URL=… ds-shell-api:local npm run db:migrate`.
+It builds `ds-shell-ui:local` and `ds-shell-api:local` with `ui/Dockerfile` and `api/Dockerfile`. The UI image takes the App SDK as a named build context (`app-sdk`) and installs GDS from GitHub Packages with a build secret (`github_token`, from `GITHUB_TOKEN` or the GitHub CLI), so the token is in no image layer. Run the API's migrations once with `docker run --rm -e DATABASE_URL=… ds-shell-api:local npm run db:migrate`.
 
 ### If the identity service won't build
 
