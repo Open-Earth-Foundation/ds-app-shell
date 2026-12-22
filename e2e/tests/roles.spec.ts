@@ -34,6 +34,7 @@ test('a city’s team: invitations, apps, who sees the stages, and the log', asy
     const admin = await signedIn('ADMIN');
 
     await test.step('The Tech Team finds the teams from the admin pages, marked as a proposal', async () => {
+      await expect(admin.locator('#main').getByRole('link', { name: 'Teams and roles' })).toBeVisible();
       await admin.goto(`${SHELL}/admin/apps`);
       await admin.getByRole('navigation', { name: 'Tech Team' }).getByRole('link', { name: 'Teams and roles' }).click();
       await expect(admin.getByRole('heading', { level: 1, name: 'Teams and roles' })).toBeVisible();
@@ -115,7 +116,9 @@ test('a city’s team: invitations, apps, who sees the stages, and the log', asy
     const manager = await signedIn('USER');
 
     await test.step('A City Manager sees only their city, and decides who sees its stages', async () => {
-      await manager.goto(`${SHELL}/admin/team`);
+      // Their home has the way in: they have a role in a city.
+      await manager.locator('#main').getByRole('link', { name: 'Teams and roles' }).click();
+      await expect(manager).toHaveURL(`${SHELL}/admin/team`);
       await expect(manager.getByRole('navigation', { name: 'Tech Team' })).toHaveCount(0);
       await expect(manager.getByRole('heading', { name: 'The cities you manage' })).toBeVisible();
       await expect(manager.getByRole('link', { name: /^Port Alder/ })).toHaveCount(0);
@@ -164,6 +167,7 @@ test('a city’s team: invitations, apps, who sees the stages, and the log', asy
     const developer = await signedIn('DEV');
 
     await test.step('Someone with no role sees no team', async () => {
+      await expect(developer.locator('#main').getByRole('link', { name: 'Teams and roles' })).toHaveCount(0);
       await developer.goto(`${SHELL}/admin/team`);
       await expect(developer.getByText('You have no role in a city or a network yet.')).toBeVisible();
     });
