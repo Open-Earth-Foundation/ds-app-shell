@@ -13,6 +13,11 @@ export interface IdentityProfile {
   sub: string;
   email: string | null;
   name: string | null;
+  /**
+   * The identity service's email_verified. Left out while it doesn't send it
+   * (proposal 1 for the identity service, docs/identity-proposals-for-cephas.md).
+   */
+  emailVerified?: boolean;
 }
 
 const CACHE_MS = 60_000;
@@ -73,6 +78,7 @@ export class IdentityProfileService {
       ? ((await response.json().catch(() => null)) as {
           sub?: string;
           email?: string;
+          email_verified?: boolean;
           name?: string;
         } | null)
       : null;
@@ -81,10 +87,13 @@ export class IdentityProfileService {
         'The identity service did not answer.',
       );
     if (body.sub !== user.sub) throw new UnauthorizedException();
-    const profile = {
+    const profile: IdentityProfile = {
       sub: user.sub,
       email: body.email ?? null,
       name: body.name ?? null,
+      ...(typeof body.email_verified === 'boolean'
+        ? { emailVerified: body.email_verified }
+        : {}),
     };
 
     this.cache.set(key, { profile, until: Date.now() + CACHE_MS });
@@ -101,7 +110,7 @@ export class IdentityProfileService {
    * trusts the email claim. Fine on a laptop; replace it with the role before
    * any shared environment.
    */
-  isAdmin(profile: IdentityProfile): boolean {
+  isAdmin(profile: Pick<IdentityProfile, 'email'>): boolean {
     const email = profile.email?.toLowerCase();
     if (!email) return false;
     return this.config
@@ -109,5 +118,17 @@ export class IdentityProfileService {
       .some((entry) =>
         entry.startsWith('@') ? email.endsWith(entry) : email === entry,
       );
+  }
+
+  /**
+   * Whether the person's email may stand for them: an invitation sent to it
+   * becomes their role (teams and roles). Yes when the identity service says
+   * the email is verified. While it doesn't say, only outside production,
+   * because anyone can register an account with someone else's address.
+   */
+  emailTrusted(profile: IdentityProfile): boolean {
+    if (!profile.email) return false;
+    if (profile.emailVerified !== undefined) return profile.emailVerified;
+    return this.config.get('NODE_ENV', { infer: true }) !== 'production';
   }
 }

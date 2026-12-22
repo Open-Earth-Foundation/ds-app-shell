@@ -38,10 +38,9 @@ export class ViewAsService {
   ): Promise<MeResponse> {
     const profile = await this.profiles.profile(user, authorization);
     await this.people.recordVisit(profile);
-    // Invitations to this email become roles (teams and roles). Like isAdmin,
-    // this trusts the identity service's email, which doesn't report
-    // email_verified yet: fine on a laptop, not before a shared environment.
-    if (profile.email) {
+    // Invitations to this email become roles (teams and roles), when the
+    // email can be trusted to be theirs (emailTrusted says when).
+    if (profile.email && this.profiles.emailTrusted(profile)) {
       const accepted = await this.team.acceptInvitations({
         sub: profile.sub,
         email: profile.email,

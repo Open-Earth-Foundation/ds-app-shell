@@ -34,11 +34,7 @@ export class NotViewingGuard implements CanActivate {
     if (!user) throw new UnauthorizedException();
     const open = await this.people.openView(user.sub);
     if (!open) return true;
-    const stillAdmin = this.profiles.isAdmin({
-      sub: user.sub,
-      email: open.view.actorEmail,
-      name: null,
-    });
+    const stillAdmin = this.profiles.isAdmin({ email: open.view.actorEmail });
     if (!stillAdmin) {
       await this.people.endViews(user.sub);
       return true;
