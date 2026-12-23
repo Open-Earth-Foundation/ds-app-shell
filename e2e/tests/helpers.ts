@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 // What the specs share. They run against the demo that ./scripts/dev.sh starts.
 
@@ -36,9 +36,22 @@ export async function signIn(page: Page, who: TestUser): Promise<void> {
   await expect(page).toHaveURL(`${SHELL}/home`);
 }
 
+/**
+ * Opens the apps menu. A click that lands before the page has hydrated does
+ * nothing, which happens when an app's dev server is still sending its scripts
+ * (the first visit after a pause), so it clicks again until the menu is open.
+ */
+export async function openAppsMenu(page: Page): Promise<Locator> {
+  const menu = page.getByRole('dialog', { name: 'Digital Service Apps' });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Digital Service apps' }).click();
+    await expect(menu).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  return menu;
+}
+
 /** From inside an app: the apps menu, then "Back to your home". */
 export async function goHome(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Digital Service apps' }).click();
-  await page.getByRole('dialog', { name: 'Digital Service Apps' }).getByRole('link', { name: 'Back to your home' }).click();
+  await (await openAppsMenu(page)).getByRole('link', { name: 'Back to your home' }).click();
   await expect(page).toHaveURL(`${SHELL}/home`);
 }

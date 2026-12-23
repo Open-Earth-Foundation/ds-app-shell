@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { goHome, SHELL, testUser } from './helpers';
+import { goHome, openAppsMenu, SHELL, testUser } from './helpers';
 
 // Screenshots for docs/screenshots: SCREENSHOTS=1 npx playwright test screenshots
 // Run ./scripts/dev.sh reset-demo before and after: it starts the admin's
@@ -35,8 +35,7 @@ test('screenshots of the walkthrough', async ({ page }) => {
   await expect(page.getByText('All of Digital Service')).toBeVisible();
   await shot(page, '3-home', true);
 
-  await page.getByRole('button', { name: 'Digital Service apps' }).click();
-  await expect(page.getByRole('dialog', { name: 'Digital Service Apps' })).toBeVisible();
+  await openAppsMenu(page);
   await shot(page, '4-apps-menu');
   await page.keyboard.press('Escape');
 

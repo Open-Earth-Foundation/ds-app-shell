@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { goHome, SHELL, SHELL_API, signIn, testUser } from './helpers';
+import { goHome, openAppsMenu, SHELL, SHELL_API, signIn, testUser } from './helpers';
 
 // docs/demo-script.md, step by step, as the OEF admin from start to finish.
 // Run ./scripts/dev.sh reset-demo before, and after: it leaves the admin's
@@ -35,8 +35,7 @@ test('the demo script works, step by step, as the OEF admin', async ({ page, req
     await expect(warehouse(page)).toHaveCount(0); // nothing Ready to Report yet: no warehouse block
     await expect(page.getByRole('link', { name: 'Manage apps' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'View as someone' })).toBeVisible();
-    await page.getByRole('button', { name: 'Digital Service apps' }).click();
-    await expect(page.getByRole('dialog', { name: 'Digital Service Apps' })).toBeVisible();
+    await openAppsMenu(page);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
