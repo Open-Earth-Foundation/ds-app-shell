@@ -47,7 +47,14 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
           For app teams
         </a>
         <h1>Your apps</h1>
-        <p>Register your app’s sign-in, try it, then put it on everyone’s home. Each app signs in with Digital Service.</p>
+        <p>Register your app’s sign-in, try it, then put it on everyone’s home.</p>
+        {issuer ? (
+          <p>
+            The sign-in itself lives in OpenEarth Identity, so an app you register here is also in{" "}
+            <a href={`${issuer}/developers/apps/`}>your apps there</a>, and the other way round. To connect it, follow{" "}
+            <a href={`${issuer}/developers/`}>OpenEarth Identity’s developer docs</a>.
+          </p>
+        ) : null}
       </div>
 
       <ol className={styles.steps} aria-label="How an app joins Digital Service">

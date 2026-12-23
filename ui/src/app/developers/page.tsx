@@ -386,8 +386,8 @@ function SignIn() {
           up the session without asking again. No app has passwords of its own.
         </p>
         <p>
-          Your app is an OpenID Connect client of the Digital Service identity service: the authorization code flow, with
-          PKCE (S256), state and nonce. The App SDK does all of it for a Next.js app.
+          Your app is an OpenID Connect client of OpenEarth Identity, the identity service behind Digital Service: the
+          authorization code flow, with PKCE (S256), state and nonce. The App SDK does all of it for a Next.js app.
         </p>
       </div>
       <dl className={styles.facts}>
@@ -473,7 +473,10 @@ function SignIn() {
 
       <h3>On the wire</h3>
       <div className={styles.prose}>
-        <p>For a stack without the SDK. Everything starts from the discovery document.</p>
+        <p>
+          For a stack without the SDK. Everything starts from the discovery document. Tokens and claims, refresh,
+          sign-out and errors are in <a href="http://localhost:4000/developers/">OpenEarth Identity’s developer docs</a>.
+        </p>
       </div>
       <div className={styles.endpoints}>
         <Endpoint

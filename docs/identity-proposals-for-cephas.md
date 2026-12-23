@@ -72,7 +72,16 @@ Locally: http://localhost:4000/admin/apps/, signed in as the demo admin.
 - The review (`fix(clients)`, `fix(login)`, `fix(admin)`, `docs`): the 10-apps limit holds under parallel requests; the email, reset and home pages keep the sign-in layout; admin focus, screen-reader messages and tablet width.
 - Tests: 45 pass. `tests/developer.jest.ts` is new.
 
-The Digital Service side is on `pablo/app-shell-v0`: **Your apps** (`/developers/apps`) and the review at the top of **Manage apps**. See the README, "Developers register their own apps". [confirm with Cephas: owner and testing on `OAuthClient`, or a separate table; whether an approved developer belongs in the identity service or in Digital Service's roles (CC-1428); whether changing a published app's name, logo or redirect URIs should send it back to review]
+**Registering in OpenEarth Identity itself, and its developer docs** (same branch, five more commits). Registering only from Digital Service made OpenEarth Identity depend on one portal, and it had no docs of its own.
+
+- `feat(developer)`: `/api/developer/*` also takes the person's session on OpenEarth Identity's own pages (a change sent from another site's page gets 403, as on the admin API; a bad Bearer token never falls back to the cookie). A developer who isn't approved asks an admin to let everyone sign in (`POST`/`DELETE …/publish-request/`, kept as `OAuthClient.publish_requested_at`, a migration); opening the app, putting it back in testing or an admin's decline answers it.
+- `fix(oauth)`: the token, revocation and introspection endpoints answered errors as `{ error: { message } }`, which client libraries can't read (the App SDK looks for `invalid_grant` to tell a spent refresh token from a failure). They now answer as RFC 6749 section 5.2 says (`invalid_grant`, `invalid_client` with a 401, `unsupported_grant_type`, `invalid_request`), and userinfo as RFC 6750 says (`invalid_token`, a 403 `insufficient_scope`). Discovery's `service_documentation` points at the docs below.
+- `feat(developers)`: **Your apps** at `/developers/apps/`, for anyone with a verified email: register an app (secret shown once), its page (sign-in preview, how to connect, who can sign in, a new secret, delete). The admin's app cards are shared, with a scope. The admin list shows apps waiting for an answer, and an app's page can decline. One frame for the signed-in pages (Docs, Your apps, Admin).
+- `docs(developers)`: public developer docs at `/developers/`: quick start with openid-client 6, registering, the flow on the wire, tokens and claims, refresh, sign-out, protecting an API, errors, the developer API, all endpoints, what isn't there yet.
+- `feat(account)`: **Apps with access** on the account page: the apps a person let in, and removing one (refused from another site's page).
+- Tests: 62 pass.
+
+The Digital Service side is on `pablo/app-shell-v0`: **Your apps** (`/developers/apps`) and the review at the top of **Manage apps**. Your apps says the sign-in lives in OpenEarth Identity and links to its docs and Your apps; an app registered in either place is the same app. See the README, "Developers register their own apps". [confirm with Cephas: owner and testing on `OAuthClient`, or a separate table; whether an approved developer belongs in the identity service or in Digital Service's roles (CC-1428); whether changing a published app's name, logo or redirect URIs should send it back to review]
 
 ## 6. Tokens for services (client credentials)
 
