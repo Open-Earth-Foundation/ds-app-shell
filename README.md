@@ -68,7 +68,7 @@ Or set `GITHUB_TOKEN` to a token that has it. Every `.npmrc` here reads `GITHUB_
 
 ### The sign-in pages proposal
 
-The identity service's sign-in pages in the Digital Service's look are on the branch `pablo/ds-sign-in` of `core-identity-service`, not on `develop` yet: GDS 1.0's frame on the blue ground, the app that asked in the bar ("Sign in to Digital Service", its logo), "Secured by OpenEarth Identity" with the OpenEarth logo under the form, and the code only for accounts with an authenticator. To run them, add this line to `.env` and rebuild the identity service once:
+The identity service's sign-in pages in the Digital Service's look are on the branch `pablo/ds-sign-in` of `core-identity-service`, not on `develop` yet: laid out like CityCatalyst's pages in the Digital Service's blue: the app that asked in a blue bar (its logo and name), "Sign in to Digital Service" in one narrow column on white, "Secured by OpenEarth Identity" with the OpenEarth swirl under the form, and the code only for accounts with an authenticator. To run them, add this line to `.env` and rebuild the identity service once:
 
 ```bash
 IDENTITY_BUILD_CONTEXT=https://github.com/Open-Earth-Foundation/core-identity-service.git#pablo/ds-sign-in
