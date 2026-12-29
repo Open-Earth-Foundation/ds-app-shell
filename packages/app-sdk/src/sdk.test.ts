@@ -143,11 +143,20 @@ describe('createDsAuth', () => {
     vi.mocked(oidc.authorizationCodeGrant).mockResolvedValue({
       access_token: 'at',
       refresh_token: 'rt',
+      id_token: 'it',
       expires_in: 300,
       claims: () => ({ sub: 'u1', email: 'e@example.org', name: 'E' }),
     } as unknown as Awaited<ReturnType<typeof oidc.authorizationCodeGrant>>);
-    const result = await createDsAuth(config).finishSignIn(callback({ code: 'c' }), await flowCookie(false));
-    expect(result).toMatchObject({ ok: true, returnTo: '/inventory', session: { user: { sub: 'u1' }, accessToken: 'at', refreshToken: 'rt' } });
+    const auth = createDsAuth(config);
+    const result = await auth.finishSignIn(callback({ code: 'c' }), await flowCookie(false));
+    expect(result).toMatchObject({
+      ok: true,
+      returnTo: '/inventory',
+      session: { user: { sub: 'u1' }, accessToken: 'at', refreshToken: 'rt', idToken: 'it' },
+    });
+    // The ID token is kept for signing out.
+    const kept = await auth.readSession(result.cookies.find((cookie) => cookie.name === 'ghgi_demo_session')!.value);
+    expect(kept?.idToken).toBe('it');
     expect(result.cookies.map((cookie) => cookie.name)).toEqual(['ghgi_demo_oidc', 'ghgi_demo_sso_none', 'ghgi_demo_session']);
     expect(vi.mocked(oidc.authorizationCodeGrant).mock.calls[0]![2]).toMatchObject({
       pkceCodeVerifier: 'the-verifier',
@@ -172,6 +181,33 @@ describe('createDsAuth', () => {
     const result = await createDsAuth(config).finishSignIn(callback({ code: 'c' }), await flowCookie(false));
     expect(result).toMatchObject({ ok: false, error: 'token_exchange_failed', silent: false, returnTo: '/inventory' });
     expect(result.cookies.map((cookie) => cookie.name)).toEqual(['ghgi_demo_oidc']);
+  });
+
+  it('keeps a session with real-sized tokens in one cookie a browser accepts', async () => {
+    // An RS256 access token or ID token from OpenEarth Identity is about 900 characters.
+    const [sessionCookie] = await createDsAuth(config).sessionCookies({
+      user: { sub: '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f', email: 'someone.with.a.long.name@example.org', name: 'Someone With A Long Name' },
+      accessToken: 'a'.repeat(1200),
+      accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 300,
+      refreshToken: 'r'.repeat(43),
+      idToken: 'i'.repeat(1200),
+    });
+    // Browsers keep cookies up to 4096 bytes, name and attributes included.
+    expect(sessionCookie!.name.length + sessionCookie!.value.length).toBeLessThan(3800);
+  });
+
+  it('builds the end-session address with the ID token as a hint, when there is one', async () => {
+    vi.mocked(oidc.discovery).mockResolvedValue(
+      identityService({ issuer: 'http://localhost:4000', end_session_endpoint: 'http://localhost:4000/session/end' }),
+    );
+    const auth = createDsAuth(config);
+    const withHint = new URL(await auth.endSessionUrl('/bye', 'the-id-token'));
+    expect(Object.fromEntries(withHint.searchParams)).toEqual({
+      client_id: 'ghgi-demo',
+      post_logout_redirect_uri: 'http://localhost:3101/bye',
+      id_token_hint: 'the-id-token',
+    });
+    expect(new URL(await auth.endSessionUrl('/bye')).searchParams.has('id_token_hint')).toBe(false);
   });
 
   it('refreshes, keeping the refresh token when the identity service sends no new one', async () => {

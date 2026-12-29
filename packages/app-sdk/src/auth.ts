@@ -17,6 +17,11 @@ export interface DsSession {
   /** Epoch seconds. */
   accessTokenExpiresAt: number;
   refreshToken: string | null;
+  /**
+   * The ID token from the sign-in. Sent as `id_token_hint` when the person
+   * signs out, so OpenEarth Identity knows they asked and doesn't ask again.
+   */
+  idToken?: string | null;
 }
 
 export interface DsCookieOptions {
@@ -63,6 +68,7 @@ interface SessionState {
   at: string;
   ate: number;
   rt: string | null;
+  it?: string | null;
 }
 
 const FLOW_MAX_AGE = 10 * 60;
@@ -148,6 +154,7 @@ export function createDsAuth(input: DsAuthConfig) {
       at: session.accessToken,
       ate: session.accessTokenExpiresAt,
       rt: session.refreshToken,
+      it: session.idToken ?? null,
     };
     return cookie(names.session, await seal({ ...state }, config.sessionSecret, config.sessionMaxAge), config.sessionMaxAge);
   }
@@ -233,6 +240,7 @@ export function createDsAuth(input: DsAuthConfig) {
           accessToken: tokens.access_token,
           accessTokenExpiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 300),
           refreshToken: tokens.refresh_token ?? null,
+          idToken: tokens.id_token ?? null,
         };
       } catch (cause) {
         // Unreachable, or it refused the code or sent tokens that don't check out.
@@ -256,6 +264,7 @@ export function createDsAuth(input: DsAuthConfig) {
         accessToken: state.at,
         accessTokenExpiresAt: state.ate,
         refreshToken: state.rt,
+        idToken: state.it ?? null,
       };
     },
 
@@ -278,6 +287,7 @@ export function createDsAuth(input: DsAuthConfig) {
           accessToken: tokens.access_token,
           accessTokenExpiresAt: Math.floor(Date.now() / 1000) + (tokens.expires_in ?? 300),
           refreshToken: tokens.refresh_token ?? session.refreshToken,
+          idToken: tokens.id_token ?? session.idToken ?? null,
         };
         return { session: next, cookies: [await sessionCookie(next)] };
       } catch (error) {
@@ -312,14 +322,17 @@ export function createDsAuth(input: DsAuthConfig) {
     /**
      * The identity service's end-session URL: it ends the DS session and sends
      * the browser to `postLogoutPath` on this app, which must be a registered
-     * redirect URI of this client (the app's home, "/", is registered).
+     * redirect URI of this client (the app's home, "/", is registered). With
+     * the session's ID token as `id_token_hint` it does so at once; without
+     * one, OpenEarth Identity asks the person first.
      * Rejects when the identity service can't be reached.
      */
-    async endSessionUrl(postLogoutPath = '/'): Promise<string> {
+    async endSessionUrl(postLogoutPath = '/', idToken?: string | null): Promise<string> {
       return oidc
         .buildEndSessionUrl(await server(), {
           client_id: config.clientId,
           post_logout_redirect_uri: `${config.appUrl}${safeReturnTo(postLogoutPath)}`,
+          ...(idToken ? { id_token_hint: idToken } : {}),
         })
         .href;
     },

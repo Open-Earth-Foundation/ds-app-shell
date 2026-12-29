@@ -600,8 +600,10 @@ function SignIn() {
           own cookie.
         </li>
         <li>
-          The shell sends the browser to the identity service’s end-session address. The Digital Service session ends, and
-          the person lands on the start page.
+          The shell sends the browser to the identity service’s end-session address, with the ID token from the person’s
+          sign-in as <code>id_token_hint</code>. The Digital Service session ends, and the person lands on the start page.
+          Without that hint, OpenEarth Identity asks the person whether they want to sign out first, since anyone can link
+          to that address.
         </li>
       </ol>
       <p className={styles.note}>

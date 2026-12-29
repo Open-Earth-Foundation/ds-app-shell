@@ -149,7 +149,7 @@ export function createDsNext(options: DsNextOptions = {}) {
     return applyCookies(NextResponse.redirect(target, 303), result.cookies);
   }
 
-  async function logout(): Promise<NextResponse> {
+  async function logout(request: NextRequest): Promise<NextResponse> {
     const a = auth();
     const cleared = a.signOutCookies();
     if (shellUrl && !options.frontchannelLogoutUrls) {
@@ -165,7 +165,9 @@ export function createDsNext(options: DsNextOptions = {}) {
     let endSession = new URL(afterSignOutPath, a.config.appUrl).href;
     if (!devFakeLogin()) {
       try {
-        endSession = await a.endSessionUrl(afterSignOutPath);
+        // The ID token shows OpenEarth Identity that the person asked.
+        const session = await a.readSession(request.cookies.get(a.names.session)?.value);
+        endSession = await a.endSessionUrl(afterSignOutPath, session?.idToken);
       } catch (error) {
         // The DS session can't be ended now. Say so instead of looking signed
         // out: the next visit to an app would sign the person in again.
@@ -209,7 +211,7 @@ export function createDsNext(options: DsNextOptions = {}) {
       case 'callback':
         return callback(request);
       case 'logout':
-        return logout();
+        return logout(request);
       case 'frontchannel-logout':
         return frontchannelLogout();
       default:

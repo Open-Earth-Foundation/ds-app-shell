@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import * as oidc from 'openid-client';
+import { createDsAuth } from './auth.ts';
 import { createDsNext } from './next.ts';
 
 // Stands in for Next's prerender bailout: cookies() is where a page turns dynamic.
@@ -143,6 +144,33 @@ describe('routeHandler', () => {
     expect(html).toContain('<h1>Signing you out of Digital Service</h1>');
     expect(html).toContain('<iframe src="http://localhost:3101/auth/frontchannel-logout"');
     expect(html).toMatch(/http-equiv="refresh" content="2;url=http:\/\/localhost:4000\/session\/end\?client_id=ghgi-demo&amp;post_logout_redirect_uri=/);
+  });
+
+  it('sends the ID token from the sign-in, so OpenEarth Identity knows the person asked', async () => {
+    vi.mocked(oidc.discovery).mockResolvedValue(
+      identityService({ issuer: 'http://localhost:4000', end_session_endpoint: 'http://localhost:4000/session/end' }),
+    );
+    const [sessionCookie] = await createDsAuth(auth).sessionCookies({
+      user: { sub: 'u1', email: null, name: null },
+      accessToken: 'at',
+      accessTokenExpiresAt: Math.floor(Date.now() / 1000) + 300,
+      refreshToken: 'rt',
+      idToken: 'the-id-token',
+    });
+    const app = createDsNext({ auth });
+    const response = await app.routeHandler(
+      request('/auth/logout', { [sessionCookie!.name]: sessionCookie!.value }),
+      action('logout'),
+    );
+    const location = new URL(response.headers.get('location')!);
+    expect(location.origin + location.pathname).toBe('http://localhost:4000/session/end');
+    expect(location.searchParams.get('id_token_hint')).toBe('the-id-token');
+    expect(location.searchParams.get('client_id')).toBe('ghgi-demo');
+    expect(setCookie(response, 'ghgi_demo_session')).toMatch(/Max-Age=0/);
+
+    // Without a session there is nothing to show: OpenEarth Identity asks the person.
+    const signedOut = await app.routeHandler(request('/auth/logout'), action('logout'));
+    expect(new URL(signedOut.headers.get('location')!).searchParams.has('id_token_hint')).toBe(false);
   });
 
   it('says so when the DS session can’t be ended, after signing out of every app', async () => {
