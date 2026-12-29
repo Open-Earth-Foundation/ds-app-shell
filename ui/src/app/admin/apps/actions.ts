@@ -87,7 +87,7 @@ export async function updateApp(_previous: ActionState, formData: FormData): Pro
   return { ok: false, message: "Unknown action." };
 }
 
-/** Approves a developer's request: the app goes on the home, and the developer is approved. */
+/** Approves a developer's request: the app goes on the home and everyone can sign in. It vouches for this app only. */
 export async function approveAppRequest(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "The app");

@@ -92,17 +92,12 @@ export async function publishApp(_previous: FormState, formData: FormData): Prom
   const purpose = String(formData.get("purpose") ?? "").trim();
   if (!origin(appUrl)) return { ok: false, message: "Enter the app’s address, starting with http:// or https://." };
   if (!STAGES.includes(stage)) return { ok: false, message: "Choose the step of the journey the app belongs to." };
+  if (!organization || !purpose) return { ok: false, message: "Tell the Tech Team who is behind the app and what it does for cities." };
   // Once sent, the card has no form, and so no place for a message: say it at the top of the page.
   let outcome: string;
   try {
-    const { published, request } = await publishDeveloperApp(await accessToken(), clientId, {
-      appUrl,
-      stage,
-      ...(organization ? { organization } : {}),
-      ...(purpose ? { purpose } : {}),
-    });
-    const name = encodeURIComponent(request.appName);
-    outcome = published ? `published=${name}&stage=${encodeURIComponent(request.stage)}` : `sent=${name}`;
+    const request = await publishDeveloperApp(await accessToken(), clientId, { appUrl, stage, organization, purpose });
+    outcome = `sent=${encodeURIComponent(request.appName)}`;
   } catch (error) {
     return failed(error);
   }

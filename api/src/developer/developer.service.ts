@@ -49,9 +49,11 @@ const ALREADY_WAITING = 'This app is already waiting for the Tech Team.';
 /**
  * Self-service apps. A developer registers their app's sign-in in the identity
  * service, through here: it starts in testing, so only they can sign in. To be
- * on the home, a developer who isn't approved yet asks, and the Tech Team
- * approves (which approves the developer too) or declines. An approved
- * developer's apps go on the home at once, and the Tech Team can take one down.
+ * on the home, they ask, and the Tech Team reviews the app: every app, every
+ * time, however many of the developer's apps are on the home already. The
+ * request is OpenEarth Identity's too, so both show the same review: approving
+ * lets everyone sign in there, declining declines it there with the same
+ * reason, and a take-down puts it back in testing there.
  *
  * Every identity call carries the caller's own token: the developer's for their
  * apps, the Tech Team member's when they review.
@@ -103,8 +105,6 @@ export class DeveloperService {
         sub: developer.sub,
         email: developer.email,
         name: developer.name,
-        approved: developer.approved,
-        approvedAt: developer.approvedAt,
       },
       apps,
     };
@@ -169,15 +169,18 @@ export class DeveloperService {
   }
 
   /**
-   * Puts the developer's app on the home, or asks the Tech Team to. Reads the
-   * manifest at the app's address, which must name this app's client ID.
+   * Asks the Tech Team to put the developer's app on the home. Reads the
+   * manifest at the app's address, which must name this app's client ID. The
+   * request waits for review, in the shell and in OpenEarth Identity, where
+   * it is the developer's request to let everyone sign in. An identity admin
+   * reviews apps rather than asking, so their request waits here only.
    */
   async publish(
     user: ShellUser,
     authorization: string | undefined,
     clientId: string,
     input: PublishApp,
-  ): Promise<{ published: boolean; request: PublishRequestResponse }> {
+  ): Promise<PublishRequestResponse> {
     const client = await this.identity.getClient(authorization, clientId);
     const latest = await this.requests.latest(client.clientId);
     if (latest?.status === 'waiting')
@@ -194,75 +197,47 @@ export class DeveloperService {
       );
 
     const developer = await this.identity.me(authorization);
-    const base = {
-      clientId: client.clientId,
-      appId: manifest.id,
-      appName: manifest.name,
-      developerSub: user.sub,
-      developerEmail: developer.email,
-      developerName: developer.name,
-      organization: input.organization || null,
-      purpose: input.purpose || null,
-      appUrl: input.appUrl,
-      manifestUrl,
-      manifest: manifest as unknown as Record<string, unknown>,
-      stage: input.stage,
-    };
-
-    // An app the Tech Team took down goes through them again.
-    if (!developer.approved || latest?.status === 'taken-down') {
-      if (!input.organization || !input.purpose)
-        throw new BadRequestException(
-          'Tell the Tech Team who is behind the app and what it does for cities.',
-        );
-      const row = await this.requests
-        .insert({ ...base, status: 'waiting', review: 'review' })
-        .catch((error: unknown) => {
-          // Another request for this app was sent at the same moment.
-          if (isUniqueViolation(error))
-            throw new ConflictException(ALREADY_WAITING);
-          throw error;
-        });
-      this.logger.log('App waiting for review', {
-        id: row.id,
-        clientId,
-        developer: user.sub,
-      });
-      return { published: false, request: toRequestResponse(row) };
-    }
-
     const row = await this.undoingOnFailure(
-      'Publishing an app',
+      'Asking for review',
       { clientId: client.clientId },
       async (onFailure) => {
-        await this.registry.installManifest(
-          manifest,
-          manifestUrl,
-          user.sub,
-          input.stage,
-        );
-        onFailure('take the app off the home', () =>
-          this.registry.remove(manifest.id),
-        );
-        await this.identity.publish(authorization, client.clientId);
-        if (client.testing)
-          onFailure('put its sign-in back in testing', () =>
-            this.identity.unpublish(authorization, client.clientId),
-          );
-        return this.requests.insert({
-          ...base,
-          status: 'published',
-          review: 'direct',
-          decidedAt: new Date(),
-        });
+        if (client.testing && !developer.isAdmin) {
+          await this.identity.requestPublish(authorization, client.clientId);
+          if (!client.publishRequestedAt)
+            onFailure('take the request back in OpenEarth Identity', () =>
+              this.identity.withdrawRequest(authorization, client.clientId),
+            );
+        }
+        return this.requests
+          .insert({
+            clientId: client.clientId,
+            appId: manifest.id,
+            appName: manifest.name,
+            developerSub: user.sub,
+            developerEmail: developer.email,
+            developerName: developer.name,
+            organization: input.organization,
+            purpose: input.purpose,
+            appUrl: input.appUrl,
+            manifestUrl,
+            manifest: manifest as unknown as Record<string, unknown>,
+            stage: input.stage,
+            status: 'waiting',
+          })
+          .catch((error: unknown) => {
+            // Another request for this app was sent at the same moment.
+            if (isUniqueViolation(error))
+              throw new ConflictException(ALREADY_WAITING);
+            throw error;
+          });
       },
     );
-    this.logger.log('App published by an approved developer', {
+    this.logger.log('App waiting for review', {
       id: row.id,
       clientId,
       developer: user.sub,
     });
-    return { published: true, request: toRequestResponse(row) };
+    return toRequestResponse(row);
   }
 
   async queue(): Promise<ReviewQueue> {
@@ -279,8 +254,9 @@ export class DeveloperService {
   }
 
   /**
-   * The Tech Team approves: the developer becomes an approved developer,
-   * everyone may sign in to the app, and it goes on the home.
+   * The Tech Team approves this app: everyone may sign in to it (OpenEarth
+   * Identity records the reviewer), and it goes on the home. It vouches for
+   * this app only: the developer's next app is reviewed too.
    */
   async approve(
     reviewer: ShellUser,
@@ -294,9 +270,12 @@ export class DeveloperService {
     assertManifestNamesClient(manifest, request.clientId, request.manifestUrl);
     const decidedBy = await this.reviewerEmail(reviewer, authorization);
 
-    // Approving the developer comes last, as the one step not undone here. The
-    // sign-in is in testing while a request waits (its developer can't publish
-    // it yet, or the Tech Team took it down), so undoing puts it back there.
+    // Undoing puts the sign-in back in testing only if it was there: an app
+    // whose sign-in an admin opened earlier stays open.
+    const before = await this.identity.getClient(
+      authorization,
+      request.clientId,
+    );
     const row = await this.undoingOnFailure(
       'Approving a request',
       { id, clientId: request.clientId },
@@ -311,13 +290,10 @@ export class DeveloperService {
           this.registry.remove(manifest.id),
         );
         await this.identity.publish(authorization, request.clientId);
-        onFailure('put its sign-in back in testing', () =>
-          this.identity.unpublish(authorization, request.clientId),
-        );
-        await this.identity.approveDeveloper(
-          authorization,
-          request.developerSub,
-        );
+        if (before.testing)
+          onFailure('put its sign-in back in testing', () =>
+            this.identity.unpublish(authorization, request.clientId),
+          );
         return decided(
           await this.requests.decide(id, 'waiting', {
             status: 'published',
@@ -336,13 +312,26 @@ export class DeveloperService {
     return toRequestResponse(row);
   }
 
+  /**
+   * The Tech Team declines, saying why. The app stays in testing, and the
+   * developer sees the reason here and in OpenEarth Identity, whose request
+   * is declined first: if OpenEarth Identity doesn't answer, nothing changes
+   * and the Tech Team tries again.
+   */
   async decline(
     reviewer: ShellUser,
     authorization: string | undefined,
     id: string,
     reason: string,
   ): Promise<PublishRequestResponse> {
-    await this.waiting(id);
+    const request = await this.waiting(id);
+    await this.identity
+      .declineRequest(authorization, request.clientId, reason)
+      .catch((error: unknown) => {
+        // Nothing waits there: the developer is an identity admin, or took it
+        // back there, or deleted the app's sign-in.
+        if (!isStatus(error, 404, 409)) throw error;
+      });
     const row = decided(
       await this.requests.decide(id, 'waiting', {
         status: 'declined',
@@ -378,11 +367,10 @@ export class DeveloperService {
     if (home && sameClientId(home.oidcClientId, request.clientId))
       await this.registry.remove(home.id);
     await this.identity
-      .unpublish(authorization, request.clientId)
+      .unpublish(authorization, request.clientId, reason)
       .catch((error: unknown) => {
         // The developer may have deleted the app's sign-in already.
-        if (!(error instanceof HttpException && error.getStatus() === 404))
-          throw error;
+        if (!isStatus(error, 404)) throw error;
       });
     const row = decided(
       await this.requests.decide(id, 'published', {
@@ -481,4 +469,9 @@ function assertManifestNamesClient(
       `The manifest at ${manifestUrl} names the client ID "${manifest.auth.oidcClientId}", not this app’s "${clientId}". Set DS_OIDC_CLIENT_ID to ${clientId} in the app and try again.`,
     );
   }
+}
+
+/** An answer from OpenEarth Identity with one of these statuses. */
+function isStatus(error: unknown, ...statuses: number[]): boolean {
+  return error instanceof HttpException && statuses.includes(error.getStatus());
 }

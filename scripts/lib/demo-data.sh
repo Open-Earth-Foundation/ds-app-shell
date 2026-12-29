@@ -13,8 +13,8 @@
 #    starts with nothing, so the demo can start the example inventory.
 #  - Self-service apps start over: the demo developer's example partner app
 #    (partner-app) is back in testing and nobody has agreed to it yet, their
-#    other apps are deleted, they are no longer an approved developer, and no
-#    request is waiting or decided.
+#    other apps are deleted, and no request is waiting or decided, here or in
+#    the identity service.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -63,11 +63,14 @@ SQL
 select exists (select 1 from information_schema.columns where table_name = 'OAuthClient' and column_name = 'testing') as has_testing \gset
 \if :has_testing
 delete from "OAuthClient" where owner_user_id = :'dev_sub' and client_id <> 'partner-app';
-update "OAuthClient" set testing = true where client_id = 'partner-app';
+update "OAuthClient" set testing = true, publish_requested_at = null where client_id = 'partner-app';
 -- Nobody has said yes to it yet, so its consent page shows again.
 delete from "OAuthClientAuthz" where client_id = 'partner-app';
 delete from "RefreshToken" where client_id = 'partner-app';
-delete from "ApprovedDeveloper" where user_id = :'dev_sub';
+\endif
+select to_regclass('"OAuthClientReview"') is not null as has_reviews \gset
+\if :has_reviews
+delete from "OAuthClientReview" where client_id = 'partner-app';
 \endif
 SQL
 fi

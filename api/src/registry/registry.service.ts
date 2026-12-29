@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   Logger,
@@ -10,6 +11,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { RegisteredClients } from '../auth/registered-clients.service.ts';
 import type { Env } from '../config/env.ts';
+import { IdentityDeveloperClient } from '../developer/identity-developer.client.ts';
 import {
   addressesOffOrigin,
   type DsAppManifest,
@@ -45,6 +47,7 @@ export class RegistryService {
     private readonly config: ConfigService<Env, true>,
     @Inject(MANIFEST_FETCH) private readonly fetchFn: typeof fetch,
     private readonly registeredClients: RegisteredClients,
+    private readonly identity: IdentityDeveloperClient,
   ) {}
 
   async list(): Promise<AppResponse[]> {
@@ -58,16 +61,44 @@ export class RegistryService {
   }
 
   /**
-   * Installs an app: fetches /.well-known/ds-app.json from the URL, validates
-   * it against the v0 schema and stores it at the end of the launcher.
+   * An OEF admin installs an app: fetches /.well-known/ds-app.json from the
+   * URL, validates it against the v0 schema and stores it at the end of the
+   * launcher. Installing is the admin's review, so it also lets everyone sign
+   * in to the app the manifest names, with the admin's own token: OpenEarth
+   * Identity records who decided, and an app on the home is never closed to
+   * sign in. If that fails, the app comes off the launcher again.
    */
   async install(
     manifestUrl: string,
     installedBy: string,
+    authorization: string | undefined,
     stage?: Stage,
   ): Promise<AppResponse> {
     const manifest = await this.readManifest(manifestUrl);
-    return this.installManifest(manifest, manifestUrl, installedBy, stage);
+    const app = await this.installManifest(
+      manifest,
+      manifestUrl,
+      installedBy,
+      stage,
+    );
+    const clientId = manifest.auth.oidcClientId;
+    try {
+      await this.identity.publish(authorization, clientId);
+    } catch (error) {
+      await this.remove(app.id).catch((undo: unknown) =>
+        this.logger.error('Could not take the app off the launcher again', {
+          id: app.id,
+          error: String(undo),
+        }),
+      );
+      // A 404 hides whether the app exists from anyone who may not review it.
+      if (error instanceof HttpException && error.getStatus() === 404)
+        throw new UnprocessableEntityException(
+          `OpenEarth Identity can't open the sign-in "${clientId}" that the manifest names: it doesn't know it, or you aren't one of its admins.`,
+        );
+      throw error;
+    }
+    return app;
   }
 
   /**

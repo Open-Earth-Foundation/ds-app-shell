@@ -70,7 +70,7 @@ async function AdminApps({ searchParams }: { searchParams: PageProps<"/admin/app
           ) : null}
           {approved ? (
             <Alert kind="good" title={`${approved} is on the home now${stage ? `, under ${stage}` : ""}.`}>
-              Everyone can sign in to it, and its developer is approved: their next apps go on the home at once.
+              Everyone can sign in to it. OpenEarth Identity keeps your decision in the app’s review history.
             </Alert>
           ) : null}
           {declined ? <Alert kind="good" title={`${declined} is declined. Its developer sees your reason.`} /> : null}

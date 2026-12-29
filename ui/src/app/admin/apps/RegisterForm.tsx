@@ -25,7 +25,7 @@ export function RegisterForm() {
           required
           autoComplete="off"
           placeholder="http://localhost:3102"
-          description="Digital Service reads the app’s manifest at /.well-known/ds-app.json, checks it and adds the app."
+          description="Digital Service reads the app’s manifest at /.well-known/ds-app.json, checks it and adds the app. Adding it is your review: everyone can then sign in to the app the manifest names."
         />
         <div className={styles.stageField}>
           <label htmlFor={stageId}>

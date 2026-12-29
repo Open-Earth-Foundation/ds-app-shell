@@ -8,6 +8,7 @@ import { SHELL, SHELL_API, signIn, type TestUser } from './helpers';
 // Run ./scripts/dev.sh reset-demo before and after.
 // SELF_SERVICE_SHOTS=<folder> also saves a screenshot of each screen there.
 const PARTNER = 'http://localhost:3103';
+const IDENTITY = 'http://localhost:4000';
 /** A second app of the developer's, served by this test: only its manifest and health check. */
 // The test's own port, not 3104: the guide for app teams puts their new app on
 // 3104, so a developer's app may well be running there.
@@ -26,19 +27,24 @@ async function signInToApp(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await page.getByRole('link', { name: 'Sign in with Digital Service' }).click();
 }
-async function publish(card: Locator, address: string, stage: string, first?: { organization: string; purpose: string }) {
+/** Asks the Tech Team to put an app on the home: every app is reviewed. */
+async function askForReview(card: Locator, address: string, stage: string, purpose = 'Cities plan street trees and record each planting.') {
   await card.getByLabel('Address of the app').fill(address);
   await card.getByLabel(/Step of the journey/).selectOption(stage);
-  if (first) {
-    await card.getByLabel('Who is behind the app').fill(first.organization);
-    await card.getByLabel(/What it does for cities/).fill(first.purpose);
-    await card.getByRole('button', { name: 'Ask the Tech Team' }).click();
-  } else {
-    await card.getByRole('button', { name: 'Publish' }).click();
-  }
+  await card.getByLabel('Who is behind the app').fill('Example partner');
+  await card.getByLabel(/What it does for cities/).fill(purpose);
+  await card.getByRole('button', { name: 'Ask the Tech Team' }).click();
+}
+/** The Tech Team approves a waiting request in Manage apps. */
+async function approve(admin: Page, name: string, stage: string) {
+  await admin.goto(`${SHELL}/admin/apps`);
+  const waiting = admin.getByRole('region', { name: /Waiting for review/ });
+  await waiting.getByLabel(`Step of the journey for ${name}`).selectOption(stage);
+  await waiting.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Approve' }).click();
+  await expect(admin.getByText(new RegExp(`${name.replace(/[()]/g, '\\$&')} is on the home`))).toBeVisible();
 }
 
-test('a developer registers an app, the Tech Team approves it, then the developer publishes on their own', async ({ browser }) => {
+test('a developer registers an app, and the Tech Team reviews it and every app after it', async ({ browser }) => {
   test.setTimeout(240_000);
   // One browser context per person, so their sessions stay apart.
   const pages: Page[] = [];
@@ -63,7 +69,6 @@ test('a developer registers an app, the Tech Team approves it, then the develope
       const card = appCard(dev, 'Tree planting tracker (example)');
       await expect(card.getByText('Not on the home')).toBeVisible();
       await expect(card.getByText('Testing: only you can sign in')).toBeVisible();
-      await expect(dev.getByText('You are an approved developer')).toHaveCount(0);
       await shot(dev, 'ss1-your-apps');
     });
 
@@ -82,25 +87,20 @@ test('a developer registers an app, the Tech Team approves it, then the develope
     await test.step('The developer asks to put it on the home', async () => {
       await dev.goto(`${SHELL}/developers/apps`);
       const card = appCard(dev, 'Tree planting tracker (example)');
-      await publish(card, PARTNER, 'Implement', {
-        organization: 'Example partner',
-        purpose: 'Cities plan street trees and record each planting.',
-      });
+      await askForReview(card, PARTNER, 'Implement');
       await expect(card.getByText('Waiting for the Tech Team')).toBeVisible();
       await expect(card.getByText(/Sent to the Digital Service Tech Team on/)).toBeVisible();
       expect(await homeAppIds(dev)).not.toContain('tree-tracker');
     });
 
     const admin = await signedIn('ADMIN');
-    await test.step('The Tech Team approves it: on the home, everyone may sign in, the developer is approved', async () => {
+    await test.step('The Tech Team approves it: on the home, and everyone may sign in', async () => {
       await admin.goto(`${SHELL}/admin/apps`);
       const waiting = admin.getByRole('region', { name: /Waiting for review/ });
       await expect(waiting.getByText('Tree planting tracker (example)').first()).toBeVisible();
       await expect(waiting.getByText('Example partner', { exact: true })).toBeVisible();
       await shot(admin, 'ss2-review');
-      await waiting.getByLabel('Step of the journey for Tree planting tracker (example)').selectOption('Implement');
-      await waiting.getByRole('button', { name: 'Approve' }).click();
-      await expect(admin.getByText(/Tree planting tracker \(example\) is on the home/)).toBeVisible();
+      await approve(admin, 'Tree planting tracker (example)', 'Implement');
       await expect(admin.getByRole('region', { name: 'Put on the home by developers' }).getByText('Tree planting tracker (example)')).toBeVisible();
       expect(await homeAppIds(admin)).toContain('tree-tracker');
 
@@ -111,9 +111,8 @@ test('a developer registers an app, the Tech Team approves it, then the develope
     });
 
     let secondClientId = '';
-    await test.step('The approved developer registers a second app and gets its secret once', async () => {
+    await test.step('The developer registers a second app and gets its secret once', async () => {
       await dev.goto(`${SHELL}/developers/apps`);
-      await expect(dev.getByText('You are an approved developer')).toBeVisible();
       const card = appCard(dev, 'Tree planting tracker (example)');
       await expect(card.getByText('On the home, under Implement')).toBeVisible();
       await expect(card.getByText('Everyone can sign in')).toBeVisible();
@@ -134,18 +133,35 @@ test('a developer registers an app, the Tech Team approves it, then the develope
 
     await test.step('Digital Service refuses a manifest that names another client', async () => {
       const card = appCard(dev, 'Second app (test)');
-      await publish(card, 'http://localhost:3102', 'Plan'); // Dummy app 2: its manifest names dummy-app-2
+      await askForReview(card, 'http://localhost:3102', 'Plan'); // Dummy app 2: its manifest names dummy-app-2
       await expect(card.getByText(new RegExp(`Set DS_OIDC_CLIENT_ID to ${secondClientId}`))).toBeVisible();
       expect(await homeAppIds(dev)).not.toContain('dummy-2');
     });
 
-    await test.step('The approved developer publishes it: on the home at once', async () => {
+    await test.step('Their second app waits for review too, in OpenEarth Identity as well', async () => {
       second = await serveManifest(secondClientId);
       const card = appCard(dev, 'Second app (test)');
-      await publish(card, SECOND, 'Plan');
+      await askForReview(card, SECOND, 'Plan', 'A test.');
+      await expect(card.getByText('Waiting for the Tech Team')).toBeVisible();
+      await expect(card.getByText('Testing: only you can sign in')).toBeVisible();
+      expect(await homeAppIds(dev)).not.toContain('second-app-test');
+
+      await dev.goto(`${IDENTITY}/developers/apps/${encodeURIComponent(secondClientId)}/`);
+      await expect(dev.getByText('Waiting for review', { exact: true })).toBeVisible();
+    });
+
+    await test.step('The Tech Team approves it: on the home, and the decision is in OpenEarth Identity', async () => {
+      await approve(admin, 'Second app (test)', 'Plan');
+      expect(await homeAppIds(admin)).toContain('second-app-test');
+
+      await dev.goto(`${SHELL}/developers/apps`);
+      const card = appCard(dev, 'Second app (test)');
       await expect(card.getByText('On the home, under Plan')).toBeVisible();
       await expect(card.getByText('Everyone can sign in')).toBeVisible();
-      expect(await homeAppIds(dev)).toContain('second-app-test');
+
+      await dev.goto(`${IDENTITY}/developers/apps/${encodeURIComponent(secondClientId)}/`);
+      await expect(dev.getByText('Review history', { exact: true })).toBeVisible();
+      await expect(dev.getByText('Opened to everyone', { exact: true })).toBeVisible();
     });
 
     await test.step('The Tech Team takes it down: off the home, back in testing', async () => {
@@ -167,8 +183,7 @@ test('a developer registers an app, the Tech Team approves it, then the develope
 
     await test.step('Taken down, it goes back to review; the Tech Team declines it with a reason', async () => {
       const card = appCard(dev, 'Second app (test)');
-      await expect(card.getByRole('button', { name: 'Publish' })).toHaveCount(0);
-      await publish(card, SECOND, 'Plan', { organization: 'Example partner', purpose: 'A test.' });
+      await askForReview(card, SECOND, 'Plan', 'A test.');
       await expect(card.getByText('Waiting for the Tech Team')).toBeVisible();
 
       await admin.goto(`${SHELL}/admin/apps`);
@@ -182,6 +197,12 @@ test('a developer registers an app, the Tech Team approves it, then the develope
       await dev.goto(`${SHELL}/developers/apps`);
       await expect(appCard(dev, 'Second app (test)').getByText('The Tech Team declined it')).toBeVisible();
       await expect(appCard(dev, 'Second app (test)').getByText(/Fix the error first\./)).toBeVisible();
+
+      // The same answer in OpenEarth Identity, where the app's sign-in lives.
+      await dev.goto(`${IDENTITY}/developers/apps/${encodeURIComponent(secondClientId)}/`);
+      await expect(dev.getByText(/^Declined on /)).toBeVisible();
+      await expect(dev.getByText('Fix the error first.').first()).toBeVisible();
+      await dev.goto(`${SHELL}/developers/apps`);
     });
 
     await test.step('The developer deletes it', async () => {

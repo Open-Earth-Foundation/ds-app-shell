@@ -53,7 +53,7 @@ export const changeAppSchema = z.strictObject({
 });
 export type ChangeApp = z.infer<typeof changeAppSchema>;
 
-/** POST /developer/apps/:clientId/publish: put the app on the home, or ask to. */
+/** POST /developer/apps/:clientId/publish: ask the Tech Team to put the app on the home. */
 export const publishAppSchema = z.strictObject({
   /** The app's address; its manifest is at /.well-known/ds-app.json. */
   appUrl: z
@@ -62,9 +62,17 @@ export const publishAppSchema = z.strictObject({
     .url('Enter the app’s full address, such as http://localhost:3103.')
     .max(2048),
   stage: z.enum(STAGES),
-  /** Asked the first time, while the developer isn't approved yet. */
-  organization: z.string().trim().max(200).optional(),
-  purpose: z.string().trim().max(2000).optional(),
+  /** Who is behind the app and what it does for cities: the Tech Team reviews both. */
+  organization: z
+    .string()
+    .trim()
+    .min(1, 'Tell the Tech Team who is behind the app.')
+    .max(200),
+  purpose: z
+    .string()
+    .trim()
+    .min(1, 'Tell the Tech Team what the app does for cities.')
+    .max(2000),
 });
 export type PublishApp = z.infer<typeof publishAppSchema>;
 
@@ -111,7 +119,6 @@ export interface PublishRequestResponse {
   organization: string | null;
   purpose: string | null;
   status: RequestStatus;
-  review: 'review' | 'direct';
   reason: string | null;
   decidedBy: string | null;
   decidedAt: string | null;
@@ -140,7 +147,6 @@ export function toRequestResponse(
     organization: row.organization,
     purpose: row.purpose,
     status: row.status as RequestStatus,
-    review: row.review as 'review' | 'direct',
     reason: row.reason,
     decidedBy: row.decidedBy,
     decidedAt: row.decidedAt?.toISOString() ?? null,
@@ -158,10 +164,7 @@ export interface DeveloperApp {
 }
 
 export interface DeveloperOverview {
-  developer: Pick<
-    IdentityDeveloper,
-    'sub' | 'email' | 'name' | 'approved' | 'approvedAt'
-  >;
+  developer: Pick<IdentityDeveloper, 'sub' | 'email' | 'name'>;
   apps: DeveloperApp[];
 }
 

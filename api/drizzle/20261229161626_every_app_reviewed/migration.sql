@@ -1,0 +1,1 @@
+ALTER TABLE "publish_request" DROP COLUMN "review";

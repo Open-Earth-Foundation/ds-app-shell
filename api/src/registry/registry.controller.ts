@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Param,
   Patch,
@@ -46,15 +47,25 @@ export class RegistryController {
     return { data: await this.registry.get(id) };
   }
 
-  /** Installs an app from its manifest URL (…/.well-known/ds-app.json). */
+  /**
+   * Installs an app from its manifest URL (…/.well-known/ds-app.json), and
+   * lets everyone sign in to it: the admin's review, recorded in OpenEarth
+   * Identity, so the admin must be one of its admins too.
+   */
   @UseGuards(AdminGuard, NotViewingGuard)
   @Post()
   async install(
     @Body({ schema: installAppSchema }) body: InstallApp,
     @CurrentUser() user: ShellUser,
+    @Headers('authorization') authorization?: string,
   ): Promise<{ data: AppResponse }> {
     return {
-      data: await this.registry.install(body.manifestUrl, user.sub, body.stage),
+      data: await this.registry.install(
+        body.manifestUrl,
+        user.sub,
+        authorization,
+        body.stage,
+      ),
     };
   }
 

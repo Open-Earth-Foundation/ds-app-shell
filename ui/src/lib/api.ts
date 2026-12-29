@@ -202,7 +202,6 @@ export interface PublishRequest {
   organization: string | null;
   purpose: string | null;
   status: RequestStatus;
-  review: 'review' | 'direct';
   reason: string | null;
   decidedBy: string | null;
   decidedAt: string | null;
@@ -216,7 +215,7 @@ export interface DeveloperApp {
 }
 
 export interface DeveloperOverview {
-  developer: { sub: string; email: string | null; name: string | null; approved: boolean; approvedAt: string | null };
+  developer: { sub: string; email: string | null; name: string | null };
   apps: DeveloperApp[];
 }
 
@@ -236,8 +235,9 @@ export interface NewAppInput {
 export interface PublishInput {
   appUrl: string;
   stage: Stage;
-  organization?: string;
-  purpose?: string;
+  /** Who is behind the app and what it does for cities: the Tech Team reviews both. */
+  organization: string;
+  purpose: string;
 }
 
 export function getDeveloperApps(token: string): Promise<DeveloperOverview> {
@@ -260,7 +260,7 @@ export function publishDeveloperApp(
   token: string,
   clientId: string,
   input: PublishInput,
-): Promise<{ published: boolean; request: PublishRequest }> {
+): Promise<PublishRequest> {
   return call(`/developer/apps/${encodeURIComponent(clientId)}/publish`, { method: 'POST', token, body: JSON.stringify(input) });
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Alert, Badge, Button } from "@/components/gds";
 import { ShellFrame, ShellLoading } from "@/components/ShellFrame";
-import { type DeveloperApp, getDeveloperApps, getMe, listApps, pageViewer, STAGES } from "@/lib/api";
+import { type DeveloperApp, getDeveloperApps, getMe, listApps, pageViewer } from "@/lib/api";
 import { ds } from "@/lib/ds";
 import { formatDate } from "@/lib/format";
 import { PublicFrame } from "../../PublicFrame";
@@ -36,8 +36,7 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
   const viewing = Boolean(viewer.actor);
   // What an action that redirects here says it did.
   const one = (key: string) => (typeof query[key] === "string" ? query[key] : null);
-  const [deleted, published, sent] = [one("deleted"), one("published"), one("sent")];
-  const stage = STAGES.find((each) => each === one("stage"));
+  const [deleted, sent] = [one("deleted"), one("sent")];
   const issuer = (process.env.DS_OIDC_ISSUER ?? "").replace(/\/+$/, "");
 
   return (
@@ -68,7 +67,7 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
         </li>
         <li>
           <b>Put it on the home</b>
-          <span>The Tech Team checks your first app. After that, yours go on at once.</span>
+          <span>The Tech Team reviews each app before it goes on.</span>
         </li>
       </ol>
 
@@ -78,11 +77,6 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
         </Alert>
       ) : null}
       {deleted ? <Alert kind="good" title={`${deleted} is deleted. Nobody can sign in to it any more.`} /> : null}
-      {published ? (
-        <Alert kind="good" title={`${published} is on the home now${stage ? `, under ${stage}` : ""}.`}>
-          Everyone can sign in to it. The Digital Service Tech Team sees it and can take it down.
-        </Alert>
-      ) : null}
       {sent ? (
         <Alert kind="good" title={`${sent} is waiting for the Digital Service Tech Team.`}>
           Their answer appears on its card below. Meanwhile, only you can sign in to it.
@@ -95,12 +89,6 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
         </Alert>
       ) : (
         <>
-          {overview.developer.approved ? (
-            <Alert kind="good" title="You are an approved developer">
-              Your apps go on the home as soon as you publish them. The Digital Service Tech Team sees each one and can take
-              it down.
-            </Alert>
-          ) : null}
           <RegisterAppForm issuer={issuer} disabled={viewing} />
           <section className={styles.list} aria-labelledby="apps-heading">
             <h2 id="apps-heading">
@@ -110,13 +98,7 @@ async function YourApps({ searchParams }: { searchParams: PageProps<"/developers
               <p className={styles.mutedText}>Register one above. It appears here, with what to do next.</p>
             ) : (
               overview.apps.map((app) => (
-                <AppCard
-                  key={app.client.clientId}
-                  app={app}
-                  approved={overview.developer.approved}
-                  issuer={issuer}
-                  disabled={viewing}
-                />
+                <AppCard key={app.client.clientId} app={app} issuer={issuer} disabled={viewing} />
               ))
             )}
           </section>
@@ -167,12 +149,10 @@ function AppMark({ name, logoUri }: { name: string; logoUri: string | null }) {
   );
 }
 
-function AppCard({ app, approved, issuer, disabled }: { app: DeveloperApp; approved: boolean; issuer: string; disabled: boolean }) {
+function AppCard({ app, issuer, disabled }: { app: DeveloperApp; issuer: string; disabled: boolean }) {
   const name = appName(app);
   const { client, request, onHome } = app;
   const waiting = request?.status === "waiting";
-  // An app the Tech Team took down goes through them again.
-  const direct = approved && request?.status !== "taken-down";
   const address = (() => {
     const callback = client.redirectUris.find((uri) => uri.endsWith("/auth/callback")) ?? client.redirectUris[0];
     try {
@@ -222,8 +202,8 @@ function AppCard({ app, approved, issuer, disabled }: { app: DeveloperApp; appro
       ) : null}
       {waiting ? (
         <Alert kind="info" title={`Sent to the Digital Service Tech Team on ${formatDate(request.createdAt)}`}>
-          They check what it does and where it goes on the home. Their answer appears here. Meanwhile, only you can sign
-          in to it.
+          They check what it does and where it goes on the home. Their answer appears here and in OpenEarth Identity.
+          Meanwhile, only you can sign in to it.
         </Alert>
       ) : null}
       {onHome && onHome.status === "in-design" ? (
@@ -245,7 +225,7 @@ function AppCard({ app, approved, issuer, disabled }: { app: DeveloperApp; appro
       </div>
 
       {!onHome && !waiting ? (
-        <PublishForm clientId={client.clientId} approved={direct} defaultUrl={address} disabled={disabled} />
+        <PublishForm clientId={client.clientId} defaultUrl={address} disabled={disabled} />
       ) : null}
 
       <footer className={styles.appFoot}>

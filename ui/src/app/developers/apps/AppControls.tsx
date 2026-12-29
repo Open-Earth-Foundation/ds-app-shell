@@ -11,17 +11,15 @@ import { SecretOnce } from "./SecretOnce";
 const initial: FormState = { ok: null, message: "" };
 
 /**
- * Puts the app on the home. An approved developer's app goes there at once;
- * otherwise the Tech Team is asked, with who is behind it and what it does.
+ * Asks the Tech Team to put the app on the home, with who is behind it and
+ * what it does. They review every app, every time.
  */
 export function PublishForm({
   clientId,
-  approved,
   defaultUrl,
   disabled,
 }: {
   clientId: string;
-  approved: boolean;
   defaultUrl: string;
   disabled: boolean;
 }) {
@@ -32,11 +30,10 @@ export function PublishForm({
   return (
     <form action={action} className={styles.publish}>
       <input type="hidden" name="clientId" value={clientId} />
-      <h4>{approved ? "Put it on the home" : "Ask to put it on the home"}</h4>
+      <h4>Ask to put it on the home</h4>
       <p className={styles.muted}>
-        {approved
-          ? "You are an approved developer, so it goes on everyone’s home at once. The Tech Team sees it and can take it down."
-          : "The Digital Service Tech Team checks your first app. Once they approve it, your next apps go on the home at once."}
+        The Digital Service Tech Team reviews each app before it goes on everyone’s home. Once they approve it, everyone can
+        sign in to it.
       </p>
       <div className={styles.formRow}>
         <TextField
@@ -66,9 +63,7 @@ export function PublishForm({
           <p id={`${stageId}-help`}>Where the home shows it.</p>
         </div>
       </div>
-      {approved ? null : (
-        <>
-          <TextField
+      <TextField
             className={styles.field}
             label="Who is behind the app"
             name="organization"
@@ -83,11 +78,9 @@ export function PublishForm({
             </label>
             <textarea id={purposeId} name="purpose" rows={3} required maxLength={2000} />
           </div>
-        </>
-      )}
       <div className={styles.formFoot}>
         <Button type="submit" disabled={pending || disabled}>
-          {pending ? "Sending…" : approved ? "Publish" : "Ask the Tech Team"}
+          {pending ? "Sending…" : "Ask the Tech Team"}
         </Button>
       </div>
       <div aria-live="polite">

@@ -101,7 +101,7 @@ export class DeveloperController {
     await this.developer.remove(authorization, clientId);
   }
 
-  /** On the home at once for an approved developer; otherwise a request to the Tech Team. */
+  /** Asks the Tech Team to put the app on the home: they review every app. */
   @UseGuards(NotViewingGuard)
   @Post('apps/:clientId/publish')
   async publish(
@@ -109,9 +109,7 @@ export class DeveloperController {
     @Param('clientId', { schema: clientIdSchema }) clientId: string,
     @Body({ schema: publishAppSchema }) body: PublishApp,
     @Headers('authorization') authorization?: string,
-  ): Promise<{
-    data: { published: boolean; request: PublishRequestResponse };
-  }> {
+  ): Promise<{ data: PublishRequestResponse }> {
     return {
       data: await this.developer.publish(user, authorization, clientId, body),
     };

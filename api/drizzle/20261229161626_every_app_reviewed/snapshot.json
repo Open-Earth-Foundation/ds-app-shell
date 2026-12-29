@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "996a7488-4f4d-4e5e-b16a-15cccd31889a",
+  "prevIds": [
+    "678e3562-c9d0-4bac-9d35-1969757c5133"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "publish_request",
+        "review"
+      ],
+      "writes": [
+        "s|col|public.publish_request.review",
+        "n|col|public.publish_request.review",
+        "e|col|public.publish_request.review"
+      ],
+      "reads": [
+        "n|tbl|public.publish_request",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"publish_request\",\"review\"]"
+    }
+  ]
+}

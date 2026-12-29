@@ -109,9 +109,9 @@ export type ViewAsRow = typeof viewAs.$inferSelect;
 /**
  * A developer's request to put their app on the home. They registered the
  * app's sign-in (its OAuth client) themselves, in the identity service, where
- * it starts in testing: only they can sign in. Someone not yet approved asks,
- * and the Tech Team approves or declines; an approved developer's request is
- * published at once (`review` = 'direct'), and the Tech Team can take it down.
+ * it starts in testing: only they can sign in. They ask, and the Tech Team
+ * reviews the app, every app and every time: it approves (the app goes on the
+ * home and everyone may sign in) or declines, and can take it down later.
  * `manifest` is the app's ds-app.json as it was when they asked.
  */
 export const publishRequests = pgTable(
@@ -133,8 +133,6 @@ export const publishRequests = pgTable(
     stage: text().notNull(),
     // 'waiting', 'published', 'declined', 'taken-down' or 'withdrawn'.
     status: text().notNull(),
-    // 'review' (the Tech Team decided) or 'direct' (an approved developer).
-    review: text().notNull(),
     reason: text(),
     decidedBy: text('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true }),

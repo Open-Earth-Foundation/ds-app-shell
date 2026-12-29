@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { HttpException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -8,6 +8,7 @@ import { configureApp } from '../src/configure-app.ts';
 import { createDatabase } from '../src/db/drizzle.ts';
 import { apps, publishRequests } from '../src/db/schema.ts';
 import { seedApps } from '../src/db/seed-apps.ts';
+import { IdentityDeveloperClient } from '../src/developer/identity-developer.client.ts';
 import { MANIFEST_FETCH } from '../src/registry/registry.service.ts';
 import { manifestToRow } from '../src/registry/registry.types.ts';
 
@@ -38,11 +39,15 @@ describe('App Registry (e2e)', () => {
   const fakeFetch = vi.fn(
     async () => new Response(JSON.stringify(served), { status: 200 }),
   );
+  // OpenEarth Identity, where installing an app opens its sign-in.
+  const identity = { publish: vi.fn() };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MANIFEST_FETCH)
       .useValue(fakeFetch)
+      .overrideProvider(IdentityDeveloperClient)
+      .useValue(identity)
       .compile();
     app = configureApp(
       moduleRef.createNestApplication(),
@@ -53,6 +58,7 @@ describe('App Registry (e2e)', () => {
   beforeEach(async () => {
     served = manifest();
     fakeFetch.mockClear();
+    identity.publish.mockReset().mockResolvedValue({});
     await db.delete(apps);
     const rows = seedApps({ dummy: 'http://localhost:3101' }).map(
       (seed, index) => ({
@@ -134,12 +140,30 @@ describe('App Registry (e2e)', () => {
       sortOrder: 11,
     });
     expect(fakeFetch).toHaveBeenCalledOnce();
+    // Installing is the admin's review: everyone may sign in to the app.
+    expect(identity.publish).toHaveBeenCalledWith(
+      ADMIN.Authorization,
+      'dummy-app',
+    );
 
     const list = await request(app.getHttpServer()).get('/apps').expect(200);
     expect(list.body.data.at(-1)).toMatchObject({
       id: 'example',
       status: 'live',
     });
+  });
+
+  it('POST /apps takes the app off again when its sign-in can’t be opened', async () => {
+    identity.publish.mockRejectedValue(
+      new HttpException({ message: 'No client with that id' }, 404),
+    );
+    const refused = await request(app.getHttpServer())
+      .post('/apps')
+      .set(ADMIN)
+      .send({ manifestUrl: MANIFEST_URL })
+      .expect(422);
+    expect(refused.body.message).toMatch(/can't open the sign-in "dummy-app"/);
+    await request(app.getHttpServer()).get('/apps/example').expect(404);
   });
 
   it('POST /apps puts the app under the step the admin chooses', async () => {
@@ -262,7 +286,6 @@ describe('App Registry (e2e)', () => {
         manifest: {},
         stage: 'Plan',
         status: 'published',
-        review: 'direct',
       })
       .returning();
     try {

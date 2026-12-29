@@ -75,7 +75,7 @@ export function ReviewQueue({ queue }: { queue: Queue }) {
           <div className={styles.sectionHead}>
             <h2 id="by-developers-heading">Put on the home by developers</h2>
             <p className={styles.sectionLead}>
-              Approved by you, or published by an approved developer. Taking one down sends it back to testing.
+              Each approved by the Tech Team. Taking one down sends it back to testing.
             </p>
           </div>
           <ul className={styles.requests}>
@@ -91,9 +91,7 @@ export function ReviewQueue({ queue }: { queue: Queue }) {
                   </span>
                 </span>
                 <span className={styles.muted}>
-                  {request.review === "direct"
-                    ? `Published by an approved developer on ${formatDate(request.decidedAt ?? request.createdAt)}`
-                    : `Approved${request.decidedBy ? ` by ${request.decidedBy}` : ""} on ${formatDate(request.decidedAt ?? request.createdAt)}`}
+                  {`Approved${request.decidedBy ? ` by ${request.decidedBy}` : ""} on ${formatDate(request.decidedAt ?? request.createdAt)}`}
                 </span>
                 <TakeDown id={request.id} name={request.appName} />
               </li>

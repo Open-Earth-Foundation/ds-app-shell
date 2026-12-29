@@ -1,6 +1,6 @@
 import {
-  BadRequestException,
   ConflictException,
+  HttpException,
   Logger,
   ServiceUnavailableException,
   UnprocessableEntityException,
@@ -45,7 +45,6 @@ function rowFrom(values: Partial<PublishRequestRow>): PublishRequestRow {
     manifest: manifest() as unknown as Record<string, unknown>,
     stage: 'Implement',
     status: 'waiting',
-    review: 'review',
     reason: null,
     decidedBy: null,
     decidedAt: null,
@@ -54,22 +53,24 @@ function rowFrom(values: Partial<PublishRequestRow>): PublishRequestRow {
   };
 }
 
-function setup(options: { approved?: boolean } = {}) {
+function setup(options: { identityAdmin?: boolean } = {}) {
   const identity = {
     me: vi.fn().mockResolvedValue({
       sub: 'dev-sub',
       email: 'dev@example.org',
       name: 'Dev',
-      approved: options.approved ?? false,
-      approvedAt: null,
-      isAdmin: false,
+      isAdmin: options.identityAdmin ?? false,
     }),
-    getClient: vi
-      .fn()
-      .mockResolvedValue({ clientId: 'client-1', testing: true }),
+    getClient: vi.fn().mockResolvedValue({
+      clientId: 'client-1',
+      testing: true,
+      publishRequestedAt: null,
+    }),
     publish: vi.fn().mockResolvedValue({}),
     unpublish: vi.fn().mockResolvedValue({}),
-    approveDeveloper: vi.fn().mockResolvedValue({}),
+    requestPublish: vi.fn().mockResolvedValue({}),
+    withdrawRequest: vi.fn().mockResolvedValue({}),
+    declineRequest: vi.fn().mockResolvedValue({}),
   };
   const requests = {
     latest: vi.fn().mockResolvedValue(null),
@@ -131,16 +132,49 @@ describe('manifestAddress', () => {
 describe('DeveloperService.publish', () => {
   let ctx: ReturnType<typeof setup>;
 
-  it('asks the Tech Team when the developer is not approved yet', async () => {
+  it('asks the Tech Team, here and in OpenEarth Identity', async () => {
     ctx = setup();
-    const result = await ctx.service.publish(user, AUTH, 'client-1', asking);
-    expect(result.published).toBe(false);
-    expect(result.request.status).toBe('waiting');
+    const request = await ctx.service.publish(user, AUTH, 'client-1', asking);
+    expect(request).toMatchObject({
+      status: 'waiting',
+      organization: 'Example Partner',
+      purpose: 'Cities count the trees they plant.',
+    });
+    expect(ctx.identity.requestPublish).toHaveBeenCalledWith(AUTH, 'client-1');
     expect(ctx.identity.publish).not.toHaveBeenCalled();
     expect(ctx.registry.installManifest).not.toHaveBeenCalled();
   });
 
-  it('refuses a second request sent at the same moment', async () => {
+  it('waits for review every time, whatever is on the home already', async () => {
+    ctx = setup();
+    ctx.requests.latest.mockResolvedValue(rowFrom({ status: 'declined' }));
+    ctx.registryRows.list.mockResolvedValue([
+      { id: 'other-app', oidcClientId: 'client-2' },
+    ]);
+    const request = await ctx.service.publish(user, AUTH, 'client-1', asking);
+    expect(request.status).toBe('waiting');
+    expect(ctx.identity.publish).not.toHaveBeenCalled();
+  });
+
+  it('asks only here for an identity admin, who reviews rather than asks', async () => {
+    ctx = setup({ identityAdmin: true });
+    const request = await ctx.service.publish(user, AUTH, 'client-1', asking);
+    expect(request.status).toBe('waiting');
+    expect(ctx.identity.requestPublish).not.toHaveBeenCalled();
+  });
+
+  it('asks only here when everyone can already sign in', async () => {
+    ctx = setup();
+    ctx.identity.getClient.mockResolvedValue({
+      clientId: 'client-1',
+      testing: false,
+      publishRequestedAt: null,
+    });
+    await ctx.service.publish(user, AUTH, 'client-1', asking);
+    expect(ctx.identity.requestPublish).not.toHaveBeenCalled();
+  });
+
+  it('refuses a second request sent at the same moment, and takes back the one in OpenEarth Identity', async () => {
     ctx = setup();
     ctx.requests.insert.mockRejectedValue(
       Object.assign(new Error('duplicate key'), { code: '23505' }),
@@ -148,45 +182,39 @@ describe('DeveloperService.publish', () => {
     await expect(
       ctx.service.publish(user, AUTH, 'client-1', asking),
     ).rejects.toBeInstanceOf(ConflictException);
+    expect(ctx.identity.withdrawRequest).toHaveBeenCalledWith(AUTH, 'client-1');
   });
 
-  it('needs who is behind the app and what it does, the first time', async () => {
+  it('keeps a request the developer had already made in OpenEarth Identity', async () => {
     ctx = setup();
+    ctx.identity.getClient.mockResolvedValue({
+      clientId: 'client-1',
+      testing: true,
+      publishRequestedAt: '2026-12-20T00:00:00.000Z',
+    });
+    ctx.requests.insert.mockRejectedValue(new Error('database down'));
     await expect(
-      ctx.service.publish(user, AUTH, 'client-1', {
-        appUrl: asking.appUrl,
-        stage: 'Implement',
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+      ctx.service.publish(user, AUTH, 'client-1', asking),
+    ).rejects.toThrow('database down');
+    expect(ctx.identity.withdrawRequest).not.toHaveBeenCalled();
   });
 
-  it('puts an approved developer’s app on the home at once', async () => {
-    ctx = setup({ approved: true });
-    const result = await ctx.service.publish(user, AUTH, 'client-1', {
-      appUrl: asking.appUrl,
-      stage: 'Monitor',
-    });
-    expect(result.published).toBe(true);
-    expect(result.request).toMatchObject({
-      status: 'published',
-      review: 'direct',
-    });
-    expect(ctx.identity.publish).toHaveBeenCalledWith(AUTH, 'client-1');
-    expect(ctx.registry.installManifest).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'tree-tracker' }),
-      'http://localhost:3103/.well-known/ds-app.json',
-      'dev-sub',
-      'Monitor',
-    );
+  it('writes nothing when OpenEarth Identity doesn’t answer', async () => {
+    ctx = setup();
+    ctx.identity.requestPublish.mockRejectedValue(identityDown());
+    await expect(
+      ctx.service.publish(user, AUTH, 'client-1', asking),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(ctx.requests.insert).not.toHaveBeenCalled();
   });
 
   it('refuses a manifest that names another app’s sign-in', async () => {
-    ctx = setup({ approved: true });
+    ctx = setup();
     ctx.registry.readManifest.mockResolvedValue(manifest('ds-shell'));
     await expect(
       ctx.service.publish(user, AUTH, 'client-1', asking),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(ctx.identity.publish).not.toHaveBeenCalled();
+    expect(ctx.identity.requestPublish).not.toHaveBeenCalled();
   });
 
   it('refuses a second request while one is waiting', async () => {
@@ -197,74 +225,24 @@ describe('DeveloperService.publish', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('sends an app the Tech Team took down back to them, even when approved', async () => {
-    ctx = setup({ approved: true });
-    ctx.requests.latest.mockResolvedValue(rowFrom({ status: 'taken-down' }));
-    const result = await ctx.service.publish(user, AUTH, 'client-1', asking);
-    expect(result.published).toBe(false);
-    expect(ctx.identity.publish).not.toHaveBeenCalled();
-  });
-
   it('refuses an app id that is already on the home', async () => {
-    ctx = setup({ approved: true });
+    ctx = setup();
     ctx.registryRows.find.mockResolvedValue({ id: 'tree-tracker' });
     await expect(
       ctx.service.publish(user, AUTH, 'client-1', asking),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('takes the app off the home again when OpenEarth Identity fails', async () => {
-    ctx = setup({ approved: true });
-    ctx.identity.publish.mockRejectedValue(identityDown());
-    await expect(
-      ctx.service.publish(user, AUTH, 'client-1', asking),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(ctx.registry.remove).toHaveBeenCalledWith('tree-tracker');
-    expect(ctx.identity.unpublish).not.toHaveBeenCalled();
-    expect(ctx.requests.insert).not.toHaveBeenCalled();
-  });
-
-  it('undoes both steps when the request can’t be written', async () => {
-    ctx = setup({ approved: true });
-    const order: string[] = [];
-    ctx.requests.insert.mockRejectedValue(new Error('database down'));
-    ctx.identity.unpublish.mockImplementation(async () =>
-      order.push('unpublish'),
-    );
-    ctx.registry.remove.mockImplementation(async () => {
-      order.push('remove');
-    });
-    await expect(
-      ctx.service.publish(user, AUTH, 'client-1', asking),
-    ).rejects.toThrow('database down');
-    expect(ctx.identity.unpublish).toHaveBeenCalledWith(AUTH, 'client-1');
-    expect(order).toEqual(['unpublish', 'remove']);
-  });
-
-  it('leaves a sign-in that was open before as it was', async () => {
-    ctx = setup({ approved: true });
-    ctx.identity.getClient.mockResolvedValue({
-      clientId: 'client-1',
-      testing: false,
-    });
-    ctx.requests.insert.mockRejectedValue(new Error('database down'));
-    await expect(
-      ctx.service.publish(user, AUTH, 'client-1', asking),
-    ).rejects.toThrow('database down');
-    expect(ctx.identity.unpublish).not.toHaveBeenCalled();
-    expect(ctx.registry.remove).toHaveBeenCalledWith('tree-tracker');
-  });
-
   it('logs an undo that fails, and answers with the first error', async () => {
-    ctx = setup({ approved: true });
+    ctx = setup();
     const logged = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
-    ctx.identity.publish.mockRejectedValue(identityDown());
-    ctx.registry.remove.mockRejectedValue(new Error('database down'));
+    ctx.requests.insert.mockRejectedValue(new Error('database down'));
+    ctx.identity.withdrawRequest.mockRejectedValue(identityDown());
     await expect(
       ctx.service.publish(user, AUTH, 'client-1', asking),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    ).rejects.toThrow('database down');
     expect(logged).toHaveBeenCalledWith(
-      expect.stringContaining('could not take the app off the home'),
+      expect.stringContaining('could not take the request back'),
       expect.objectContaining({ clientId: 'client-1' }),
     );
     logged.mockRestore();
@@ -277,17 +255,13 @@ describe('DeveloperService review', () => {
     ctx = setup();
   });
 
-  it('approving approves the developer, opens sign-in and installs the app', async () => {
+  it('approving opens this app’s sign-in and installs it, and vouches for nothing else', async () => {
     ctx.requests.find.mockResolvedValue(rowFrom({ status: 'waiting' }));
     const result = await ctx.service.approve(
       reviewer,
       'Bearer admin',
       'id',
       'Plan',
-    );
-    expect(ctx.identity.approveDeveloper).toHaveBeenCalledWith(
-      'Bearer admin',
-      'dev-sub',
     );
     expect(ctx.identity.publish).toHaveBeenCalledWith(
       'Bearer admin',
@@ -341,7 +315,6 @@ describe('DeveloperService review', () => {
       ctx.service.approve(reviewer, 'Bearer admin', 'id'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(ctx.identity.publish).not.toHaveBeenCalled();
-    expect(ctx.identity.approveDeveloper).not.toHaveBeenCalled();
   });
 
   it('takes the app off the home again when opening its sign-in fails', async () => {
@@ -351,22 +324,42 @@ describe('DeveloperService review', () => {
       ctx.service.approve(reviewer, 'Bearer admin', 'id'),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(ctx.registry.remove).toHaveBeenCalledWith('tree-tracker');
-    expect(ctx.identity.approveDeveloper).not.toHaveBeenCalled();
     expect(ctx.requests.decide).not.toHaveBeenCalled();
   });
 
-  it('undoes the home and the sign-in when approving the developer fails', async () => {
+  it('undoes the home and the sign-in when the decision can’t be written', async () => {
     ctx.requests.find.mockResolvedValue(rowFrom({ status: 'waiting' }));
-    ctx.identity.approveDeveloper.mockRejectedValue(identityDown());
+    const order: string[] = [];
+    ctx.requests.decide.mockRejectedValue(new Error('database down'));
+    ctx.identity.unpublish.mockImplementation(async () =>
+      order.push('unpublish'),
+    );
+    ctx.registry.remove.mockImplementation(async () => {
+      order.push('remove');
+    });
     await expect(
       ctx.service.approve(reviewer, 'Bearer admin', 'id'),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    ).rejects.toThrow('database down');
     expect(ctx.identity.unpublish).toHaveBeenCalledWith(
       'Bearer admin',
       'client-1',
     );
+    expect(order).toEqual(['unpublish', 'remove']);
+  });
+
+  it('leaves a sign-in that was open before as it was', async () => {
+    ctx.requests.find.mockResolvedValue(rowFrom({ status: 'waiting' }));
+    ctx.identity.getClient.mockResolvedValue({
+      clientId: 'client-1',
+      testing: false,
+      publishRequestedAt: null,
+    });
+    ctx.requests.decide.mockRejectedValue(new Error('database down'));
+    await expect(
+      ctx.service.approve(reviewer, 'Bearer admin', 'id'),
+    ).rejects.toThrow('database down');
+    expect(ctx.identity.unpublish).not.toHaveBeenCalled();
     expect(ctx.registry.remove).toHaveBeenCalledWith('tree-tracker');
-    expect(ctx.requests.decide).not.toHaveBeenCalled();
   });
 
   it('undoes an approval that another reviewer’s decision beat', async () => {
@@ -377,6 +370,48 @@ describe('DeveloperService review', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     expect(ctx.identity.unpublish).toHaveBeenCalled();
     expect(ctx.registry.remove).toHaveBeenCalledWith('tree-tracker');
+  });
+
+  it('declines in OpenEarth Identity too, with the same reason', async () => {
+    ctx.requests.find.mockResolvedValue(rowFrom({ status: 'waiting' }));
+    const result = await ctx.service.decline(
+      reviewer,
+      'Bearer admin',
+      'id',
+      'Not for cities',
+    );
+    expect(ctx.identity.declineRequest).toHaveBeenCalledWith(
+      'Bearer admin',
+      'client-1',
+      'Not for cities',
+    );
+    expect(result).toMatchObject({
+      status: 'declined',
+      reason: 'Not for cities',
+    });
+  });
+
+  it('declines here when nothing waits in OpenEarth Identity', async () => {
+    ctx.requests.find.mockResolvedValue(rowFrom({ status: 'waiting' }));
+    ctx.identity.declineRequest.mockRejectedValue(
+      new HttpException({ message: 'Nobody is asking' }, 409),
+    );
+    const result = await ctx.service.decline(
+      reviewer,
+      'Bearer admin',
+      'id',
+      'Not for cities',
+    );
+    expect(result.status).toBe('declined');
+  });
+
+  it('changes nothing when OpenEarth Identity doesn’t answer the decline', async () => {
+    ctx.requests.find.mockResolvedValue(rowFrom({ status: 'waiting' }));
+    ctx.identity.declineRequest.mockRejectedValue(identityDown());
+    await expect(
+      ctx.service.decline(reviewer, 'Bearer admin', 'id', 'Not for cities'),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(ctx.requests.decide).not.toHaveBeenCalled();
   });
 
   it('won’t decline a request someone decided in the meantime', async () => {
@@ -408,6 +443,7 @@ describe('DeveloperService review', () => {
     expect(ctx.identity.unpublish).toHaveBeenCalledWith(
       'Bearer admin',
       'client-1',
+      'Shows the wrong data',
     );
     expect(result).toMatchObject({
       status: 'taken-down',
@@ -426,6 +462,7 @@ describe('DeveloperService review', () => {
     expect(ctx.identity.unpublish).toHaveBeenCalledWith(
       'Bearer admin',
       'client-1',
+      undefined,
     );
   });
 });

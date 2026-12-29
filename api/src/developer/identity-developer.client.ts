@@ -23,15 +23,15 @@ export interface IdentityClient {
   ownerEmail: string | null;
   /** In testing, only the developer who registered it can sign in. */
   testing: boolean;
+  /** When its developer asked an admin to let everyone sign in, if they did. */
+  publishRequestedAt: string | null;
 }
 
 export interface IdentityDeveloper {
   sub: string;
   email: string | null;
   name: string | null;
-  /** An approved developer's apps go on the home without a review. */
-  approved: boolean;
-  approvedAt: string | null;
+  /** An OpenEarth Identity admin, who reviews apps instead of asking. */
   isAdmin: boolean;
 }
 
@@ -119,7 +119,10 @@ export class IdentityDeveloperClient {
     );
   }
 
-  /** Everyone may sign in: for an approved developer's own app, or by an admin. */
+  /**
+   * Everyone may sign in: the app's review, by an admin. OpenEarth Identity
+   * records who decided. An app that is already open stays as it is.
+   */
   publish(
     authorization: string | undefined,
     clientId: string,
@@ -131,24 +134,56 @@ export class IdentityDeveloperClient {
     );
   }
 
-  /** Back to testing: only its developer may sign in. */
+  /** Back to testing: only its developer may sign in. Recorded, with why. */
   unpublish(
     authorization: string | undefined,
     clientId: string,
+    reason?: string | null,
   ): Promise<IdentityClient> {
     return this.call(
       'POST',
       `/clients/${enc(clientId)}/unpublish/`,
       authorization,
+      reason ? { reason } : undefined,
     );
   }
 
-  /** Admins only: the developer's next apps go on the home without a review. */
-  approveDeveloper(
+  /** Its developer asks an admin to let everyone sign in. */
+  requestPublish(
     authorization: string | undefined,
-    sub: string,
-  ): Promise<{ sub: string; approved: true; approvedAt: string }> {
-    return this.call('PUT', `/approvals/${enc(sub)}/`, authorization);
+    clientId: string,
+  ): Promise<IdentityClient> {
+    return this.call(
+      'POST',
+      `/clients/${enc(clientId)}/publish-request/`,
+      authorization,
+    );
+  }
+
+  /** Its developer takes their request back. */
+  withdrawRequest(
+    authorization: string | undefined,
+    clientId: string,
+  ): Promise<IdentityClient> {
+    return this.call(
+      'DELETE',
+      `/clients/${enc(clientId)}/publish-request/`,
+      authorization,
+    );
+  }
+
+  /** An admin declines the developer's request; the developer sees why. */
+  declineRequest(
+    authorization: string | undefined,
+    clientId: string,
+    reason: string,
+  ): Promise<IdentityClient> {
+    return this.call(
+      'DELETE',
+      `/clients/${enc(clientId)}/publish-request/`,
+      authorization,
+      { reason },
+    );
   }
 
   private async call<T>(
