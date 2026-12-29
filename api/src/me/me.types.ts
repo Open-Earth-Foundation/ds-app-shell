@@ -41,4 +41,11 @@ export interface MeResponse {
    * show that person, read only. Null otherwise.
    */
   viewingAs: ViewingAs | null;
+  /**
+   * The app calling, when the token is an app's own and not the shell's: its
+   * OIDC client and the ids, in the App Registry, of the apps whose manifest
+   * names it. Services serve such a caller only what those apps wrote. Null
+   * for the shell, which acts for the person in every app.
+   */
+  app: { clientId: string; ids: string[] } | null;
 }

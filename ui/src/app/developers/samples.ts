@@ -357,7 +357,8 @@ export const ME_RESPONSE = `{
     "name": "Someone",
     "isAdmin": false,
     "devFake": false,
-    "viewingAs": null
+    "viewingAs": null,
+    "app": { "clientId": "dummy-app", "ids": ["dummy"] }
   }
 }`;
 export const UNAUTHORIZED = `{ "message": "Unauthorized", "statusCode": 401, "errorCode": "missing_credentials" }`;

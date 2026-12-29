@@ -27,12 +27,31 @@ export async function registeredApps(): Promise<RegisteredApp[]> {
   return (await shell<RegisteredApp[]>("/apps")).data ?? [];
 }
 
-/**
- * Whose data this request may read: the signed-in person, or the person an
- * OEF admin is viewing as (the shell API knows). Null when the token isn't valid.
- */
-export async function effectiveUser(token: string): Promise<{ sub: string } | null> {
-  const me = await shell<{ sub: string; viewingAs: { sub: string } | null }>("/me", token);
+/** Whose data a request may read, and from which apps. */
+export interface Reader {
+  /** The signed-in person, or the person an OEF admin is viewing as. */
+  sub: string;
+  /**
+   * The registry ids of the apps whose rows the caller may read: for an app's
+   * own token, only that app's. Null for the shell's token, which acts for
+   * the person in every app.
+   */
+  apps: string[] | null;
+}
+
+/** The shell API knows who is calling and for which app. Null when the token isn't valid. */
+export async function reader(token: string): Promise<Reader | null> {
+  const me = await shell<{
+    sub: string;
+    viewingAs: { sub: string } | null;
+    app: { ids: string[] } | null;
+  }>("/me", token);
   if (!me.data) return null;
-  return { sub: me.data.viewingAs?.sub ?? me.data.sub };
+  return readerFrom(me.data);
+}
+
+export function readerFrom(me: { sub: string; viewingAs: { sub: string } | null; app?: { ids: string[] } | null }): Reader {
+  // A shell API that doesn't say which app is calling gets the narrowest answer: none.
+  const apps = me.app === undefined ? [] : me.app === null ? null : me.app.ids;
+  return { sub: me.viewingAs?.sub ?? me.sub, apps };
 }

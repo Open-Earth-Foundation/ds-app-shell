@@ -5,7 +5,8 @@
  *   App (own database) → snapshot, as its contract says → raw → staging → marts → the shell
  *
  * POST /loads             an app says "something new" (its records key): read its snapshots now
- * GET  /me/inventories    the signed-in person's Ready to Report inventories (their DS token)
+ * GET  /me/inventories    the signed-in person's Ready to Report inventories: all of them for
+ *                         the shell's token, only an app's own for that app's token
  * GET  /health
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -13,7 +14,7 @@ import { timingSafeEqual } from "node:crypto";
 import { config } from "./config.ts";
 import { db, migrate } from "./db.ts";
 import { load, loadAll } from "./load.ts";
-import { effectiveUser } from "./shell.ts";
+import { type Reader, reader } from "./shell.ts";
 
 function send(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
@@ -57,7 +58,7 @@ function sameKey(sent: string, expected: string | undefined): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-async function myInventories(sub: string) {
+async function myInventories({ sub, apps }: Reader) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -73,8 +74,12 @@ async function myInventories(sub: string) {
       previous_total: string | null;
       made_ready_at: Date | null;
     }>(
+      // An app reads only what it wrote; the shell reads every app's.
       `SELECT app_id, inventory_id, city, year, total, previous_total, made_ready_at
-         FROM marts.inventory ORDER BY year DESC, city`,
+         FROM marts.inventory
+        WHERE $1::text[] IS NULL OR app_id = ANY($1::text[])
+        ORDER BY year DESC, city`,
+      [apps],
     );
     await client.query("COMMIT");
     return rows.map((row) => ({
@@ -109,9 +114,9 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "GET" && path === "/me/inventories") {
       const token = bearer(request);
-      const user = token ? await effectiveUser(token) : null;
-      if (!user) return send(response, 401, { message: "Sign in with Digital Service." });
-      return send(response, 200, { data: await myInventories(user.sub) });
+      const caller = token ? await reader(token) : null;
+      if (!caller) return send(response, 401, { message: "Sign in with Digital Service." });
+      return send(response, 200, { data: await myInventories(caller) });
     }
     return send(response, 404, { message: "Not found." });
   } catch (error) {

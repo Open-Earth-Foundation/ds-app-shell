@@ -49,6 +49,8 @@ describe('Me, people and view as (e2e)', () => {
       sub: DEV_FAKE_SUB,
       isAdmin: true,
       viewingAs: null,
+      // The shell acts for the person in every app.
+      app: null,
     });
     const list = await api().get('/people').set(ADMIN).expect(200);
     expect(list.body.data.map((p: { email: string }) => p.email)).toEqual([

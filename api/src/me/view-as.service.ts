@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { IdentityProfileService } from '../auth/identity-profile.service.ts';
+import { RegisteredClients } from '../auth/registered-clients.service.ts';
 import type { ShellUser } from '../auth/shell-user.ts';
 import type { PersonRow, ViewAsRow } from '../db/schema.ts';
 import { TeamRepository } from '../team/team.repository.ts';
@@ -30,6 +31,7 @@ export class ViewAsService {
     private readonly people: PeopleRepository,
     private readonly profiles: IdentityProfileService,
     private readonly team: TeamRepository,
+    private readonly registeredClients: RegisteredClients,
   ) {}
 
   async me(
@@ -61,6 +63,13 @@ export class ViewAsService {
       isAdmin,
       devFake: Boolean(user.devFake),
       viewingAs: open ? this.toViewingAs(open.view, open.person) : null,
+      app:
+        user.shellClient || !user.clientId
+          ? null
+          : {
+              clientId: user.clientId,
+              ids: await this.registeredClients.appsFor(user.clientId),
+            },
     };
   }
 

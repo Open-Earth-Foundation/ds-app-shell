@@ -956,8 +956,9 @@ function Warehouse() {
         >
           <p>
             The person’s Ready to Report inventories, from the marts. Row-level security returns their own rows only, or
-            those of the person an admin is viewing as. Rows belong to a person for now: the identity service has no
-            organisations yet.
+            those of the person an admin is viewing as. With your app’s own token, only the rows your app wrote; the
+            shell’s token reads every app’s. Rows belong to a person for now: the identity service has no organisations
+            yet.
           </p>
         </Endpoint>
       </div>
@@ -1079,6 +1080,11 @@ function RegistryApi() {
             The person the token belongs to, and the person an admin is viewing as, if any. While viewing,{" "}
             <code>viewingAs</code> has <code>sub</code>, <code>email</code>, <code>name</code>, <code>isAdmin</code>,{" "}
             <code>startedAt</code> and <code>endsAt</code>.
+          </p>
+          <p>
+            <code>app</code> names the app calling, for an app’s own token: its client ID and the ids of the apps in the
+            registry whose manifest names it. Services use it to give an app only what that app wrote. It is{" "}
+            <code>null</code> for the shell’s token, which acts for the person in every app.
           </p>
         </Endpoint>
         <Endpoint
