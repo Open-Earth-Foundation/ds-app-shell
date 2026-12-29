@@ -40,7 +40,7 @@ COPY --from=app-sdk src ./src
 
 RUN --mount=type=cache,target=/root/.npm \
   --mount=type=secret,id=github_token,required=true \
-  GITHUB_TOKEN="$(cat /run/secrets/github_token)" npm ci --no-audit --no-fund \
+  GITHUB_TOKEN="$(cat /run/secrets/github_token)" npm ci --ignore-scripts --no-audit --no-fund \
   && npm run build
 
 # ============================================
@@ -55,8 +55,11 @@ WORKDIR /app
 # Copy package-related files first to leverage Docker's caching mechanism
 COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
 
-# The App SDK at ../packages/app-sdk, as npm packs it (package.json "files").
+# The App SDK at ../packages/app-sdk, as npm packs it (package.json "files"),
+# plus its prepare script, which npm runs when it packs it; with no src/ here,
+# the script has nothing to build.
 COPY --from=app-sdk package.json README.md /packages/app-sdk/
+COPY --from=app-sdk scripts /packages/app-sdk/scripts
 COPY --from=app-sdk styles /packages/app-sdk/styles
 COPY --from=app-sdk-build /packages/app-sdk/dist /packages/app-sdk/dist
 

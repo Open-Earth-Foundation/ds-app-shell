@@ -173,6 +173,8 @@ npm run dev
 
 The UI needs the identity service (or `DS_DEV_FAKE_LOGIN=true`) and the API.
 
+`npm install` also builds the App SDK the UI uses (`packages/app-sdk`, whose `dist/` isn't in git): npm runs the SDK's `prepare` script when it copies it in, and the first time that script installs the SDK's own dependencies. npm copies it once, so after changing the SDK remove the copy and install again (the `prepare` script rebuilds it first): `rm -rf node_modules/@open-earth-foundation/ds-app-sdk && npm install`. `dev.sh` copies the latest build in on every start. The example apps work the same way.
+
 ## Tests
 
 ```bash
